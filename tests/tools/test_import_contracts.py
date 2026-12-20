@@ -101,7 +101,7 @@ def _contract_count() -> int:
 def _add_import(src_root: Path, module_file: str, target: str) -> None:
     path = src_root / "qeq" / module_file
     text = path.read_text(encoding="utf-8") + f"\nimport {target}  # violation\n"
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="")  # no CRLF translation on Windows
 
 
 def test_contracts_hold_on_the_real_tree(tmp_path: Path) -> None:
