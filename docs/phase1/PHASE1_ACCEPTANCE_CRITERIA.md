@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | Status | **Proposed — not authorised** |
-| Version | 0.1.2 (2026-12-19) — review corrections P1-01 to P1-05 |
+| Version | 0.1.3 (2026-12-20) — §1 names the author by role; 0.1.2 (2026-12-19) — review corrections P1-01 to P1-05 |
 | Related | [Plan](PHASE1_IMPLEMENTATION_PLAN.md) · [Tasks](PHASE1_TASK_BREAKDOWN.md) · [Test strategy](PHASE1_TEST_STRATEGY.md) · `DEVELOPMENT_ROADMAP.md` P1 · `TESTING_STRATEGY.md` §12–§13 |
 
 ## 1. Principles
 
 - A criterion is met only by **evidence that was actually produced**: CI logs, the owner's local run, or review notes. A planned or described test is not evidence.
-- The author (Claude) prepares evidence. The independent reviewer checks it. **The owner accepts.** The author never records acceptance.
+- The author (the implementer of the increment) prepares evidence. The independent reviewer checks it. **The owner accepts.** The author never records acceptance.
 - Criteria are checked on Windows (PowerShell) and Linux, unless a criterion says otherwise.
 
 ## 2. General increment gate (applies to every increment)
@@ -105,6 +105,7 @@ Accepting Phase 1 does not authorise Phase 2, does not change any Phase 0 decisi
 
 | Version | Change |
 |---|---|
+| 0.1.3 (2026-12-20) | §1: the author is named by role (the implementer) instead of by tool name, at the owner's request. No criterion changed |
 | 0.1.2 (2026-12-19) | §2.1: both platforms run every gate on every pull request; no nightly substitution without owner approval; IG-3 Windows evidence kept (P1-05) |
 | 0.1.1 (2026-12-19) | IG-2 now applies the quality gates introduced so far, with a gate-introduction schedule (§2.1) (P1-01). AC-P1-14 and the §5 checklist prohibit broker, market-data and execution adapters and permit P1-I15's in-memory persistence adapters (P1-03). Checklist item for the absent `MarginModel` port (P1-02) |
 | 0.1.0 (2026-12-19) | Initial proposal |

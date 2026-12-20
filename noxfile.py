@@ -26,6 +26,7 @@ nox.options.sessions = [
     "format_check",
     "types",
     "contracts",
+    "static",
     "docs_check",
     "tests",
     "coverage",
@@ -63,6 +64,22 @@ def contracts(session: nox.Session) -> None:
     C6 is deferred to P10 by owner decision (no broker SDK named until OD-011).
     """
     session.run("lint-imports", "--no-cache")
+
+
+@nox.session(python=False)
+def static(session: nox.Session) -> None:
+    """Static architecture checks (tools/check_static.py, P1-I05).
+
+    Rule WALL-CLOCK (AC-P1-07): only qeq.core.time.SystemClock reads the wall clock.
+    Mandatory gate from P1-I05 onward; its negative tests are in tests/static/.
+    """
+    session.run(
+        sys.executable,
+        str(ROOT / "tools" / "check_static.py"),
+        "--root",
+        str(ROOT / "src" / "qeq"),
+        external=True,
+    )
 
 
 @nox.session(python=False)
@@ -283,6 +300,19 @@ def _git_commit() -> str:
         return "unknown"
 
 
+def _tzdata_version() -> str:
+    """The installed tzdata package and IANA release (P1-D05); DST tests rely on it."""
+    from importlib import import_module
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        package = version("tzdata")
+    except PackageNotFoundError:
+        return "not installed"
+    iana = getattr(import_module("tzdata"), "IANA_VERSION", "unknown")
+    return f"{package} (IANA {iana})"
+
+
 @nox.session(python=False)
 def evidence(session: nox.Session) -> None:
     """Placeholder for the P1-I16 evidence pack: print the environment summary."""
@@ -299,6 +329,7 @@ def evidence(session: nox.Session) -> None:
         f"python        {sys.version.split()[0]} ({sys.executable})",
         f"uv            {uv_version or 'not found'}",
         f"uv.lock sha256 {lock_sha256}",
+        f"tzdata        {_tzdata_version()}",
         f"CI            {os.environ.get('GITHUB_ACTIONS', 'false')}",
     ]
     session.log("evidence summary (placeholder until P1-I16):\n" + "\n".join(lines))

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-I01 to P1-I03 merged; P1-I04 authorised** (owner, 2026-12-20). No later increment may start without its own authorisation (§9) |
-| Version | 0.1.6 (2026-12-20) — P1-I04 authorisation recorded; 0.1.5 — P1-I03 authorisation recorded; 0.1.4 — P1-I02 authorisation recorded; 0.1.3 — P1-I01 authorisation recorded |
+| Status | **P1-I01 to P1-I04 merged; P1-I05 authorised** (owner, 2026-12-20). No later increment may start without its own authorisation (§9) |
+| Version | 0.1.8 (2026-12-20) — §6 workflow names the implementer by role; 0.1.7 — P1-I05 authorisation recorded; 0.1.6 — P1-I04 authorisation recorded; 0.1.5 — P1-I03 authorisation recorded; 0.1.4 — P1-I02 authorisation recorded; 0.1.3 — P1-I01 authorisation recorded |
 | Phase | P1 — Engineering foundation and asset-agnostic domain kernel |
 | Inputs | Phase 0 documentation v0.3.5 (accepted 2026-12-19); the owner's Phase 1 brief (2026-12-19) |
 | Companion documents | [Task breakdown](PHASE1_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE1_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE1_TEST_STRATEGY.md) · [Architecture decisions](PHASE1_ARCHITECTURE_DECISIONS.md) |
@@ -110,12 +110,12 @@ Paths follow `REPOSITORY_STRUCTURE.md` §3. Additions to that layout are marked 
 - **Order.** Foundations first (I01–I04), then kernel primitives (I05–I09), then domain types (I10–I13), then serialization completion, persistence boundaries and closeout (I14–I16).
 - **Per-increment workflow:**
   1. The owner authorises the increment.
-  2. Claude implements it on a branch `phase-1/<increment>`.
-  3. Claude runs the checks in its own environment and reports exactly what ran.
+  2. The implementer implements it on a branch `phase-1/<increment>`.
+  3. The implementer runs the checks in its own environment and reports exactly what ran.
   4. The owner runs the evidence command in PowerShell on Windows and keeps the output.
   5. The independent reviewer reviews the change and the evidence.
   6. The owner accepts it, or requests changes.
-- No increment is reported as passing on the basis of tests that were not run, and Claude never accepts its own increment.
+- No increment is reported as passing on the basis of tests that were not run, and the implementer never accepts its own increment.
 - **Specification changes.** If an increment exposes a defect in a Phase 0 specification, work stops on that point and a change is proposed through the change process (`README.md` §5). Specifications are not edited silently.
 
 ## 7. Schedule (indicative)
@@ -148,6 +148,8 @@ Decisions needed for later increments can be approved before those increments st
 
 | Version | Change |
 |---|---|
+| 0.1.8 (2026-12-20) | Per-increment workflow: the implementer is named by role instead of by tool name, at the owner's request. No step changed |
+| 0.1.7 (2026-12-20) | Status: P1-I04 merged, P1-I05 authorised. Plan content unchanged |
 | 0.1.6 (2026-12-20) | Status: P1-I03 merged, P1-I04 authorised. Plan content unchanged |
 | 0.1.5 (2026-12-20) | Status: P1-I02 merged, P1-I03 authorised. Plan content unchanged |
 | 0.1.4 (2026-12-20) | Status: P1-I01 merged, P1-I02 authorised, P1-D15 approved. Plan content unchanged |

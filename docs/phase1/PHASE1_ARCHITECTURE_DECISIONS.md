@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D09, P1-D13, P1-D14, P1-D15 and P1-D17 to P1-D20 approved by the owner (2026-12-20).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.5 (2026-12-20) — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D09, P1-D13 to P1-D16 and P1-D17 to P1-D23 approved by the owner (2026-12-20).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.6 (2026-12-20) — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -22,7 +22,9 @@
 | P1-D14 | **Approved — conditional** (2026-12-20) on verified Python 3.13 compatibility and wheel availability for all locked direct and transitive dependencies on Windows and Linux |
 | P1-D15 | **Approved** (2026-12-20) — structure only (§3.15) |
 | P1-D17 to P1-D20 | **Approved** (2026-12-20) — raised during P1-I04 (§3.17) |
-| P1-D02 to P1-D08, P1-D10 to P1-D12, P1-D16 | Pending |
+| P1-D02, P1-D05, P1-D16 | **Approved** (2026-12-20) — as recommended in §3.2, §3.5 and §3.16; P1-D02 is recorded in ADR-0018 |
+| P1-D21 to P1-D23 | **Approved** (2026-12-20) — raised during P1-I05 (§3.18) |
+| P1-D03, P1-D04, P1-D06 to P1-D08, P1-D10 to P1-D12 | Pending |
 
 ## 2a. Summary
 
@@ -118,7 +120,7 @@ Decisions needed **before P1-I01**: P1-D01, P1-D09, P1-D13, P1-D14.
 - **Recommendation.** JSON files under `tests/golden/cases/`. They are read by the standard library, decimals are kept as exact strings, and there is no extra dependency. Each case carries `provenance` and `status` fields (`proposed` or `verified`). TESTING §4.1 allows YAML or JSON; this chooses JSON.
 
 ### 3.11 P1-D11 — ADR statuses
-- **Context.** All 17 ADRs are **Proposed**. The owner's acceptance of Phase 0 did not explicitly change their status (`PHASE0_OWNER_DECISIONS.md` §7).
+- **Context.** All 18 ADRs are **Proposed** (ADR-0018, added by P1-I05, records the approved decision P1-D02). The owner's acceptance of Phase 0 did not explicitly change their status (`PHASE0_OWNER_DECISIONS.md` §7).
 - **Options.**
   - (a) Mark all ADRs Accepted now, as part of Phase 0.
   - (b) Accept each ADR when the phase that implements it is accepted.
@@ -167,6 +169,14 @@ The P1-I04 specification left four points open. The author raised them before im
 - **P1-D19 Interim configuration hash.** Until P1-I06 provides canonical encoding, the hash is SHA-256 of sorted, compact, ASCII JSON of the non-secret values (`qeq-config-json-v0`). A strict-xfail test requires the canonical hash, so it fails once P1-I06 lands until the hash is switched.
 - **P1-D20 Unknown environment variables.** Unknown `QEQ_*` variables are rejected, except `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` and `QEQ_DATA_ROOT`.
 
+### 3.18 P1-D21 to P1-D23 — Decisions raised during P1-I05 (approved 2026-12-20)
+
+The P1-I05 specification left three points open. The author raised them before implementation, and the owner chose the recommended option in each case:
+
+- **P1-D21 `Calendar` port methods.** No specification listed them. The port declares `ref` (the `CalendarRef`), `is_session(day)`, `sessions(start, end)` (both ends included, ascending), and `session_open(day)` and `session_close(day)`, which return UTC instants. The version in `ref` pins the calendar's content, so no method takes an "as known at" argument. Behaviour for non-session days and for empty or reversed ranges is specified with the P2 implementation.
+- **P1-D22 `CalendarRef` format.** `calendar_id` is 1–64 lowercase ASCII letters, digits, `_` or `-`, starting with a letter or digit. `version` is an integer of at least 1; `bool` and other types are rejected. References with different versions are different.
+- **P1-D23 Wall times in a DST gap or overlap.** P1-D16 applies as written: `utc_instant` accepts them, and the instant is the one the value's `utcoffset()` defines under PEP 495, with `fold` choosing the occurrence. Tests pin the results for New York, London and Sydney on Windows and Linux, using the pinned `tzdata` package.
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -181,6 +191,7 @@ The P1-I04 specification left four points open. The author raised them before im
 
 | Version | Change |
 |---|---|
+| 0.1.6 (2026-12-20) | §2: P1-D02, P1-D05 and P1-D16 approved by the owner for P1-I05 (P1-D02 recorded in ADR-0018). §3.18 added: P1-D21 to P1-D23, raised during P1-I05 and approved. §3.11 context: ADR count updated to 18. No earlier decision changed |
 | 0.1.5 (2026-12-20) | §3.17 added: decisions P1-D17 to P1-D20, raised during P1-I04 and approved by the owner. No earlier decision changed |
 | 0.1.4 (2026-12-20) | P1-D15 marked approved in the status table (§2). No decision text changed |
 | 0.1.3 (2026-12-20) | Decision-status table added (§2): P1-D01, P1-D09, P1-D13 approved; P1-D14 approved conditionally; all others pending. No decision text changed |

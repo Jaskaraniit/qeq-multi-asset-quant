@@ -1,6 +1,6 @@
 # QEQ
 
-QEQ is an independent quantitative research and trading platform. It is in **Phase 1** (engineering foundation). Phase 1 is authorised increment by increment; increments **P1-I01** (toolchain, quality gates, CI), **P1-I02** (package skeleton, import contracts, documentation checker) **P1-I03** (error hierarchy, structured logging, correlation IDs, secret redaction) and **P1-I04** (layered configuration, `qeq` command) are in this repository. There is no business logic yet.
+QEQ is an independent quantitative research and trading platform. It is in **Phase 1** (engineering foundation). Phase 1 is authorised increment by increment; increments **P1-I01** (toolchain, quality gates, CI), **P1-I02** (package skeleton, import contracts, documentation checker), **P1-I03** (error hierarchy, structured logging, correlation IDs, secret redaction) **P1-I04** (layered configuration, `qeq` command) and **P1-I05** (UTC instants, session dates, clocks, exchange and calendar references) are in this repository. There is no business logic yet.
 
 - Design documentation: [`docs/README.md`](docs/README.md)
 - Phase 1 plan: [`docs/phase1/PHASE1_IMPLEMENTATION_PLAN.md`](docs/phase1/PHASE1_IMPLEMENTATION_PLAN.md)
@@ -61,13 +61,14 @@ uv run pre-commit install   # optional
 | `format_check` | `ruff format --check` | P1-I01 |
 | `types` | `mypy --strict` on `src`, `tests` and `noxfile.py` | P1-I01 |
 | `contracts` | Import contracts C1–C5, C7 and C9 of `docs/REPOSITORY_STRUCTURE.md` §4 (import-linter): the full `docs/SYSTEM_ARCHITECTURE.md` §5.2 package graph plus the named rules. C6 is deferred to P10 until OD-011 names the broker SDK | P1-I02 |
+| `static` | Static architecture checks (`tools/check_static.py`). Rule WALL-CLOCK: only `qeq.core.time.SystemClock` reads the wall clock (`datetime.now`, `datetime.utcnow`, `datetime.today`, `date.today`, `time.time`, `time.time_ns`); negative tests in `tests/static/` | P1-I05 |
 | `docs_check` | Documentation consistency (`tools/check_docs.py`, `docs/TESTING_STRATEGY.md` §9) | P1-I02 |
 | `tests` | pytest (network blocked by pytest-socket) | P1-I01 |
 | `coverage` | Line and branch coverage of `src/qeq` and `tools/`; per-module floors read from `docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md` §4 by `tools/check_coverage.py` | P1-I03 |
 | `lock_check` | `uv lock --check`: `uv.lock` matches `pyproject.toml` | P1-I01 |
 | `audit` | `pip-audit` on the locked packages that apply to **the platform it runs on** (markers evaluated; fails unless every applicable package was audited). Windows and Linux are each audited by their own CI job. Evidence: `reports/audit-<platform>.*`. Needs network | P1-I01 |
 | `build` | Builds sdist and wheel with Hatchling and imports the wheel in a clean environment | P1-I01 |
-| `evidence` | Placeholder until P1-I16: prints the environment summary used in evidence reports | — |
+| `evidence` | Placeholder until P1-I16: prints the environment summary used in evidence reports, including the `tzdata` version (P1-D05) | — |
 
 The secret scan (gitleaks) runs in CI on both platforms and as a pre-commit hook. To run it by hand with a local gitleaks binary:
 
