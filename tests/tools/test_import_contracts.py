@@ -247,3 +247,53 @@ def test_source_tree_untouched(tmp_path: Path) -> None:
     _add_import(src_root, "core/__init__.py", "qeq.quant")
     assert _lint(tmp_path, "C1").returncode == 1
     assert _tree_digest(SRC) == before
+
+
+# ---------------------------------------------------------------- C10 and the root package
+# C10: neither the root package qeq (src/qeq/__init__.py) nor any of the 15 packages may
+# import the composition root qeq.bootstrap (owner decision P1-D17).
+
+
+def _without_incidental_root_import(src_root: Path) -> None:
+    """Remove qeq.cli.main's import of the root package from the copy.
+
+    Without this, a root -> bootstrap import is also caught indirectly
+    (qeq.cli.main -> qeq -> qeq.bootstrap). The regression must prove that the root
+    package itself is covered, not that an unrelated import chain happens to exist.
+    """
+    main = src_root / "qeq" / "cli" / "main.py"
+    text = main.read_text(encoding="utf-8")
+    assert "\nimport qeq\n" in text
+    text = text.replace("\nimport qeq\n", "\n").replace("qeq.__version__", '"0.0.0"')
+    main.write_text(text, encoding="utf-8", newline="")
+
+
+def test_root_package_importing_bootstrap_is_rejected(tmp_path: Path) -> None:
+    src_root = _copy_tree(tmp_path)
+    _without_incidental_root_import(src_root)
+    assert _lint(tmp_path).returncode == 0  # the edited copy is clean by itself
+    _add_import(src_root, "__init__.py", "qeq.bootstrap")
+    result = _lint(tmp_path)  # every contract
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "qeq -> qeq.bootstrap" in result.stdout
+    root_only = _lint(tmp_path, "C10-root")
+    assert root_only.returncode == 1, root_only.stdout
+    assert "1 broken" in root_only.stdout
+
+
+def test_root_package_contract_holds_on_the_real_tree(tmp_path: Path) -> None:
+    _copy_tree(tmp_path)
+    result = _lint(tmp_path, "C10-root")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "1 kept, 0 broken" in result.stdout
+
+
+def test_bootstrap_itself_may_import_packages(tmp_path: Path) -> None:
+    # The root-package contract must not reach qeq.bootstrap (a self-import false
+    # positive): the composition root importing any package stays allowed.
+    src_root = _copy_tree(tmp_path)
+    bootstrap = src_root / "qeq" / "bootstrap.py"
+    text = bootstrap.read_text(encoding="utf-8") + "\nimport qeq.quant  # allowed\n"
+    bootstrap.write_text(text, encoding="utf-8", newline="")
+    result = _lint(tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr

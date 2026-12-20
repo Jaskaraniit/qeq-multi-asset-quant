@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
-| Version | 0.3.2 (2026-12-20) — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.3.3 (2026-12-20) — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -184,7 +184,7 @@ The package dependency graph in `SYSTEM_ARCHITECTURE.md` §5.2 is encoded as `im
 | C6 | Forbidden (deferred to P10) | Only `qeq.execution.live` may import live broker adapter packages. Enforcement is deferred by owner decision (2026-12-20) until OD-011 names the broker SDK package(s); the import-linter contract is added with the live adapter package in P10 |
 | C7 | Layers | `api/cli` → `app` → engines → `assets/accounting` → `core`. Encoded with siblings that may not import each other. Inside the engine band, the order follows SYSTEM_ARCHITECTURE §5.2 (`research`, `validation` → `backtest` → `execution`, `portfolio`, `data` → `risk` → `quant`, `accounting`), and `accounting` sits above `assets` because `accounting` → `assets` is one-way. `infra` sits beside `api` and `cli`. Layers forbid only upward imports, so a downward import that the graph does not allow (e.g. `portfolio` → `risk`) is caught by C9 |
 | C9 | Forbidden (one contract per package) | Each `qeq` package directly imports only the packages that SYSTEM_ARCHITECTURE §5.2 allows it (contract ids `C9-<package>`). Indirect reach through an allowed package is permitted, as the graph lists direct dependencies |
-| C10 | Forbidden | No `qeq` package imports `qeq.bootstrap`. It is the composition root, the "process entry point" of SYSTEM_ARCHITECTURE §5.2 that wires adapters (`qeq.infra`) into the interfaces (`qeq.cli`, later `qeq.api` and the daemon). It may import any package (owner decision P1-D17) |
+| C10 | Forbidden | Neither the root package `qeq` (`src/qeq/__init__.py`) nor any of the 15 packages imports `qeq.bootstrap`. It is the composition root, the "process entry point" of SYSTEM_ARCHITECTURE §5.2 that wires adapters (`qeq.infra`) into the interfaces (`qeq.cli`, later `qeq.api` and the daemon). It may import any package (owner decision P1-D17). Encoded as two contracts: `C10` (the 15 packages and all their modules) and `C10-root` (the root module only, `as_packages = false`, so the contract does not also cover `qeq.bootstrap` itself) |
 | C8 | Forbidden (by convention + test) | No module outside `qeq.quant` defines a function whose name matches a registered metric ID (checked by a custom test, TESTING_STRATEGY §9) |
 
 Third-party restrictions: `qeq.quant` may not import pandas (keeps kernels dataframe-agnostic, ADR-0003); engines may not import `requests`, `httpx`, `sqlalchemy` or broker SDKs.
@@ -244,6 +244,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.3.3 (2026-12-20) | §4: C10 extended to the root package `qeq` (contract `C10-root`), after independent review of P1-I04. The meaning of C1–C9 is unchanged |
 | 0.3.2 (2026-12-20) | §3: `bootstrap.py` (composition root), `cli/main.py`; `configs/defaults/qeq.toml` noted; §4: contract C10 (owner decision P1-D17). No existing contract changed |
 | 0.3.1 (2026-12-20) | §3: P1-D15 additions (`core/analytics.py`, `core/serialization.py`, `assets/instrument.py`, `infra/memory/`), approved by the owner. §4: by owner decision, C6 enforcement is deferred to P10 because OD-011 has not named the broker SDK package(s); the rule itself is unchanged. After independent review of P1-I02: C7 is encoded with no sibling imports, following the ARCH §5.2 order; C9 enforces every edge of SYSTEM_ARCHITECTURE §5.2 per package; and the rules not yet enforced are listed explicitly |
 | 0.3.0 (2026-12-19) | LICENSE note reflects OD-018 (private initially) |

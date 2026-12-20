@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 and P1-I04 |
-| Version | 0.2.1 (2026-12-20): §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Version | 0.2.2 (2026-12-20): §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -233,7 +233,7 @@ Phase 1 defines no secret keys yet; the tests exercise the rules with a test-onl
 
 ### 4.6 The `qeq` command
 
-`qeq` is installed with the package (console script, entry point `qeq.bootstrap:main`). `qeq.bootstrap` is the composition root: the only module that wires `qeq.infra` into `qeq.cli` (owner decision P1-D17, contract C10).
+`qeq` is installed with the package (console script, entry point `qeq.bootstrap:main`). `qeq.bootstrap` is the composition root: the only module that wires `qeq.infra` into `qeq.cli` (owner decision P1-D17). Contract C10 forbids the root package `qeq` and every package from importing it.
 
 ```powershell
 uv run qeq --version                                   # qeq 0.0.1
@@ -247,6 +247,7 @@ uv run qeq config show --config configs\defaults\qeq.toml
 
 | Version | Change |
 |---|---|
+| 0.2.2 (2026-12-20) | §4.6: C10 covers the root package `qeq` as well as every package |
 | 0.2.1 (2026-12-20) | §4.2: configuration files must be UTF-8; invalid bytes raise `ConfigurationError` with the byte offset only (P1-I04 review) |
 | 0.2.0 (2026-12-20) | §4 added by P1-I04: configuration layers, strictness, keys, secrets, hash, the `qeq` command. §3 note on registering secrets with logging corrected |
 | 0.1.1 (2026-12-20) | Independent-review corrections: every value is converted to JSON data recursively before redaction (§2.2); free-text `key=value` redaction uses the same secret-key rule as mapping keys (§3) |
