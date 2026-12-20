@@ -1,0 +1,166 @@
+"""Quality-gate sessions for QEQ (P1-I01).
+
+Run with ``uv run nox``. Every session runs in the project's locked uv
+environment (``python=False``): nox creates no virtual environments of its own,
+so the tool versions are exactly those pinned in ``uv.lock``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import nox
+
+nox.options.default_venv_backend = "none"
+nox.options.error_on_missing_interpreters = True
+nox.options.sessions = [
+    "lint",
+    "format_check",
+    "types",
+    "tests",
+    "lock_check",
+    "audit",
+    "build",
+    "evidence",
+]
+
+ROOT = Path(__file__).parent.resolve()
+
+
+@nox.session(python=False)
+def lint(session: nox.Session) -> None:
+    """Static lint with ruff."""
+    session.run("ruff", "check", ".")
+
+
+@nox.session(python=False)
+def format_check(session: nox.Session) -> None:
+    """Formatting check with ruff (no files are changed)."""
+    session.run("ruff", "format", "--check", "--diff", ".")
+
+
+@nox.session(python=False)
+def types(session: nox.Session) -> None:
+    """Strict type check of the whole package (P1-D13)."""
+    session.run("mypy")
+
+
+@nox.session(python=False)
+def tests(session: nox.Session) -> None:
+    """Test suite; network access is blocked by pytest-socket."""
+    reports = ROOT / "reports"
+    reports.mkdir(exist_ok=True)
+    session.run(
+        "pytest",
+        f"--junitxml={reports / 'junit.xml'}",
+        *session.posargs,
+    )
+
+
+@nox.session(python=False)
+def lock_check(session: nox.Session) -> None:
+    """Fail if uv.lock does not match pyproject.toml."""
+    session.run("uv", "lock", "--check", external=True)
+
+
+@nox.session(python=False)
+def audit(session: nox.Session) -> None:
+    """Audit every locked dependency (all groups, all platforms) with pip-audit."""
+    with tempfile.TemporaryDirectory() as tmp:
+        requirements = Path(tmp) / "requirements.txt"
+        session.run(
+            "uv",
+            "export",
+            "--locked",
+            "--all-groups",
+            "--no-emit-project",
+            "--format",
+            "requirements-txt",
+            "--output-file",
+            str(requirements),
+            "--quiet",
+            external=True,
+        )
+        session.run(
+            "pip-audit",
+            "--requirement",
+            str(requirements),
+            "--disable-pip",
+            "--require-hashes",
+            "--strict",
+            "--progress-spinner",
+            "off",
+        )
+
+
+@nox.session(python=False)
+def build(session: nox.Session) -> None:
+    """Build sdist and wheel with Hatchling, then import the wheel in a clean venv."""
+    dist = ROOT / "dist"
+    shutil.rmtree(dist, ignore_errors=True)
+    session.run("uv", "build", "--out-dir", str(dist), external=True)
+    wheels = sorted(dist.glob("qeq-*.whl"))
+    if len(wheels) != 1:
+        session.error(f"expected exactly one wheel in {dist}, found {wheels}")
+    with tempfile.TemporaryDirectory() as tmp:
+        venv = Path(tmp) / "venv"
+        session.run("uv", "venv", "--python", "3.13", "--quiet", str(venv), external=True)
+        scripts = "Scripts" if sys.platform == "win32" else "bin"
+        python = venv / scripts / ("python.exe" if sys.platform == "win32" else "python")
+        session.run(
+            "uv",
+            "pip",
+            "install",
+            "--python",
+            str(python),
+            "--quiet",
+            str(wheels[0]),
+            external=True,
+        )
+        session.run(
+            str(python),
+            "-c",
+            "import qeq, sys; print('qeq', qeq.__version__, 'on', sys.version.split()[0])",
+            external=True,
+        )
+
+
+def _git_commit() -> str:
+    try:
+        return subprocess.run(
+            ["git", "rev-parse", "HEAD"],  # noqa: S607 - git resolved from PATH by design
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+@nox.session(python=False)
+def evidence(session: nox.Session) -> None:
+    """Placeholder for the P1-I16 evidence pack: print the environment summary."""
+    lock_sha256 = hashlib.sha256((ROOT / "uv.lock").read_bytes()).hexdigest()
+    uv_version = subprocess.run(
+        ["uv", "--version"],  # noqa: S607 - uv resolved from PATH by design
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    lines = [
+        f"commit        {_git_commit()}",
+        f"platform      {platform.platform()} ({platform.machine()})",
+        f"python        {sys.version.split()[0]} ({sys.executable})",
+        f"uv            {uv_version or 'not found'}",
+        f"uv.lock sha256 {lock_sha256}",
+        f"CI            {os.environ.get('GITHUB_ACTIONS', 'false')}",
+    ]
+    session.log("evidence summary (placeholder until P1-I16):\n" + "\n".join(lines))

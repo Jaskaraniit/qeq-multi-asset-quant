@@ -1,0 +1,111 @@
+[build-system]
+# Build backend fixed by owner decision P1-D14 (Hatchling). Pinned for reproducible builds.
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "qeq"
+# Single source of truth for the version: src/qeq/__init__.py
+dynamic = ["version"]
+description = "QEQ: independent quantitative research and trading platform"
+readme = "README.md"
+# OD-001: Python 3.13 only.
+requires-python = "==3.13.*"
+authors = [{ name = "Jaskaran Singh" }]
+# OD-018: private repository; licence deferred until the repository is made public.
+classifiers = [
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+# Runtime dependencies approved in P1-D14. Exact versions are pinned by uv.lock.
+dependencies = [
+    "numpy>=2.5",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "structlog>=26.1",
+    "typer>=0.29",
+    "tzdata>=2026.6",
+]
+
+[dependency-groups]
+# Development dependencies approved in P1-D14. Exact versions are pinned by uv.lock.
+dev = [
+    "hypothesis>=6.177",
+    "import-linter>=2.18",
+    "mypy>=2.5",
+    "nox>=2026.10.20",
+    "pip-audit>=2.10",
+    "pre-commit>=4.7",
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "pytest-socket>=0.8",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+# Every locked package must be resolvable for both supported platforms (P1-D09, P1-D14).
+environments = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'linux'",
+]
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[tool.hatch.version]
+path = "src/qeq/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/qeq"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/qeq", "tests", "README.md", "pyproject.toml"]
+
+# --------------------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplify
+    "RUF",      # ruff-specific
+    "N",        # pep8-naming
+    "PT",       # pytest style
+    "DTZ",      # naive datetimes
+    "S",        # bandit security subset
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is the pytest idiom
+
+[tool.ruff.format]
+line-ending = "lf"
+
+# --------------------------------------------------------------------------- mypy
+# P1-D13: strict for the whole package from day one.
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "tests", "noxfile.py"]
+mypy_path = "src"
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+
+# --------------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+# --disable-socket: no test may use the network (PHASE1_TEST_STRATEGY, pytest-socket).
+addopts = ["-ra", "--strict-markers", "--strict-config", "--disable-socket"]
+xfail_strict = true
+filterwarnings = ["error"]
