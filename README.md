@@ -61,7 +61,7 @@ uv run pre-commit install   # optional
 | `types` | `mypy --strict` on `src`, `tests` and `noxfile.py` | P1-I01 |
 | `tests` | pytest (network blocked by pytest-socket) | P1-I01 |
 | `lock_check` | `uv lock --check`: `uv.lock` matches `pyproject.toml` | P1-I01 |
-| `audit` | `pip-audit` against the exported lockfile (needs network) | P1-I01 |
+| `audit` | `pip-audit` on the locked packages that apply to **the platform it runs on** (markers evaluated; fails unless every applicable package was audited). Windows and Linux are each audited by their own CI job. Evidence: `reports/audit-<platform>.*`. Needs network | P1-I01 |
 | `build` | Builds sdist and wheel with Hatchling and imports the wheel in a clean environment | P1-I01 |
 | `evidence` | Placeholder until P1-I16: prints the environment summary used in evidence reports | — |
 

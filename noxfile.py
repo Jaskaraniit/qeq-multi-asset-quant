@@ -8,6 +8,7 @@ so the tool versions are exactly those pinned in ``uv.lock``.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import platform
 import shutil
@@ -70,34 +71,120 @@ def lock_check(session: nox.Session) -> None:
     session.run("uv", "lock", "--check", external=True)
 
 
+def _platform_label() -> str:
+    return f"{sys.platform}-{platform.machine().lower()}"
+
+
+def _split_requirement_blocks(text: str) -> list[list[str]]:
+    """Split a uv-exported requirements file into one block per requirement.
+
+    A block is the requirement line plus its ``--hash`` continuation lines.
+    Comment lines are dropped.
+    """
+    blocks: list[list[str]] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if line[0].isspace():
+            if not blocks:
+                raise ValueError(f"continuation line before any requirement: {line!r}")
+            blocks[-1].append(line)
+        else:
+            blocks.append([line])
+    return blocks
+
+
 @nox.session(python=False)
 def audit(session: nox.Session) -> None:
-    """Audit every locked dependency (all groups, all platforms) with pip-audit."""
-    with tempfile.TemporaryDirectory() as tmp:
-        requirements = Path(tmp) / "requirements.txt"
-        session.run(
-            "uv",
-            "export",
-            "--locked",
-            "--all-groups",
-            "--no-emit-project",
-            "--format",
-            "requirements-txt",
-            "--output-file",
-            str(requirements),
-            "--quiet",
-            external=True,
-        )
-        session.run(
-            "pip-audit",
-            "--requirement",
-            str(requirements),
-            "--disable-pip",
-            "--require-hashes",
-            "--strict",
-            "--progress-spinner",
-            "off",
-        )
+    """Audit the locked dependencies that apply to the platform this session runs on.
+
+    ``uv export`` writes the whole universal lock (all groups, both platforms,
+    with environment markers). This session evaluates each marker for the
+    running interpreter and platform, writes the platform's own requirement
+    set, audits exactly that set with pip-audit, and fails unless every
+    applicable package was audited. Coverage is therefore per platform: the
+    Windows CI job audits the Windows set and the Linux job the Linux set.
+    Evidence is written to ``reports/audit-<platform>.*``.
+    """
+    from packaging.requirements import Requirement  # locked via nox and pip-audit
+    from packaging.utils import canonicalize_name
+
+    label = _platform_label()
+    reports = ROOT / "reports"
+    reports.mkdir(exist_ok=True)
+    universal = reports / "audit-universal-requirements.txt"
+    session.run(
+        "uv",
+        "export",
+        "--locked",
+        "--all-groups",
+        "--no-emit-project",
+        "--format",
+        "requirements-txt",
+        "--output-file",
+        str(universal),
+        "--quiet",
+        external=True,
+    )
+
+    applicable: dict[str, str] = {}
+    excluded: list[str] = []
+    kept: list[str] = []
+    for block in _split_requirement_blocks(universal.read_text(encoding="utf-8")):
+        req = Requirement(block[0].rstrip(" \\"))
+        name = canonicalize_name(req.name)
+        pins = [s.version for s in req.specifier if s.operator == "=="]
+        if len(pins) != 1:
+            session.error(f"requirement is not pinned exactly: {block[0]!r}")
+        if req.marker is None or req.marker.evaluate():
+            applicable[name] = pins[0]
+            kept.extend(block)
+        else:
+            excluded.append(f"{name}=={pins[0]} ; {req.marker}")
+
+    platform_reqs = reports / f"audit-{label}-requirements.txt"
+    platform_reqs.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    result_json = reports / f"audit-{label}.json"
+    session.run(
+        "pip-audit",
+        "--requirement",
+        str(platform_reqs),
+        "--disable-pip",
+        "--require-hashes",
+        "--strict",
+        "--progress-spinner",
+        "off",
+        "--format",
+        "json",
+        "--output",
+        str(result_json),
+    )
+
+    result = json.loads(result_json.read_text(encoding="utf-8"))
+    audited = {
+        canonicalize_name(d["name"]): d["version"]
+        for d in result["dependencies"]
+        if "skip_reason" not in d
+    }
+    skipped = [d for d in result["dependencies"] if "skip_reason" in d]
+    vulnerable = [d for d in result["dependencies"] if d.get("vulns")]
+    summary = [
+        f"platform           {label} (Python {sys.version.split()[0]})",
+        f"universal lock     {len(applicable) + len(excluded)} packages exported",
+        f"applicable here    {len(applicable)}",
+        f"excluded by marker {len(excluded)}: {', '.join(excluded) or 'none'}",
+        f"audited            {len(audited)}",
+        f"skipped by audit   {len(skipped)}",
+        f"vulnerable         {len(vulnerable)}",
+    ]
+    (reports / f"audit-{label}-summary.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
+    session.log("dependency audit coverage:\n" + "\n".join(summary))
+    if skipped or audited != applicable:
+        missing = sorted(set(applicable) - set(audited))
+        session.error(f"audit coverage incomplete; not audited: {missing}; skipped: {skipped}")
+    if vulnerable:
+        session.error(f"known vulnerabilities: {[d['name'] for d in vulnerable]}")
 
 
 @nox.session(python=False)

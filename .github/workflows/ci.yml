@@ -73,7 +73,7 @@ jobs:
       - name: Lockfile check (uv lock --check)
         run: uv run --locked nox -s lock_check
 
-      - name: Dependency audit (pip-audit)
+      - name: Dependency audit (pip-audit, this platform's locked set)
         run: uv run --locked nox -s audit
 
       - name: Build and wheel import (Hatchling)
@@ -116,6 +116,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
+          # junit.xml and the per-platform audit evidence (audit-<platform>.*)
           name: reports-${{ matrix.os }}
           path: reports/
           if-no-files-found: warn

@@ -5,7 +5,7 @@
 | Increment | P1-I01 (repository bootstrap, toolchain and CI skeleton) |
 | Purpose | Evidence for the condition on owner decision P1-D14: Python 3.13 compatibility and wheel availability for **all** locked direct and transitive dependencies on Windows and Linux |
 | Lockfile | `uv.lock`, SHA-256 `2e868b7b00593fac694f82770edc4c87ad7a1c966e958495eb5dd228b1bd86a5` (73 entries: the `qeq` project plus 72 packages) |
-| Produced | 2026-12-20, by Claude (author), on Linux x86-64 with uv 0.11.32 and CPython 3.13.18 |
+| Produced | 2026-12-20, by Claude (author), on Linux x86-64 with uv 0.11.32 and CPython 3.13.18. Version 2: audit coverage corrected (§4.1) |
 | Status | **Prepared for independent review. Not accepted.** Windows rows below show wheel *availability*, established from Linux; they are **not** evidence that the packages install or work on Windows (see §4) |
 
 ## 1. Summary
@@ -19,7 +19,7 @@
 | Packages with compiled wheels | 13: ast-serialize, charset-normalizer, coverage, grimp, hypothesis, librt, msgpack, mypy, numpy, pydantic-core, pyyaml, ruff, tomli | Method A |
 | Was any dependency substituted or added beyond P1-D14? | **No.** The 16 direct dependencies are exactly the P1-D14 list. Every other package is a transitive dependency of that list, chosen by the resolver | `pyproject.toml`; §2 |
 | Build backend | Hatchling 1.33.0, as approved; no compatibility problem found on Linux | `nox -s build` (Linux run, §4) |
-| Known vulnerabilities | None reported by pip-audit 2.10.1 on 2026-12-20 for the full lock (all groups, both platforms) | `nox -s audit` (Linux run) |
+| Known vulnerabilities | **Linux x86-64:** none reported by pip-audit 2.10.1 on 2026-12-20 for the 71 locked packages that apply to Linux (all groups). **Windows x86-64: not yet audited**; the Windows CI job audits the Windows set (72 packages) when it runs | `nox -s audit` on Linux in this session; §4.1 |
 
 Platform-specific markers in the lock: `colorama` is installed only on Windows (`sys_platform == 'win32'`, required by `click`, `pytest` and `colorlog`); `librt` is excluded only on PyPy, which QEQ does not use.
 
@@ -131,8 +131,29 @@ Platform-specific markers in the lock: `colorama` is installed only on Windows (
 | `uv sync --locked` installs everything | **Executed — passed** | **Not executed.** Requires the owner's run or CI |
 | Package imports and tests pass | **Executed — passed** (3 tests) | **Not executed** |
 | `uv build` (Hatchling) and wheel import | **Executed — passed** | **Not executed** |
+| Dependency audit of the platform's own locked set (`nox -s audit`) | **Executed — passed**: 71 of 71 applicable packages audited, 0 vulnerabilities | **Not executed.** Runs in the Windows CI job; no result exists yet |
 | All quality gates (`uv run nox`) | **Executed — passed** | **Not executed** |
 | CI (GitHub Actions) on either platform | **Not executed**: the branch could not be pushed from this session | **Not executed** |
+
+### 4.1 Dependency audit coverage
+
+`uv export` writes the universal lock: 72 packages, all dependency groups, both platforms, with environment markers. pip-audit evaluates those markers for the interpreter it runs under and **silently skips** requirements that do not apply. A Linux run therefore never audits `colorama` (`sys_platform == 'win32'`), and it cannot stand for a Windows audit. Version 1 of this report said the Linux run covered "the full lock (all groups, both platforms)". That was wrong and is corrected here.
+
+The `audit` session now makes coverage explicit and per platform:
+
+1. Export the universal lock to `reports/audit-universal-requirements.txt`.
+2. Evaluate every marker for the running platform. Write the applicable requirements, with their hashes, to `reports/audit-<platform>-requirements.txt`, and list the packages excluded by marker.
+3. Run pip-audit (`--disable-pip --require-hashes --strict`) on that set, writing JSON to `reports/audit-<platform>.json`.
+4. **Fail** if any applicable package was not audited, if any was skipped, or if any vulnerability was reported. Write `reports/audit-<platform>-summary.txt`.
+
+The CI workflow runs this session on both `windows-latest` and `ubuntu-latest` and uploads `reports/` as the `reports-<os>` artifact. Each platform is audited by its own job only.
+
+| Platform | Applicable packages | Excluded by marker | Executed | Result |
+|---|---|---|---|---|
+| Linux x86-64 (`linux-x86_64`) | 71 | `colorama` (Windows-only) | **Yes**, this session, 2026-12-20, CPython 3.13.18 | 71 audited, 0 skipped, 0 vulnerabilities |
+| Windows x86-64 (`win32-amd64`) | 72 expected (the universal lock has no Linux-only marker) | none expected | **No.** Pending the Windows CI job and the owner's IG-3 run | **No result** |
+
+Negative checks run in this session: pip-audit in JSON mode exits 1 on a known-vulnerable pin (`requests==2.31.0`, 6 advisories). With marker filtering disabled on purpose, the coverage guard aborts the session with "audit coverage incomplete; not audited: ['colorama']". That is the silent skip the guard exists to catch.
 
 Method B proves that a binary wheel with the locked hash exists for Windows and is accepted by uv's Windows tag rules. It does **not** prove that the packages load, that compiled extensions work, or that the tools behave correctly on Windows. Per the owner's instruction, a successful Linux installation is not treated as evidence of Windows compatibility. That evidence comes only from the Windows CI job and the owner's PowerShell run of `uv sync --locked` and `uv run nox` (IG-3).
 
