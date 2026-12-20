@@ -25,6 +25,8 @@ nox.options.sessions = [
     "lint",
     "format_check",
     "types",
+    "contracts",
+    "docs_check",
     "tests",
     "lock_check",
     "audit",
@@ -51,6 +53,21 @@ def format_check(session: nox.Session) -> None:
 def types(session: nox.Session) -> None:
     """Strict type check of the whole package (P1-D13)."""
     session.run("mypy")
+
+
+@nox.session(python=False)
+def contracts(session: nox.Session) -> None:
+    """Import contracts C1-C5 and C7 (REPOSITORY_STRUCTURE §4) with import-linter.
+
+    C6 is deferred to P10 by owner decision (no broker SDK named until OD-011).
+    """
+    session.run("lint-imports", "--no-cache")
+
+
+@nox.session(python=False)
+def docs_check(session: nox.Session) -> None:
+    """Documentation consistency checks (TESTING_STRATEGY §9, P1-I02)."""
+    session.run(sys.executable, str(ROOT / "tools" / "check_docs.py"), external=True)
 
 
 @nox.session(python=False)
