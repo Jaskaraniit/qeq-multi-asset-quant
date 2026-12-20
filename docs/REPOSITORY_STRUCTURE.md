@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted with Phase 0 (owner, 2026-12-19) — proposed layout, nothing created yet |
-| Version | 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5 and C7 (§4); C6 is deferred to P10 |
+| Version | 0.3.1 (2026-12-20) — P1-D15 layout additions in §3; C6 enforcement deferred to P10 (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -69,8 +69,11 @@ src/qeq/
 │   ├── time.py                  # SessionDate, KnowledgeTime, Clock port
 │   ├── calendar.py              # Calendar port (implementation in data)
 │   ├── errors.py                # QeqError hierarchy
+│   ├── analytics.py             # float analytics boundary (P1-D15)
+│   ├── serialization.py         # canonical encoding, schema registry, hashing (P1-D15)
 │   └── ports.py                 # shared Protocols (Clock, RandomSource)
 ├── assets/                      # asset-class domain modules (SYSTEM_ARCHITECTURE §8)
+│   ├── instrument.py            # instrument value types (P1-D15)
 │   ├── base.py                  # AssetClassModule protocol, ContractSpec, SettlementSpec, ExposureBasis, MarginModel port
 │   ├── equity.py
 │   ├── etf.py
@@ -161,6 +164,7 @@ src/qeq/
     ├── store/                   # Parquet/DuckDB curated store
     ├── jobs/                    # Postgres-backed job queue (P8)
     ├── secrets/                 # keyring / secret-manager adapters
+    ├── memory/                  # in-memory adapters for persistence ports (P1-D15)
     ├── logging.py
     └── config.py
 ```
@@ -176,7 +180,7 @@ The dependency graph in `SYSTEM_ARCHITECTURE.md` §5.2 is encoded as `import-lin
 | C3 | Forbidden | No engine (`quant`, `portfolio`, `risk`, `backtest`, `research`, `validation`, `accounting`, `assets`) imports `qeq.infra`, `qeq.app`, `qeq.api` or `qeq.cli` |
 | C4 | Forbidden | `qeq.api` and `qeq.cli` import only `qeq.app` and `qeq.core` (plus their own schemas) |
 | C5 | Forbidden | `qeq.backtest` does not import `qeq.execution.live` or `qeq.execution.paper` |
-| C6 | Forbidden | Only `qeq.execution.live` may import live broker adapter packages |
+| C6 | Forbidden (deferred to P10) | Only `qeq.execution.live` may import live broker adapter packages. Enforcement is deferred by owner decision (2026-12-20) until OD-011 names the broker SDK package(s); the import-linter contract is added with the live adapter package in P10 |
 | C7 | Layers | `api/cli` → `app` → engines → `assets/accounting` → `core` |
 | C8 | Forbidden (by convention + test) | No module outside `qeq.quant` defines a function whose name matches a registered metric ID (checked by a custom test, TESTING_STRATEGY §9) |
 
@@ -228,6 +232,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.3.1 (2026-12-20) | §3: P1-D15 additions (`core/analytics.py`, `core/serialization.py`, `assets/instrument.py`, `infra/memory/`), approved by the owner. §4: by owner decision, C6 enforcement is deferred to P10 because OD-011 has not named the broker SDK package(s); the rule itself is unchanged |
 | 0.3.0 (2026-12-19) | LICENSE note reflects OD-018 (private initially) |
 | 0.2.0 (2026-12-19) | `qeq.core.quantity` added; `qeq.core.money` and `qeq.assets.base` contents extended for asset-agnostic types; readiness tests noted |
 | 0.1.0 (2026-12-18) | Initial draft |

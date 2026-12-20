@@ -62,7 +62,7 @@ path = "src/qeq/__init__.py"
 packages = ["src/qeq"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/qeq", "tests", "README.md", "pyproject.toml"]
+include = ["src/qeq", "tests", "tools", "README.md", "pyproject.toml"]
 
 # --------------------------------------------------------------------------- ruff
 [tool.ruff]
@@ -96,8 +96,8 @@ line-ending = "lf"
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src", "tests", "noxfile.py"]
-mypy_path = "src"
+files = ["src", "tests", "tools", "noxfile.py"]
+mypy_path = "src:tools"
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
@@ -105,7 +105,101 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 [tool.pytest.ini_options]
 minversion = "9.0"
 testpaths = ["tests"]
+# tools/ holds repository tooling (check_docs.py) that the tests import.
+pythonpath = ["tools"]
 # --disable-socket: no test may use the network (PHASE1_TEST_STRATEGY, pytest-socket).
 addopts = ["-ra", "--strict-markers", "--strict-config", "--disable-socket"]
 xfail_strict = true
 filterwarnings = ["error"]
+
+# --------------------------------------------------------------------------- import-linter
+# Import contracts of docs/REPOSITORY_STRUCTURE.md §4 (P1-I02). Each contract id
+# starts with its REPO §4 number; tools/check_docs.py (DOC-CONTRACT) checks that
+# mapping. C6 is deferred to P10 by owner decision (no broker SDK named until
+# OD-011). C8 is enforced by a custom test from P3, not by import-linter.
+# Run with: uv run nox -s contracts
+[tool.importlinter]
+root_package = "qeq"
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+id = "C1"
+name = "C1 qeq.core imports no other qeq package"
+# REPO §4 lists C1 as an independence rule; it is one-directional, so it is
+# expressed as a forbidden contract (an import-linter independence contract is
+# symmetric).
+type = "forbidden"
+source_modules = ["qeq.core"]
+forbidden_modules = [
+    "qeq.assets", "qeq.data", "qeq.quant", "qeq.portfolio", "qeq.accounting",
+    "qeq.risk", "qeq.execution", "qeq.backtest", "qeq.research", "qeq.validation",
+    "qeq.app", "qeq.api", "qeq.cli", "qeq.infra",
+]
+
+[[tool.importlinter.contracts]]
+id = "C2"
+name = "C2 qeq.quant may import only qeq.core"
+type = "forbidden"
+source_modules = ["qeq.quant"]
+forbidden_modules = [
+    "qeq.assets", "qeq.data", "qeq.portfolio", "qeq.accounting", "qeq.risk",
+    "qeq.execution", "qeq.backtest", "qeq.research", "qeq.validation",
+    "qeq.app", "qeq.api", "qeq.cli", "qeq.infra",
+]
+
+[[tool.importlinter.contracts]]
+id = "C3"
+name = "C3 engines do not import qeq.infra, qeq.app, qeq.api or qeq.cli"
+type = "forbidden"
+source_modules = [
+    "qeq.quant", "qeq.portfolio", "qeq.risk", "qeq.backtest", "qeq.research",
+    "qeq.validation", "qeq.accounting", "qeq.assets",
+]
+forbidden_modules = ["qeq.infra", "qeq.app", "qeq.api", "qeq.cli"]
+
+[[tool.importlinter.contracts]]
+id = "C4-api"
+name = "C4 qeq.api imports only qeq.app and qeq.core (plus its own modules)"
+type = "forbidden"
+source_modules = ["qeq.api"]
+forbidden_modules = [
+    "qeq.assets", "qeq.data", "qeq.quant", "qeq.portfolio", "qeq.accounting",
+    "qeq.risk", "qeq.execution", "qeq.backtest", "qeq.research", "qeq.validation",
+    "qeq.cli", "qeq.infra",
+]
+# Direct imports only: qeq.app legitimately imports the engines.
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+id = "C4-cli"
+name = "C4 qeq.cli imports only qeq.app and qeq.core (plus its own modules)"
+type = "forbidden"
+source_modules = ["qeq.cli"]
+forbidden_modules = [
+    "qeq.assets", "qeq.data", "qeq.quant", "qeq.portfolio", "qeq.accounting",
+    "qeq.risk", "qeq.execution", "qeq.backtest", "qeq.research", "qeq.validation",
+    "qeq.api", "qeq.infra",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+id = "C5"
+name = "C5 qeq.backtest does not import qeq.execution.live or qeq.execution.paper"
+type = "forbidden"
+source_modules = ["qeq.backtest"]
+forbidden_modules = ["qeq.execution.live", "qeq.execution.paper"]
+
+[[tool.importlinter.contracts]]
+id = "C7"
+name = "C7 layers: api/cli -> app -> engines -> assets/accounting -> core"
+type = "layers"
+# "|" = independent siblings; ":" = siblings that may import each other
+# (SYSTEM_ARCHITECTURE §5.2: e.g. backtest imports portfolio, accounting imports assets).
+# Engines are those named in C3, less assets and accounting, which C7 places one layer down.
+layers = [
+    "qeq.api | qeq.cli",
+    "qeq.app",
+    "qeq.quant : qeq.portfolio : qeq.risk : qeq.backtest : qeq.research : qeq.validation",
+    "qeq.assets : qeq.accounting",
+    "qeq.core",
+]
