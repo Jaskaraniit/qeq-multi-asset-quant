@@ -101,7 +101,7 @@ line-ending = "lf"
 python_version = "3.13"
 strict = true
 files = ["src", "tests", "tools", "noxfile.py"]
-mypy_path = "src:tools"
+mypy_path = "src:tools:tests/golden"
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
@@ -109,8 +109,9 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 [tool.pytest.ini_options]
 minversion = "9.0"
 testpaths = ["tests"]
-# tools/ holds repository tooling (check_docs.py) that the tests import.
-pythonpath = ["tools"]
+# tools/ holds repository tooling (check_docs.py) and tests/golden the golden-case
+# loader (P1-I06); the tests import both.
+pythonpath = ["tools", "tests/golden"]
 # --disable-socket: no test may use the network (PHASE1_TEST_STRATEGY, pytest-socket).
 addopts = ["-ra", "--strict-markers", "--strict-config", "--disable-socket"]
 xfail_strict = true

@@ -14,7 +14,7 @@ from qeq.core.errors import ConfigurationError
 VIEW = ConfigView(
     values={"execution": {"live": {"enabled": False}}},
     config_hash="abc123",
-    hash_scheme="qeq-config-json-v0",
+    hash_scheme="qeq-canonical-json-v1",
     config_file=None,
 )
 
@@ -45,7 +45,7 @@ def test_config_show_prints_sorted_json() -> None:
     assert json.loads(result.output) == {  # type: ignore[attr-defined]
         "config_file": None,
         "config_hash": "abc123",
-        "hash_scheme": "qeq-config-json-v0",
+        "hash_scheme": "qeq-canonical-json-v1",
         "values": {"execution": {"live": {"enabled": False}}},
     }
     assert result.output == VIEW.to_json() + "\n"  # type: ignore[attr-defined]

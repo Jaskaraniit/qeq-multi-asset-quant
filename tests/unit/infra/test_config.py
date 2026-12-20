@@ -1,4 +1,4 @@
-"""Tests for qeq.infra.config (P1-I04)."""
+"""Tests for qeq.infra.config (P1-I04; hash migrated to the canonical scheme by P1-I06)."""
 
 from __future__ import annotations
 
@@ -23,9 +23,15 @@ from qeq.infra.config import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULTS_FILE = REPO_ROOT / "configs" / "defaults" / "qeq.toml"
-# Interim scheme qeq-config-json-v0 of the built-in defaults. Asserted on Windows and
-# Linux CI, so it also proves the hash is identical on both platforms.
-DEFAULT_HASH = "944b9a89491bc53f28ed599adbd6cbc7f2163f34fbc89c1cd90e3da4bde2274a"
+# Canonical hash (scheme qeq-canonical-json-v1, P1-D19/P1-D25) of the built-in defaults
+# envelope. It equals golden case S009, whose value was computed with coreutils
+# sha256sum from hand-written bytes. Asserted on Windows and Linux CI, so it also
+# proves the hash is identical on both platforms. (Interim P1-I04 value: 944b9a89491b...)
+DEFAULT_HASH = "a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96"
+DEFAULT_ENVELOPE_BYTES = (
+    b'{"data":{"execution":{"live":{"enabled":false}}},'
+    b'"schema":"qeq.infra.config.QeqSettings","schema_version":1}'
+)
 
 
 # A settings model with more field types than Phase 1 needs, to exercise the loading
@@ -71,7 +77,7 @@ def test_built_in_defaults() -> None:
     resolved = resolved_config(environ={})
     assert resolved.settings.execution.live.enabled is False
     assert resolved.config_file is None
-    assert resolved.hash_scheme == HASH_SCHEME == "qeq-config-json-v0"
+    assert resolved.hash_scheme == HASH_SCHEME == "qeq-canonical-json-v1"
     assert resolved.config_hash == DEFAULT_HASH
 
 
@@ -346,76 +352,74 @@ def test_hash_is_identical_in_a_fresh_interpreter() -> None:
     assert result.stdout.strip() == DEFAULT_HASH
 
 
-def test_hash_is_sha256_of_canonical_json_of_public_values() -> None:
+def test_hash_is_sha256_of_the_canonical_configuration_envelope() -> None:
     import hashlib
-    import json
 
-    settings = QeqSettings()
-    text = json.dumps(public_values(settings), sort_keys=True, separators=(",", ":"))
-    assert text == '{"execution":{"live":{"enabled":false}}}'
-    assert hashlib.sha256(text.encode("ascii")).hexdigest() == DEFAULT_HASH
+    from qeq.core.serialization import Envelope
+
+    data = public_values(QeqSettings())
+    assert data == {"execution": {"live": {"enabled": False}}}
+    envelope = Envelope(cfg.CONFIG_SCHEMA, cfg.CONFIG_SCHEMA_VERSION, data)
+    assert (cfg.CONFIG_SCHEMA, cfg.CONFIG_SCHEMA_VERSION) == ("qeq.infra.config.QeqSettings", 1)
+    assert envelope.to_bytes() == DEFAULT_ENVELOPE_BYTES
+    assert hashlib.sha256(DEFAULT_ENVELOPE_BYTES).hexdigest() == DEFAULT_HASH
 
 
 def _check_canonical_hash() -> None:
-    """The P1-D19 transition check: the config hash must be the P1-I06 canonical hash.
+    """The P1-D19 transition check: the config hash is the P1-I06 canonical hash.
 
-    Today ``canonical_hash`` does not exist, so the import fails. Once P1-I06 adds it, a
-    hash that differs, or a hash scheme still called ``qeq-config-json-v0``, fails with
-    ``AssertionError``, which the xfail marker below does not accept.
+    The canonical hash covers the configuration envelope (owner decision P1-D25). A hash
+    that differs, or a scheme still called ``qeq-config-json-v0``, raises
+    ``AssertionError``: an ordinary test failure.
     """
-    from qeq.core.serialization import canonical_hash  # type: ignore[attr-defined]
+    from qeq.core.serialization import content_hash
 
-    settings = QeqSettings()
-    expected = canonical_hash(public_values(settings))
+    envelope = {
+        "data": public_values(QeqSettings()),
+        "schema": "qeq.infra.config.QeqSettings",
+        "schema_version": 1,
+    }
+    expected = content_hash(envelope)
     assert resolved_config(environ={}).config_hash == expected, "config hash is not canonical"
-    assert HASH_SCHEME != "qeq-config-json-v0", "hash scheme not switched to canonical"
+    scheme: str = HASH_SCHEME  # a plain str, so the old literal can be compared
+    assert scheme != "qeq-config-json-v0", "hash scheme not switched to canonical"
 
 
-# Only the absence of P1-I06 is an expected failure. If canonical_hash exists, a
-# mismatch raises AssertionError and fails the suite; if everything matches, the test
-# passes and strict=True fails the suite until this marker is removed.
-_PENDING_P1_I06 = pytest.mark.xfail(
-    reason="pending P1-I06: canonical_hash does not exist yet (owner decision P1-D19)",
-    raises=(ImportError, AttributeError),
-    strict=True,
-)
-
-
-@_PENDING_P1_I06
 def test_config_hash_uses_the_p1_i06_canonical_encoding() -> None:
     _check_canonical_hash()
 
 
-def test_pending_marker_excuses_only_missing_canonical_functionality() -> None:
-    mark = _PENDING_P1_I06.mark
-    assert mark.kwargs["strict"] is True
-    assert mark.kwargs["raises"] == (ImportError, AttributeError)
-    assert not issubclass(AssertionError, mark.kwargs["raises"])
+def test_config_hash_equals_the_golden_case() -> None:
+    from loader import load_case
+
+    case = load_case(REPO_ROOT / "tests/golden/cases/serialization/S009-config-defaults.json")
+    assert case.expected["sha256"] == DEFAULT_HASH
+    assert case.expected["canonical_utf8"] == DEFAULT_ENVELOPE_BYTES.decode("ascii")
 
 
-def test_transition_today_canonical_hash_is_missing() -> None:
-    with pytest.raises((ImportError, AttributeError)):
-        _check_canonical_hash()
-
-
-def _fake_canonical_hash(monkeypatch: pytest.MonkeyPatch, result: str) -> None:
+def _fake_content_hash(monkeypatch: pytest.MonkeyPatch, result: str) -> None:
     import qeq.core.serialization as serialization
 
-    monkeypatch.setattr(serialization, "canonical_hash", lambda _: result, raising=False)
+    monkeypatch.setattr(serialization, "content_hash", lambda _: result)
 
 
 def test_transition_a_hash_mismatch_is_a_real_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    _fake_canonical_hash(monkeypatch, "0" * 64)
+    _fake_content_hash(monkeypatch, "0" * 64)
     with pytest.raises(AssertionError, match="config hash is not canonical"):
         _check_canonical_hash()
 
 
-def test_transition_matching_hash_still_requires_the_scheme_switch(
+def test_transition_the_old_scheme_name_is_a_real_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _fake_canonical_hash(monkeypatch, DEFAULT_HASH)
+    monkeypatch.setattr(sys.modules[__name__], "HASH_SCHEME", "qeq-config-json-v0")
     with pytest.raises(AssertionError, match="hash scheme not switched"):
         _check_canonical_hash()
+
+
+def test_the_interim_hash_is_gone() -> None:
+    interim = "944b9a89491bc53f28ed599adbd6cbc7f2163f34fbc89c1cd90e3da4bde2274a"
+    assert resolved_config(environ={}).config_hash != interim
 
 
 # --------------------------------------------------------------------------- file errors

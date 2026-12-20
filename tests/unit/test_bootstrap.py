@@ -13,7 +13,8 @@ import pytest
 import qeq
 from qeq import bootstrap
 
-DEFAULT_HASH = "944b9a89491bc53f28ed599adbd6cbc7f2163f34fbc89c1cd90e3da4bde2274a"
+# Canonical configuration hash of the defaults (golden case S009, P1-D19/P1-D25).
+DEFAULT_HASH = "a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96"
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -27,7 +28,7 @@ def test_config_show_defaults(capsys: pytest.CaptureFixture[str]) -> None:
     assert shown == {
         "config_file": None,
         "config_hash": DEFAULT_HASH,
-        "hash_scheme": "qeq-config-json-v0",
+        "hash_scheme": "qeq-canonical-json-v1",
         "values": {"execution": {"live": {"enabled": False}}},
     }
 

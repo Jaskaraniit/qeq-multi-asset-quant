@@ -1,0 +1,55 @@
+# Golden test cases
+
+Golden cases are hand-verified expected values that the tests compare against byte for byte. The format is owner decision P1-D10 (JSON), with the field rules of P1-D24 (clarification 13). `loader.py` reads and validates the files. `test_loader.py` tests the loader.
+
+## Layout
+
+```text
+tests/golden/
+├── README.md
+├── loader.py                  # load_case(), load_cases(area)
+├── test_loader.py
+└── cases/
+    └── serialization/         # P1-I06: canonical encoding and hashes (S001-S010)
+```
+
+One case is one UTF-8 JSON file, `cases/<area>/<id>.json`. The `id` must equal the file name and look like `S001-short-name`.
+
+## Fields
+
+| Field | Content |
+|---|---|
+| `id` | The file name without `.json` |
+| `description` | What the case checks |
+| `inputs` | An object; each area defines its content |
+| `expected` | An object; each area defines its content |
+| `tolerance_tier` | `exact`, the only tier in Phase 1 |
+| `provenance` | Where the expected value came from. Never the output of the code under test |
+| `status` | `proposed`, or `verified` |
+| `verified_by`, `verified_on` | Required when `status` is `verified` (`verified_on` is `YYYY-MM-DD`); not allowed otherwise |
+
+The loader rejects every other case: a missing or unknown field, empty provenance, duplicate JSON keys, a tolerance tier other than `exact`, an unknown status, an id that does not match the file name, invalid UTF-8, or an area with no cases.
+
+## Status
+
+A case is `proposed` until someone other than its implementer, or an independent method, confirms the expected value. It then becomes `verified`, with the verifier and the date (PHASE1_TEST_STRATEGY §5). Phase 1 acceptance (P1-I16) requires every Phase 1 case to be `verified`. Changing an expected value needs a reason in the commit and a reviewer's sign-off. Baselines are never updated silently.
+
+## Area `serialization` (P1-I06)
+
+`inputs.function` names the operation:
+- `canonical_bytes` and `analytics_bytes` take `inputs.value`;
+- `envelope` takes `inputs.schema`, `inputs.schema_version` and `inputs.data`.
+
+Values are plain JSON, except for single-key objects that stand for types JSON cannot hold:
+
+| Notation | Python value |
+|---|---|
+| `{"$decimal": "1.10"}` | `Decimal("1.10")` |
+| `{"$instant": "2026-12-18T14:45:00+05:30"}` | `datetime.fromisoformat(...)`, which must be aware |
+| `{"$date": "2026-12-18"}` | `date.fromisoformat(...)` |
+| `{"$enum": "buy"}` | the member of the test enum with that value |
+| `{"$float": "0.1"}` | `float("0.1")`, for the analytics path only |
+
+`expected.canonical_utf8` holds the expected canonical text. Its UTF-8 bytes must equal the output exactly. `expected.sha256` holds the lowercase hex SHA-256 of those bytes; it is absent for analytics bytes, which are never hashed.
+
+Every expected text was written by hand from the rules in ADR-0019. Every hash was computed from that hand-written text with GNU coreutils `sha256sum`, never with QEQ code. The tests run on Windows and Linux, so S001 and S009 prove that the hashes are identical on both.
