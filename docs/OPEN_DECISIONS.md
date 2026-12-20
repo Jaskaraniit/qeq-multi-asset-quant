@@ -43,7 +43,7 @@ The owner authorised Phase 1 to begin with increment P1-I01 **only**, and approv
 | P1-D01 | Adopt the proposed Phase 1 scope (the owner's Phase 1 brief; added items limited to value types, invariants and interfaces) and amend the roadmap | Approved | Behaviour stays in its original phases (P2, P5, P9) | ROADMAP §3 P1; `phase1/PHASE1_IMPLEMENTATION_PLAN.md` §2 |
 | P1-D09 | GitHub Actions. Windows **and** Linux run every mandatory quality gate introduced so far on every pull request and every push to `main`. Scheduled runs are additional and never replace these runs. CI budget constraints do not permit a downgrade | Approved | If the policy becomes impractical: stop, present cost evidence and a revised policy to the owner; no change without explicit owner approval | `phase1/PHASE1_ARCHITECTURE_DECISIONS.md` §3.9; `.github/workflows/ci.yml` |
 | P1-D13 | `mypy --strict` for the entire package from day one | Approved | — | `pyproject.toml` (`[tool.mypy]`) |
-| P1-D14 | Hatchling build backend and the proposed dependency set | Approved — conditional | Conditional on verified Python 3.13 compatibility and wheel availability for **all** locked direct and transitive dependencies on Windows and Linux. No silent substitution of a dependency or of the build backend | `pyproject.toml`; `docs/phase1/evidence/P1-I01-dependency-report.md` |
+| P1-D14 | Hatchling build backend and the proposed dependency set | Approved — conditional | Conditional on verified Python 3.13 compatibility and wheel availability for **all** locked direct and transitive dependencies on Windows and Linux. No silent substitution of a dependency or of the build backend | `pyproject.toml`; `docs/phase1/evidence/I01-wheel-report.md` |
 
 ## 3. Open decisions
 
