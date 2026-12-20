@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16) |
-| Version | 0.1.1 (2026-12-20): review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 and P1-I04 |
+| Version | 0.2.0 (2026-12-20): configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -158,7 +158,7 @@ Internal identifiers such as `account_id` are not account numbers and are not ma
 
 In text, a redacted value runs to the next space, comma, semicolon, `&`, quote or closing bracket, so trailing punctuation such as `)` can be redacted with it. This is over-redaction, never a partial secret. Ordinary words that merely contain a weak word (`author`, `authority`, `pinned`, `sessions`, `spin`, `option`) are not treated as secret keys.
 
-**Limitation.** Pattern rules cannot recognise every secret. A secret with no recognisable key, label or format, and not configured in `secret_values`, is not detected. Pass secrets to `configure_logging(secret_values=...)` when they are loaded (P1-I04 configuration does this for its secret fields), and never put them in event names.
+**Limitation.** Pattern rules cannot recognise every secret. A secret with no recognisable key, label or format, and not configured in `secret_values`, is not detected. Pass loaded secrets to `configure_logging(secret_values=...)`: `qeq.infra.config.secret_values(settings)` returns them (§4.4). The process entry point does this once it configures logging, which needs the P1-I05 clock. Never put secrets in event names.
 
 ### 3.1 Sample log line
 
@@ -181,9 +181,71 @@ writes exactly this line (checked by `tests/unit/infra/test_logging.py`):
 {"account_number": "****5678", "api_key": "[REDACTED]", "correlation_id": "run-2026-12-20-001", "event": "order.submitted", "level": "info", "logger": "qeq.execution", "note": "retry with password=[REDACTED]", "order_id": "ord-17", "timestamp": "2026-12-20T09:30:00.000000Z"}
 ```
 
+## 4. Configuration (`qeq.infra.config`)
+
+### 4.1 Layers and precedence
+
+```python
+import os
+from qeq.infra.config import resolved_config
+
+resolved = resolved_config(environ=os.environ)  # file from QEQ_CONFIG_FILE, if set
+resolved = resolved_config("deploy/qeq.toml", environ=os.environ)
+resolved.settings.execution.live.enabled  # typed, immutable settings
+resolved.config_hash, resolved.hash_scheme  # recorded with every run
+```
+
+Later layers override earlier ones, key by key:
+
+1. Built-in defaults: the field defaults of `QeqSettings`, mirrored in `configs/defaults/qeq.toml`. A test keeps the two identical.
+2. The TOML file, given as an argument or through `QEQ_CONFIG_FILE`. An argument wins over the variable; an empty variable means no file.
+3. The environment: `QEQ_` + the dotted key in upper case, with `__` between levels. Names are case-insensitive.
+
+`environ` is always passed explicitly. Only the process entry point (`qeq.bootstrap`) passes `os.environ`, so library code and tests never read the process environment by accident. Constructing `QeqSettings()` directly gives the defaults only.
+
+### 4.2 Strictness
+
+- **No coercion.** File values must have the right TOML type: `"true"` or `1` for a boolean is rejected. An environment value is text. A text field takes it verbatim; any other field reads it as a JSON literal (`true`, `42`, `["a"]`) and then validates it strictly, so `yes`, `"3"` (a string) or `3.5` for an integer are rejected.
+- **Unknown keys are rejected**, in the file and in the environment. Any `QEQ_*` variable that is not a configuration key is an error, so a mistyped key cannot be silently ignored. Exceptions: `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` (EXEC §10 gate G2) and `QEQ_DATA_ROOT` (owner decision P1-D20).
+- **Errors.** Every problem raises `ConfigurationError`. Its details name the key, the variable or the file, and the kind of problem, never the value.
+
+### 4.3 Keys
+
+| Key | Type | Default | Sources | Notes |
+|---|---|---|---|---|
+| `execution.live.enabled` | bool | `false` | **File only** | EXEC §10 gate G1. Setting it from the environment is an error (owner decision P1-D18), so G1 (committed configuration) and G2 (`QEQ_LIVE_TRADING`) stay independent. Nothing reads it yet; live trading is P10 |
+
+Later increments add keys. Every key follows §4.2.
+
+### 4.4 Secrets
+
+A field typed `SecretStr` is a secret:
+- **Sources.** It can come only from the environment (from P9 also from the secret store). In a file it is refused, even when empty.
+- **Exclusion.** It is left out of `public_values()`, the hash and `qeq config show`. Its `repr()` shows `**********`.
+- **Logging.** `secret_values(settings)` returns the secrets that are set, for `configure_logging(secret_values=...)`.
+
+Phase 1 defines no secret keys yet; the tests exercise the rules with a test-only model.
+
+### 4.5 Hash
+
+`config_hash` is the SHA-256 of the sorted, compact, ASCII JSON of the non-secret values. The scheme is `qeq-config-json-v0`, an interim scheme (owner decision P1-D19). P1-I06 replaces it with the canonical encoding. The test `test_config_hash_uses_the_p1_i06_canonical_encoding` is marked strict-xfail until then, and it fails once canonical encoding exists, until the hash is switched. The hash of the defaults is `944b9a89491bc53f28ed599adbd6cbc7f2163f34fbc89c1cd90e3da4bde2274a` on every platform.
+
+### 4.6 The `qeq` command
+
+`qeq` is installed with the package (console script, entry point `qeq.bootstrap:main`). `qeq.bootstrap` is the composition root: the only module that wires `qeq.infra` into `qeq.cli` (owner decision P1-D17, contract C10).
+
+```powershell
+uv run qeq --version                                   # qeq 0.0.1
+uv run qeq config show                                 # defaults (+ $env:QEQ_CONFIG_FILE, + QEQ_* overrides)
+uv run qeq config show --config configs\defaults\qeq.toml
+```
+
+`qeq config show` prints JSON with `config_file`, `config_hash`, `hash_scheme` and `values`; secrets are never included. Exit status is 0 on success and 2 on a usage or configuration error. A configuration error is printed on stderr as `error: [CODE] message`.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.2.0 (2026-12-20) | §4 added by P1-I04: configuration layers, strictness, keys, secrets, hash, the `qeq` command. §3 note on registering secrets with logging corrected |
 | 0.1.1 (2026-12-20) | Independent-review corrections: every value is converted to JSON data recursively before redaction (§2.2); free-text `key=value` redaction uses the same secret-key rule as mapping keys (§3) |
 | 0.1.0 (2026-12-20) | Created by P1-I03: errors, logging, correlation IDs and redaction rules |
