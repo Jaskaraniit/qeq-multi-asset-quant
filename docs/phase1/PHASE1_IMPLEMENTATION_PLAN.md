@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Proposed — not authorised.** No Phase 1 code may be written until the owner gives explicit authorisation (§9) |
-| Version | 0.1.2 (2026-12-19) — review corrections P1-01 to P1-05 |
+| Status | **Authorised for increment P1-I01 only** (owner, 2026-12-20). No later increment may start without its own authorisation (§9) |
+| Version | 0.1.3 (2026-12-20) — P1-I01 authorisation recorded |
 | Phase | P1 — Engineering foundation and asset-agnostic domain kernel |
 | Inputs | Phase 0 documentation v0.3.5 (accepted 2026-12-19); the owner's Phase 1 brief (2026-12-19) |
 | Companion documents | [Task breakdown](PHASE1_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE1_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE1_TEST_STRATEGY.md) · [Architecture decisions](PHASE1_ARCHITECTURE_DECISIONS.md) |
@@ -148,6 +148,7 @@ Decisions needed for later increments can be approved before those increments st
 
 | Version | Change |
 |---|---|
+| 0.1.3 (2026-12-20) | Status: authorised for P1-I01 only; decisions P1-D01, P1-D09, P1-D13, P1-D14 approved (P1-D14 conditional). Plan content unchanged |
 | 0.1.2 (2026-12-19) | §6 and §8 aligned with P1-D09: Windows and Linux CI on every pull request; no budget-driven nightly fallback without owner approval (P1-05) |
 | 0.1.1 (2026-12-19) | Gate timing added to §6 (P1-01); `MarginModel` port removed from scope and module map, margin-model identifier kept (P1-02); adapters other than in-memory persistence adapters listed as out of scope (P1-03); Hatchling named as build backend (P1-04) |
 | 0.1.0 (2026-12-19) | Initial proposal |

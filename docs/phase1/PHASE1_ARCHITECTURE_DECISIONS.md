@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Proposed — none of these decisions is approved.** Each needs an explicit owner decision before the increment that depends on it |
-| Version | 0.1.2 (2026-12-19) — review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D09, P1-D13 and P1-D14 approved by the owner (2026-12-20).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.3 (2026-12-20) — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -12,7 +12,17 @@
 - The recommendation is the author's proposal. It becomes binding only when the owner records the decision in `OPEN_DECISIONS.md` §2, or in an ADR where it is architectural.
 - Nothing here changes an approved Phase 0 decision (OD-001, OD-018 visibility, OD-019, OD-027–OD-030, PD-01–PD-05). Where a proposal *refines* a Phase 0 specification, that is stated, and the refinement goes through the change process (`README.md` §5).
 
-## 2. Summary
+## 2. Decision status
+
+| ID | Status |
+|---|---|
+| P1-D01 | **Approved** (2026-12-20) |
+| P1-D09 | **Approved** (2026-12-20) — as worded in §3.9 and `OPEN_DECISIONS.md` §2.1 |
+| P1-D13 | **Approved** (2026-12-20) |
+| P1-D14 | **Approved — conditional** (2026-12-20) on verified Python 3.13 compatibility and wheel availability for all locked direct and transitive dependencies on Windows and Linux |
+| P1-D02 to P1-D08, P1-D10 to P1-D12, P1-D15, P1-D16 | Pending |
+
+## 2a. Summary
 
 | ID | Decision | Recommendation | Needed before | Architectural (ADR)? |
 |---|---|---|---|---|
@@ -160,6 +170,7 @@ Decisions needed **before P1-I01**: P1-D01, P1-D09, P1-D13, P1-D14.
 
 | Version | Change |
 |---|---|
+| 0.1.3 (2026-12-20) | Decision-status table added (§2): P1-D01, P1-D09, P1-D13 approved; P1-D14 approved conditionally; all others pending. No decision text changed |
 | 0.1.2 (2026-12-19) | P1-D09: the nightly-Windows fallback is removed. Windows and Linux run every mandatory gate on every pull request; budget problems stop work and go to the owner; owner-side Windows evidence is still required (P1-05) |
 | 0.1.1 (2026-12-19) | P1-D12 states that Phase 1 has no `MarginModel` port, only a margin-model identifier (P1-02). P1-D14 recommends Hatchling, fixed for P1-I01 unless a demonstrated Python 3.13 or uv issue arises, with any change going to the owner; the dependency list stays subject to wheel verification (P1-04). No decision is marked approved |
 | 0.1.0 (2026-12-19) | Initial proposal |
