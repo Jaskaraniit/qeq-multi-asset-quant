@@ -25,6 +25,8 @@ nox.options.sessions = [
     "lint",
     "format_check",
     "types",
+    "contracts",
+    "docs_check",
     "tests",
     "lock_check",
     "audit",
@@ -54,14 +56,33 @@ def types(session: nox.Session) -> None:
 
 
 @nox.session(python=False)
+def contracts(session: nox.Session) -> None:
+    """Import contracts C1-C5, C7 and C9 (REPOSITORY_STRUCTURE §4) with import-linter.
+
+    C6 is deferred to P10 by owner decision (no broker SDK named until OD-011).
+    """
+    session.run("lint-imports", "--no-cache")
+
+
+@nox.session(python=False)
+def docs_check(session: nox.Session) -> None:
+    """Documentation consistency checks (TESTING_STRATEGY §9, P1-I02)."""
+    session.run(sys.executable, str(ROOT / "tools" / "check_docs.py"), external=True)
+
+
+@nox.session(python=False)
 def tests(session: nox.Session) -> None:
     """Test suite; network access is blocked by pytest-socket."""
     reports = ROOT / "reports"
     reports.mkdir(exist_ok=True)
+    # PYTHONWARNDEFAULTENCODING makes Python warn on every text I/O call that
+    # relies on the OS code page; pytest turns warnings into errors, so such a
+    # call fails the tests on every OS, not only on Windows.
     session.run(
         "pytest",
         f"--junitxml={reports / 'junit.xml'}",
         *session.posargs,
+        env={"PYTHONWARNDEFAULTENCODING": "1"},
     )
 
 
@@ -225,7 +246,7 @@ def _git_commit() -> str:
             ["git", "rev-parse", "HEAD"],  # noqa: S607 - git resolved from PATH by design
             cwd=ROOT,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             check=True,
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
@@ -239,7 +260,7 @@ def evidence(session: nox.Session) -> None:
     uv_version = subprocess.run(
         ["uv", "--version"],  # noqa: S607 - uv resolved from PATH by design
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=False,
     ).stdout.strip()
     lines = [

@@ -1,6 +1,6 @@
 # QEQ
 
-QEQ is an independent quantitative research and trading platform. It is in **Phase 1** (engineering foundation). Phase 1 is authorised increment by increment; this repository currently contains increment **P1-I01**: toolchain, quality gates and CI. There is no business logic yet.
+QEQ is an independent quantitative research and trading platform. It is in **Phase 1** (engineering foundation). Phase 1 is authorised increment by increment; increments **P1-I01** (toolchain, quality gates, CI) and **P1-I02** (package skeleton, import contracts, documentation checker) are in this repository. There is no business logic yet.
 
 - Design documentation: [`docs/README.md`](docs/README.md)
 - Phase 1 plan: [`docs/phase1/PHASE1_IMPLEMENTATION_PLAN.md`](docs/phase1/PHASE1_IMPLEMENTATION_PLAN.md)
@@ -59,6 +59,8 @@ uv run pre-commit install   # optional
 | `lint` | `ruff check` | P1-I01 |
 | `format_check` | `ruff format --check` | P1-I01 |
 | `types` | `mypy --strict` on `src`, `tests` and `noxfile.py` | P1-I01 |
+| `contracts` | Import contracts C1–C5, C7 and C9 of `docs/REPOSITORY_STRUCTURE.md` §4 (import-linter): the full `docs/SYSTEM_ARCHITECTURE.md` §5.2 package graph plus the named rules. C6 is deferred to P10 until OD-011 names the broker SDK | P1-I02 |
+| `docs_check` | Documentation consistency (`tools/check_docs.py`, `docs/TESTING_STRATEGY.md` §9) | P1-I02 |
 | `tests` | pytest (network blocked by pytest-socket) | P1-I01 |
 | `lock_check` | `uv lock --check`: `uv.lock` matches `pyproject.toml` | P1-I01 |
 | `audit` | `pip-audit` on the locked packages that apply to **the platform it runs on** (markers evaluated; fails unless every applicable package was audited). Windows and Linux are each audited by their own CI job. Evidence: `reports/audit-<platform>.*`. Needs network | P1-I01 |

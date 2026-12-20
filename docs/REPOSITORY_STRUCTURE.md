@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted with Phase 0 (owner, 2026-12-19) — proposed layout, nothing created yet |
-| Version | 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
+| Version | 0.3.1 (2026-12-20) — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -69,8 +69,11 @@ src/qeq/
 │   ├── time.py                  # SessionDate, KnowledgeTime, Clock port
 │   ├── calendar.py              # Calendar port (implementation in data)
 │   ├── errors.py                # QeqError hierarchy
+│   ├── analytics.py             # float analytics boundary (P1-D15)
+│   ├── serialization.py         # canonical encoding, schema registry, hashing (P1-D15)
 │   └── ports.py                 # shared Protocols (Clock, RandomSource)
 ├── assets/                      # asset-class domain modules (SYSTEM_ARCHITECTURE §8)
+│   ├── instrument.py            # instrument value types (P1-D15)
 │   ├── base.py                  # AssetClassModule protocol, ContractSpec, SettlementSpec, ExposureBasis, MarginModel port
 │   ├── equity.py
 │   ├── etf.py
@@ -161,13 +164,14 @@ src/qeq/
     ├── store/                   # Parquet/DuckDB curated store
     ├── jobs/                    # Postgres-backed job queue (P8)
     ├── secrets/                 # keyring / secret-manager adapters
+    ├── memory/                  # in-memory adapters for persistence ports (P1-D15)
     ├── logging.py
     └── config.py
 ```
 
 ## 4. Import contracts (enforced)
 
-The dependency graph in `SYSTEM_ARCHITECTURE.md` §5.2 is encoded as `import-linter` contracts in `pyproject.toml` and run in CI (NFR-011). The contracts are:
+The package dependency graph in `SYSTEM_ARCHITECTURE.md` §5.2 is encoded as `import-linter` contracts in `pyproject.toml` and checked in CI on Windows and Linux by the `contracts` nox session (NFR-011). Since P1-I02, every edge of that graph is enforced at top-level package level by C9 (direct imports) and by the layering in C7. The documentation checker (`tools/check_docs.py`) fails if the C7 and C9 contracts drift from the graph. The restrictions that are **not** enforced yet are listed after the table. The contracts are:
 
 | # | Contract type | Rule |
 |---|---|---|
@@ -176,11 +180,21 @@ The dependency graph in `SYSTEM_ARCHITECTURE.md` §5.2 is encoded as `import-lin
 | C3 | Forbidden | No engine (`quant`, `portfolio`, `risk`, `backtest`, `research`, `validation`, `accounting`, `assets`) imports `qeq.infra`, `qeq.app`, `qeq.api` or `qeq.cli` |
 | C4 | Forbidden | `qeq.api` and `qeq.cli` import only `qeq.app` and `qeq.core` (plus their own schemas) |
 | C5 | Forbidden | `qeq.backtest` does not import `qeq.execution.live` or `qeq.execution.paper` |
-| C6 | Forbidden | Only `qeq.execution.live` may import live broker adapter packages |
-| C7 | Layers | `api/cli` → `app` → engines → `assets/accounting` → `core` |
+| C6 | Forbidden (deferred to P10) | Only `qeq.execution.live` may import live broker adapter packages. Enforcement is deferred by owner decision (2026-12-20) until OD-011 names the broker SDK package(s); the import-linter contract is added with the live adapter package in P10 |
+| C7 | Layers | `api/cli` → `app` → engines → `assets/accounting` → `core`. Encoded with siblings that may not import each other. Inside the engine band, the order follows SYSTEM_ARCHITECTURE §5.2 (`research`, `validation` → `backtest` → `execution`, `portfolio`, `data` → `risk` → `quant`, `accounting`), and `accounting` sits above `assets` because `accounting` → `assets` is one-way. `infra` sits beside `api` and `cli`. Layers forbid only upward imports, so a downward import that the graph does not allow (e.g. `portfolio` → `risk`) is caught by C9 |
+| C9 | Forbidden (one contract per package) | Each `qeq` package directly imports only the packages that SYSTEM_ARCHITECTURE §5.2 allows it (contract ids `C9-<package>`). Indirect reach through an allowed package is permitted, as the graph lists direct dependencies |
 | C8 | Forbidden (by convention + test) | No module outside `qeq.quant` defines a function whose name matches a registered metric ID (checked by a custom test, TESTING_STRATEGY §9) |
 
 Third-party restrictions: `qeq.quant` may not import pandas (keeps kernels dataframe-agnostic, ADR-0003); engines may not import `requests`, `httpx`, `sqlalchemy` or broker SDKs.
+
+**Not yet enforced mechanically (the rules stand; only their checking is pending):**
+
+| Restriction | Status |
+|---|---|
+| C6 (live broker SDKs only in `qeq.execution.live`) | Deferred to P10 by owner decision, until OD-011 names the SDK package(s) |
+| C8 (metric-named functions only in `qeq.quant`) | Custom test from P3 (TESTING_STRATEGY §9 item 5) |
+| Third-party restrictions above | Not encoded in P1. None of the named packages is a dependency in P1 (`requests` is present only as a transitive development tool dependency). To be added as forbidden contracts on external packages before the first engine code that could import them (P2/P3) |
+| Sub-package rules in SYSTEM_ARCHITECTURE §5.2: `qeq.backtest` uses `qeq.execution.simulation` (not other execution sub-packages) and reads data only through the `PitReader` port | Only the package-level edge (`backtest` → `execution`, `backtest` → `data`) and C5 are enforced. The finer rules are reviewed in code review until those sub-packages exist (P2, P5) |
 
 ## 5. `qeq.core` contents rule
 
@@ -228,6 +242,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.3.1 (2026-12-20) | §3: P1-D15 additions (`core/analytics.py`, `core/serialization.py`, `assets/instrument.py`, `infra/memory/`), approved by the owner. §4: by owner decision, C6 enforcement is deferred to P10 because OD-011 has not named the broker SDK package(s); the rule itself is unchanged. After independent review of P1-I02: C7 is encoded with no sibling imports, following the ARCH §5.2 order; C9 enforces every edge of SYSTEM_ARCHITECTURE §5.2 per package; and the rules not yet enforced are listed explicitly |
 | 0.3.0 (2026-12-19) | LICENSE note reflects OD-018 (private initially) |
 | 0.2.0 (2026-12-19) | `qeq.core.quantity` added; `qeq.core.money` and `qeq.assets.base` contents extended for asset-agnostic types; readiness tests noted |
 | 0.1.0 (2026-12-18) | Initial draft |

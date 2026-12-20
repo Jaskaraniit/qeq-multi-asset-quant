@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — plan only. P0 is accepted; **no later phase is authorised** (Phase 1 needs explicit owner authorisation) |
-| Version | 0.3.6 (2026-12-20) — P1 scope amended (P1-D01) |
+| Version | 0.3.7 (2026-12-20) — P1 status: P1-I01 merged, P1-I02 authorised; 0.3.6 — P1 scope amended (P1-D01) |
 | Related | `PRD.md` §5–§8, `TESTING_STRATEGY.md` §12, `OPEN_DECISIONS.md` |
 
 ## 1. Rules for every phase
@@ -61,7 +61,7 @@ Critical path to the first useful release (R1): P1 → P2 → P3 → P4 → P5 �
 | Acceptance criteria | Every Phase 0 requirement traced in `PHASE0_REVIEW_CHECKLIST.md`; no unresolved cross-reference; blocking open decisions for P1 resolved by the owner |
 | Risks | Over-specification before contact with data; mitigated by allowing spec changes through the change process |
 
-### P1 — Engineering foundation & domain kernel (size M) — **authorised for P1-I01 only (2026-12-20)**
+### P1 — Engineering foundation & domain kernel (size M) — **P1-I01 merged, P1-I02 authorised (2026-12-20)**
 
 | Item | Content |
 |---|---|
@@ -258,6 +258,7 @@ Critical path to the first useful release (R1): P1 → P2 → P3 → P4 → P5 �
 
 | Version | Change |
 |---|---|
+| 0.3.7 (2026-12-20) | P1 status line updated (P1-I01 merged, P1-I02 authorised). No phase content changed |
 | 0.3.6 (2026-12-20) | P1 scope amended per owner decision P1-D01; P1 authorised for increment P1-I01 only. No phase moved |
 | 0.3.5 (2026-12-19) | P0 marked accepted. P1 scope may be amended by the Phase 1 planning documents once the owner approves them (`phase1/PHASE1_ARCHITECTURE_DECISIONS.md`, P1-D01); until then §3 P1 stands as written |
 | 0.3.1 (2026-12-19) | P5 testing adds BC-21 and the OD-031 decision is due before P5 implementation |
