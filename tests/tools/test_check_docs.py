@@ -403,3 +403,136 @@ def test_real_documentation_tree_passes(capsys: pytest.CaptureFixture[str]) -> N
         ["--docs", str(REPO_ROOT / "docs"), "--pyproject", str(REPO_ROOT / "pyproject.toml")]
     )
     assert code == 0, capsys.readouterr().out
+
+
+# ------------------------------------------------------------------ DOC-CONTRACT: graph (C7, C9)
+
+ARCH_GRAPH = """# Arch
+
+## 5. Modules
+
+### 5.2 Allowed dependencies
+
+```mermaid
+flowchart LR
+    core["core"]
+    assets["assets"] --> core
+    accounting["accounting"] --> core & assets
+    risk["risk"] --> core & accounting
+```
+"""
+
+REPO_GRAPH = REPO.replace(
+    "| C8 |",
+    "| C7 | Layers | layered |\n| C9 | Forbidden (one contract per package) | graph |\n| C8 |",
+)
+
+
+def graph_pyproject(**overrides: Any) -> dict[str, Any]:
+    allowed = {
+        "core": set(),
+        "assets": {"core"},
+        "accounting": {"core", "assets"},
+        "risk": {"core", "accounting"},
+    }
+    contracts: list[dict[str, Any]] = [{"id": "C1"}, {"id": "C2"}]
+    contracts.append(
+        {
+            "id": "C7",
+            "type": "layers",
+            "layers": ["qeq.risk", "qeq.accounting", "qeq.assets", "qeq.core"],
+        }
+    )
+    for node, deps in allowed.items():
+        contracts.append(
+            {
+                "id": f"C9-{node}",
+                "type": "forbidden",
+                "source_modules": [f"qeq.{node}"],
+                "forbidden_modules": sorted(
+                    f"qeq.{n}" for n in allowed if n != node and n not in deps
+                ),
+                "allow_indirect_imports": True,
+            }
+        )
+    by_id = {c["id"]: c for c in contracts}
+    for cid, change in overrides.items():
+        key = cid.replace("_", "-")
+        if change is None:
+            del by_id[key]
+        else:
+            by_id[key] = {**by_id[key], **change}
+    return {"tool": {"importlinter": {"contracts": list(by_id.values())}}}
+
+
+def graph_docs() -> cd.DocSet:
+    return make(REPOSITORY_STRUCTURE_md=REPO_GRAPH, SYSTEM_ARCHITECTURE_md=ARCH_GRAPH)
+
+
+def test_graph_parsed_from_architecture() -> None:
+    graph, _ = cd.architecture_graph(graph_docs())
+    assert graph == {
+        "core": set(),
+        "assets": {"core"},
+        "accounting": {"core", "assets"},
+        "risk": {"core", "accounting"},
+    }
+
+
+def test_graph_contracts_match() -> None:
+    ds = graph_docs()
+    pyproject = graph_pyproject()
+    assert cd.check_graph_contracts(ds, pyproject) == []
+    assert cd.check_contracts(ds, pyproject) == []
+
+
+@pytest.mark.parametrize(
+    ("overrides", "fragment"),
+    [
+        ({"C9_risk": None}, "C9-risk: missing"),
+        # allows risk -> assets, which the graph does not
+        ({"C9_risk": {"forbidden_modules": []}}, "not forbidden but should be: ['qeq.assets']"),
+        # forbids accounting -> assets, which the graph allows
+        (
+            {"C9_accounting": {"forbidden_modules": ["qeq.assets", "qeq.risk"]}},
+            "forbidden but allowed: ['qeq.assets']",
+        ),
+        ({"C9_assets": {"allow_indirect_imports": False}}, "allow_indirect_imports"),
+        ({"C9_assets": {"type": "layers"}}, "must be a forbidden contract"),
+        ({"C7": {"layers": ["qeq.risk", "qeq.accounting : qeq.assets", "qeq.core"]}}, "(':')"),
+        (
+            {"C7": {"layers": ["qeq.risk", "qeq.assets", "qeq.accounting", "qeq.core"]}},
+            "allows accounting -> assets",
+        ),
+        ({"C7": {"layers": ["qeq.accounting", "qeq.assets", "qeq.core"]}}, "'risk'"),
+    ],
+)
+def test_graph_contract_drift_is_reported(overrides: dict[str, Any], fragment: str) -> None:
+    problems = cd.check_graph_contracts(graph_docs(), graph_pyproject(**overrides))
+    assert problems, fragment
+    assert all(p.rule == "DOC-CONTRACT" and p.path == "pyproject.toml" for p in problems)
+    assert any(fragment in p.message for p in problems), [p.message for p in problems]
+
+
+def test_unknown_graph_package_is_reported() -> None:
+    pyproject = graph_pyproject()
+    contracts = pyproject["tool"]["importlinter"]["contracts"]
+    contracts.append({"id": "C9-ghost", "type": "forbidden"})
+    problems = cd.check_graph_contracts(graph_docs(), pyproject)
+    assert any("no package 'ghost'" in p.message for p in problems)
+
+
+def test_problem_line_points_at_the_contract() -> None:
+    text = (
+        '[[tool.importlinter.contracts]]\nid = "C1"\n\n'
+        '[[tool.importlinter.contracts]]\nid = "C9-risk"\n'
+    )
+    problems = cd.check_graph_contracts(
+        graph_docs(), graph_pyproject(C9_risk={"forbidden_modules": []}), text
+    )
+    assert [p.line for p in problems] == [5]
+
+
+def test_missing_architecture_graph_is_a_setup_problem() -> None:
+    problems = cd.check_graph_contracts(make(REPOSITORY_STRUCTURE_md=REPO_GRAPH), graph_pyproject())
+    assert [p.rule for p in problems] == ["DOC-SETUP"]

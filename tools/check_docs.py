@@ -21,8 +21,10 @@ Rule               What fails
                    REPO §4 that import-linter enforces (C1-C7) has a matching
                    contract in ``pyproject.toml``; C8 (custom test) and
                    contracts marked deferred (C6) have none; no undocumented
-                   contract exists. Enforcement itself is the ``contracts``
-                   nox session (import-linter).
+                   contract exists. The C9 contracts equal the directed graph
+                   of SYSTEM_ARCHITECTURE §5.2, one per package, and every
+                   graph edge points down the C7 layers. Enforcement itself is
+                   the ``contracts`` nox session (import-linter).
 ``DOC-INVENTORY``  §9 item 7: the QUANT §3.4 inventory counts differ from the
                    IDs actually present in the sections they summarise.
 ``DOC-COUNT``      §9 item 8: a living document states a count of ADRs, metric
@@ -598,7 +600,9 @@ def check_section_refs(ds: DocSet) -> list[Problem]:
 # --------------------------------------------------------------------------- rule 6: contracts
 
 
-def check_contracts(ds: DocSet, pyproject: Mapping[str, object] | None) -> list[Problem]:
+def check_contracts(
+    ds: DocSet, pyproject: Mapping[str, object] | None, pyproject_text: str = ""
+) -> list[Problem]:
     repo = ds.get(REPO)
     if repo is None:
         return [_setup(REPO, "missing; import contracts cannot be checked")]
@@ -651,11 +655,133 @@ def check_contracts(ds: DocSet, pyproject: Mapping[str, object] | None) -> list[
             problems.append(
                 Problem(
                     "pyproject.toml",
-                    1,
+                    _contract_line(pyproject_text, i),
                     "DOC-CONTRACT",
                     f"import-linter contract '{i or '(no id)'}' is not documented in {REPO} §4",
                 )
             )
+    return problems
+
+
+# --------------------------------------------------------------------------- rule 6: graph
+
+ARCH = "SYSTEM_ARCHITECTURE.md"
+GRAPH_FAMILY = "C9"  # one forbidden contract per package: C9-<package>
+_MERMAID = re.compile(r"^```mermaid[ \t]*\n(.*?)^```", re.M | re.S)
+_GRAPH_LINE = re.compile(r"^\s*(\w+)(?:\[[^\]]*\])?\s*(?:-->\s*(.+?))?\s*$")
+
+
+def architecture_graph(ds: DocSet) -> tuple[dict[str, set[str]] | None, int]:
+    """The 'may import' graph of SYSTEM_ARCHITECTURE §5.2 and the line it starts on."""
+    arch = ds.get(ARCH)
+    if arch is None:
+        return None, 1
+    sec = find_section(arch, "5.2")
+    if sec is None:
+        return None, 1
+    m = _MERMAID.search(arch.text, sec.start, sec.own_end)
+    if m is None:
+        return None, arch.line_of(sec.start)
+    graph: dict[str, set[str]] = {}
+    for line in m.group(1).splitlines():
+        g = _GRAPH_LINE.match(line)
+        if g is None or g.group(1) in ("flowchart", "graph"):
+            continue
+        targets = {t.strip() for t in g.group(2).split("&")} if g.group(2) else set()
+        graph.setdefault(g.group(1), set()).update(targets)
+        for t in targets:
+            graph.setdefault(t, set())
+    return (graph or None), arch.line_of(m.start())
+
+
+def _contract_line(text: str, cid: str) -> int:
+    m = re.search(rf'^id\s*=\s*"{re.escape(cid)}"', text, re.M)
+    return text.count("\n", 0, m.start()) + 1 if m else 1
+
+
+def check_graph_contracts(
+    ds: DocSet, pyproject: Mapping[str, object] | None, pyproject_text: str = ""
+) -> list[Problem]:
+    """C7 and C9 must match the SYSTEM_ARCHITECTURE §5.2 graph exactly.
+
+    * C9: for every package there is one forbidden contract ``C9-<package>`` whose
+      source is that package and whose forbidden set is every other package the
+      graph does not allow it to import (direct imports, so indirect imports are
+      allowed); there is no C9 contract for an unknown package.
+    * C7: every package of the graph is in a layer, no layer lets siblings import
+      each other (no ``:``), and every edge of the graph points to a lower layer, so
+      C7 never forbids an import the graph allows.
+    """
+    repo = ds.get(REPO)
+    if repo is None or pyproject is None:
+        return []  # reported by check_contracts
+    documented = {
+        cells[0] for _, cells in table_rows(repo.text) if cells and re.fullmatch(r"C\d+", cells[0])
+    }
+    tool = pyproject.get("tool")
+    linter = tool.get("importlinter") if isinstance(tool, dict) else None
+    raw = linter.get("contracts") if isinstance(linter, dict) else None
+    contracts = {
+        str(c.get("id")): c for c in (raw if isinstance(raw, list) else []) if isinstance(c, dict)
+    }
+    has_c7 = isinstance(contracts.get("C7"), dict) and contracts["C7"].get("type") == "layers"
+    if GRAPH_FAMILY not in documented and not has_c7:
+        return []
+    graph, graph_line = architecture_graph(ds)
+    if graph is None:
+        return [Problem(ARCH, graph_line, "DOC-SETUP", "no Mermaid graph in §5.2")]
+    nodes = set(graph)
+    problems: list[Problem] = []
+
+    def report(cid: str, message: str) -> None:
+        line = _contract_line(pyproject_text, cid)
+        problems.append(Problem("pyproject.toml", line, "DOC-CONTRACT", f"{cid}: {message}"))
+
+    if GRAPH_FAMILY in documented:
+        for node in sorted(nodes):
+            cid = f"{GRAPH_FAMILY}-{node}"
+            c = contracts.get(cid)
+            if c is None:
+                report(cid, f"missing; {ARCH} §5.2 has package '{node}'")
+                continue
+            expected = {f"qeq.{n}" for n in nodes - graph[node] - {node}}
+            actual = c.get("forbidden_modules")
+            actual_set = {str(x) for x in actual} if isinstance(actual, list) else set()
+            if c.get("type") != "forbidden" or c.get("source_modules") != [f"qeq.{node}"]:
+                report(cid, f"must be a forbidden contract with source ['qeq.{node}']")
+            if actual_set != expected:
+                missing = sorted(expected - actual_set)
+                extra = sorted(actual_set - expected)
+                report(
+                    cid,
+                    f"forbidden modules differ from {ARCH} §5.2; "
+                    f"not forbidden but should be: {missing}; forbidden but allowed: {extra}",
+                )
+            if c.get("allow_indirect_imports") is not True:
+                report(cid, "must set allow_indirect_imports = true (the graph is direct)")
+        for cid in sorted(contracts):
+            if cid.startswith(f"{GRAPH_FAMILY}-") and cid[len(GRAPH_FAMILY) + 1 :] not in nodes:
+                report(cid, f"no package '{cid[len(GRAPH_FAMILY) + 1 :]}' in {ARCH} §5.2")
+
+    if has_c7:
+        layers = contracts["C7"].get("layers")
+        index: dict[str, int] = {}
+        for i, layer in enumerate(layers if isinstance(layers, list) else []):
+            text = str(layer)
+            if ":" in text:
+                report("C7", f"layer '{text}' lets siblings import each other (':')")
+            for name in re.split(r"[|:]", text):
+                index[name.strip().removeprefix("qeq.")] = i
+        for node in sorted(nodes - set(index)):
+            report("C7", f"package '{node}' of {ARCH} §5.2 is in no layer")
+        for src in sorted(nodes):
+            for dst in sorted(graph[src]):
+                if src in index and dst in index and index[src] >= index[dst]:
+                    report(
+                        "C7",
+                        f"{ARCH} §5.2 allows {src} -> {dst}, but layer {index[src]} "
+                        f"is not above layer {index[dst]}",
+                    )
     return problems
 
 
@@ -790,11 +916,14 @@ RULES: Sequence[tuple[str, Rule]] = [
 ]
 
 
-def run_checks(ds: DocSet, pyproject: Mapping[str, object] | None) -> list[Problem]:
+def run_checks(
+    ds: DocSet, pyproject: Mapping[str, object] | None, pyproject_text: str = ""
+) -> list[Problem]:
     found: set[Problem] = set()
     for _, rule in RULES:
         found.update(rule(ds))
-    found.update(check_contracts(ds, pyproject))
+    found.update(check_contracts(ds, pyproject, pyproject_text))
+    found.update(check_graph_contracts(ds, pyproject, pyproject_text))
     return sorted(found)
 
 
@@ -809,15 +938,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"error: docs directory not found: {args.docs}", file=sys.stderr)
             return 2
         ds = DocSet.load(args.docs)
-        pyproject = (
-            tomllib.loads(args.pyproject.read_text(encoding="utf-8"))
-            if args.pyproject.is_file()
-            else None
+        pyproject_text = (
+            args.pyproject.read_text(encoding="utf-8") if args.pyproject.is_file() else ""
         )
+        pyproject = tomllib.loads(pyproject_text) if pyproject_text else None
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    problems = run_checks(ds, pyproject)
+    problems = run_checks(ds, pyproject, pyproject_text)
     for problem in problems:
         print(problem.format())
     print(

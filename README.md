@@ -59,7 +59,7 @@ uv run pre-commit install   # optional
 | `lint` | `ruff check` | P1-I01 |
 | `format_check` | `ruff format --check` | P1-I01 |
 | `types` | `mypy --strict` on `src`, `tests` and `noxfile.py` | P1-I01 |
-| `contracts` | Import contracts C1–C5 and C7 of `docs/REPOSITORY_STRUCTURE.md` §4 (import-linter); C6 is deferred to P10 until OD-011 names the broker SDK | P1-I02 |
+| `contracts` | Import contracts C1–C5, C7 and C9 of `docs/REPOSITORY_STRUCTURE.md` §4 (import-linter): the full `docs/SYSTEM_ARCHITECTURE.md` §5.2 package graph plus the named rules. C6 is deferred to P10 until OD-011 names the broker SDK | P1-I02 |
 | `docs_check` | Documentation consistency (`tools/check_docs.py`, `docs/TESTING_STRATEGY.md` §9) | P1-I02 |
 | `tests` | pytest (network blocked by pytest-socket) | P1-I01 |
 | `lock_check` | `uv lock --check`: `uv.lock` matches `pyproject.toml` | P1-I01 |

@@ -57,7 +57,7 @@ def types(session: nox.Session) -> None:
 
 @nox.session(python=False)
 def contracts(session: nox.Session) -> None:
-    """Import contracts C1-C5 and C7 (REPOSITORY_STRUCTURE §4) with import-linter.
+    """Import contracts C1-C5, C7 and C9 (REPOSITORY_STRUCTURE §4) with import-linter.
 
     C6 is deferred to P10 by owner decision (no broker SDK named until OD-011).
     """
