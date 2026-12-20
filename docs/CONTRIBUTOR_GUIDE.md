@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 and P1-I04 |
-| Version | 0.2.2 (2026-12-20): §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I05 |
+| Version | 0.3.0 (2026-12-20): §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -243,10 +243,61 @@ uv run qeq config show --config configs\defaults\qeq.toml
 
 `qeq config show` prints JSON with `config_file`, `config_hash`, `hash_scheme` and `values`; secrets are never included. Exit status is 0 on success and 2 on a usage or configuration error. A configuration error is printed on stderr as `error: [CODE] message`.
 
+## 5. Time, clocks and calendar references (`qeq.core.time`, `qeq.core.calendar`)
+
+### 5.1 Instants
+
+Every instant in QEQ is a UTC `datetime`. Pass any timezone-aware `datetime` through `utc_instant`:
+
+```python
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from qeq.core.time import utc_instant
+
+utc_instant(datetime(2026, 12, 18, 9, 15, tzinfo=ZoneInfo("Asia/Kolkata")))
+# datetime(2026, 12, 18, 3, 45, tzinfo=datetime.UTC)
+```
+
+- The instant never changes, only its representation (P1-D16). The result is a plain `datetime` whose `tzinfo` is `UTC`.
+- A naive `datetime` raises `DomainValidationError`. So does any input finer than a microsecond, such as a `datetime` subclass with a non-zero `nanosecond`; nothing is rounded.
+- A wall time inside a DST gap or overlap is accepted. Its instant follows PEP 495: `fold=0` is the first occurrence, `fold=1` the second (P1-D23). If the local time is uncertain, pass a UTC value instead.
+- Time zones come from the pinned `tzdata` package (P1-D05). The DST tests load zones from that package, so Windows and Linux test the same database.
+
+### 5.2 Session dates
+
+`SessionDate` is an exchange-local trading date. Build it from a plain `date` (`SessionDate(date(2026, 12, 18))`) or an ISO string (`SessionDate.from_iso("2026-12-18")`). A `datetime` is rejected, so a session date can never be taken from a timestamp or a UTC date. Which session an instant belongs to is a calendar question, answered in P2. A `SessionDate` is not a `date`: it never equals one, and comparing the two raises `TypeError`.
+
+### 5.3 Clocks
+
+Code that needs the current time takes a `qeq.core.ports.Clock` and calls `clock.now()`. It never reads the wall clock itself, and nothing reads the time when a module is imported.
+
+| Clock | Use |
+|---|---|
+| `SystemClock()` | Production. The only component allowed to read the wall clock (AC-P1-07) |
+| `FixedClock(instant)` | Tests: always returns `instant` |
+| `SteppingClock(start, step)` | Tests: returns `start`, `start + step`, … one step per call; `step` must be positive |
+
+### 5.4 Exchange and calendar references
+
+- `ExchangeRef("XNSE")`: an ISO 10383 MIC, exactly four uppercase ASCII letters or digits.
+- `CalendarRef("xnse", 1)`: a calendar ID (a lowercase ASCII slug of 1–64 characters) and a version (an integer of at least 1) (P1-D22).
+- `Calendar` is a port only (P1-D21): `ref`, `is_session`, `sessions`, `session_open` and `session_close`. Calendar data, schedules and providers arrive in P2.
+
+## 6. Static checks (`tools/check_static.py`)
+
+The `static` nox session is a mandatory gate on Windows and Linux from P1-I05 onwards.
+
+- **Rule WALL-CLOCK.** In `src/qeq`, only `qeq.core.time.SystemClock` may use `datetime.now`, `datetime.utcnow`, `datetime.today`, `date.today`, `time.time` or `time.time_ns`.
+- **What the rule sees.** It reads the syntax tree, so it follows import aliases. It reports references as well as calls, for example `default_factory=time.time`. It also reports `getattr(datetime, "now")` with a literal name and `from time import *`.
+- **What it cannot see.** An import made through `importlib`.
+- **If the rule fails.** Inject a `Clock` instead of reading the time.
+- **Tests.** `tests/static/test_wall_clock.py` checks that the real tree passes. It also adds a forbidden read to a copy of the tree, in ten different places and forms, and checks that each one is reported.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.3.0 (2026-12-20) | §5 and §6 added by P1-I05: instants, session dates, clocks, exchange and calendar references; static check WALL-CLOCK |
 | 0.2.2 (2026-12-20) | §4.6: C10 covers the root package `qeq` as well as every package |
 | 0.2.1 (2026-12-20) | §4.2: configuration files must be UTF-8; invalid bytes raise `ConfigurationError` with the byte offset only (P1-I04 review) |
 | 0.2.0 (2026-12-20) | §4 added by P1-I04: configuration layers, strictness, keys, secrets, hash, the `qeq` command. §3 note on registering secrets with logging corrected |

@@ -4,7 +4,7 @@
 |---|---|
 | Project | QEQ — Independent Quantitative Research & Trading Platform |
 | Phase | 0 — Product Definition & Technical Architecture |
-| Document status | **Phase 0 accepted by the owner on 2026-12-19** (v0.3.4 on the independent reviewer's recommendation; wording cleanup completed in v0.3.5). Specifications only — nothing is implemented. P1-I01 to P1-I03 are merged into `main` (2026-12-20). P1-I04 is authorised (2026-12-20). Every later increment needs its own authorisation |
+| Document status | **Phase 0 accepted by the owner on 2026-12-19** (v0.3.4 on the independent reviewer's recommendation; wording cleanup completed in v0.3.5). Specifications only — nothing is implemented. P1-I01 to P1-I04 are merged into `main` (2026-12-20). P1-I05 is authorised (2026-12-20). Every later increment needs its own authorisation |
 | Version | 0.3.7 (2026-12-20): contributor guide added to the document list; Phase 1 status. 0.3.6: section-reference abbreviations (§4.1), Phase 1 status. 0.3.5: Phase 0 closeout |
 | Date | 2026-12-19 (closeout in v0.3.5; serialised event appends in v0.3.4 (finding 13); plan-freeze ordering fixed in v0.3.3 (finding 12); manifest provenance clarification in v0.3.2; final review finding 11 addressed in v0.3.1; owner decisions recorded in v0.3.0; v0.2.0 review revision and v0.1.0 of 2026-12-18 superseded) |
 | Owner / decision-maker | Jaskaran Singh |

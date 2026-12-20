@@ -1,0 +1,205 @@
+"""QEQ static architecture checks (P1-I05): rules no runtime test can catch.
+
+Rule ``WALL-CLOCK`` (AC-P1-07; PHASE1_TEST_STRATEGY §3): only
+``qeq.core.time.SystemClock`` may read the wall clock. Everywhere else in
+``src/qeq`` the following are forbidden:
+
+* ``datetime.now``, ``datetime.utcnow`` and ``datetime.today`` (``datetime.datetime``);
+* ``date.today`` (``datetime.date``);
+* ``time.time`` and ``time.time_ns``.
+
+The check reads the syntax tree of every ``.py`` file, so it sees through import
+aliases (``import datetime as dt``; ``from datetime import datetime as DT``;
+``from time import time as now``). It reports every *reference*, not only calls,
+because a reference such as ``field(default_factory=time.time)`` reads the clock
+later. It also reports ``getattr(obj, "<name>")`` with a literal name,
+``from time import time`` and ``from datetime import *`` / ``from time import *``
+(which would hide the source of a name).
+
+Limits: an import made through ``importlib`` or ``__import__``, or a name rebound
+in a way only visible at run time, is not followed. Names are tracked per file,
+not per scope, so a local variable that shadows an imported module is treated
+conservatively as that module.
+
+Usage::
+
+    python tools/check_static.py [--root src/qeq]
+
+Exit status: 0 = no problem, 1 = a rule is broken, 2 = usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import sys
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+
+DEFAULT_ROOT = Path("src/qeq")
+RULES = ("WALL-CLOCK",)
+
+#: Fully qualified names that read the wall clock.
+FORBIDDEN: frozenset[str] = frozenset(
+    {
+        "datetime.datetime.now",
+        "datetime.datetime.utcnow",
+        "datetime.datetime.today",
+        "datetime.date.today",
+        "time.time",
+        "time.time_ns",
+    }
+)
+#: Modules whose names the resolver tracks.
+TRACKED_MODULES: frozenset[str] = frozenset({"datetime", "time"})
+#: The one place allowed to read the wall clock: (path relative to the root's
+#: parent, i.e. ``qeq/...``, and the enclosing top-level class).
+ALLOWED: tuple[PurePosixPath, str] = (PurePosixPath("qeq/core/time.py"), "SystemClock")
+
+
+@dataclass(frozen=True, order=True)
+class Problem:
+    path: str
+    line: int
+    col: int
+    rule: str
+    message: str
+
+    def __str__(self) -> str:
+        return f"{self.path}:{self.line}:{self.col}: {self.rule} {self.message}"
+
+
+class _WallClockVisitor(ast.NodeVisitor):
+    def __init__(self, display_path: str, allowed_class: str | None) -> None:
+        self.display_path = display_path
+        self.allowed_class = allowed_class
+        self.names: dict[str, str] = {}
+        self.class_stack: list[str] = []
+        self.problems: list[Problem] = []
+
+    # -- name resolution ---------------------------------------------------
+    def _qualify(self, node: ast.expr) -> str | None:
+        if isinstance(node, ast.Name):
+            return self.names.get(node.id)
+        if isinstance(node, ast.Attribute):
+            base = self._qualify(node.value)
+            return None if base is None else f"{base}.{node.attr}"
+        return None
+
+    def _allowed(self) -> bool:
+        return self.allowed_class is not None and self.class_stack[:1] == [self.allowed_class]
+
+    def _report(self, node: ast.AST, what: str) -> None:
+        if self._allowed():
+            return
+        self.problems.append(
+            Problem(
+                self.display_path,
+                getattr(node, "lineno", 0),
+                getattr(node, "col_offset", 0) + 1,
+                "WALL-CLOCK",
+                f"{what} reads the wall clock; only SystemClock may (inject a Clock)",
+            )
+        )
+
+    # -- imports -------------------------------------------------------------
+    def visit_Import(self, node: ast.Import) -> None:
+        for alias in node.names:
+            top = alias.name.split(".")[0]
+            if top in TRACKED_MODULES:
+                if alias.asname is not None:
+                    self.names[alias.asname] = alias.name
+                else:
+                    self.names[top] = top
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        module = node.module
+        if node.level != 0 or module not in TRACKED_MODULES:
+            return
+        for alias in node.names:
+            if alias.name == "*":
+                self._report(node, f"'from {module} import *'")
+                continue
+            qualified = f"{module}.{alias.name}"
+            self.names[alias.asname or alias.name] = qualified
+            if qualified in FORBIDDEN:
+                self._report(node, f"importing {qualified}")
+
+    # -- scopes ----------------------------------------------------------------
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self.class_stack.append(node.name)
+        self.generic_visit(node)
+        self.class_stack.pop()
+
+    # -- references ------------------------------------------------------------
+    def visit_Attribute(self, node: ast.Attribute) -> None:
+        qualified = self._qualify(node)
+        if qualified in FORBIDDEN:
+            self._report(node, qualified)
+            return
+        self.generic_visit(node)
+
+    def visit_Name(self, node: ast.Name) -> None:
+        qualified = self.names.get(node.id)
+        if isinstance(node.ctx, ast.Load) and qualified in FORBIDDEN:
+            self._report(node, f"{qualified} (as {node.id!r})")
+
+    def visit_Call(self, node: ast.Call) -> None:
+        func = node.func
+        if (
+            isinstance(func, ast.Name)
+            and func.id == "getattr"
+            and len(node.args) >= 2
+            and isinstance(node.args[1], ast.Constant)
+            and isinstance(node.args[1].value, str)
+        ):
+            base = self._qualify(node.args[0])
+            if base is not None and f"{base}.{node.args[1].value}" in FORBIDDEN:
+                self._report(node, f"getattr {base}.{node.args[1].value}")
+        self.generic_visit(node)
+
+
+def _python_files(root: Path) -> Iterator[Path]:
+    yield from sorted(p for p in root.rglob("*.py") if "__pycache__" not in p.parts)
+
+
+def check_wall_clock(root: Path) -> tuple[list[Problem], int]:
+    """Check every file under ``root`` (a ``qeq`` package directory)."""
+    problems: list[Problem] = []
+    files = 0
+    for path in _python_files(root):
+        files += 1
+        relative = PurePosixPath(root.name, *path.relative_to(root).parts)
+        display = relative.as_posix()
+        allowed_class = ALLOWED[1] if relative == ALLOWED[0] else None
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=display)
+        except SyntaxError as exc:
+            problems.append(
+                Problem(display, exc.lineno or 0, (exc.offset or 0), "SYNTAX", str(exc.msg))
+            )
+            continue
+        visitor = _WallClockVisitor(display, allowed_class)
+        visitor.visit(tree)
+        problems.extend(visitor.problems)
+    return sorted(problems), files
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="the qeq package dir")
+    args = parser.parse_args(argv)
+    root: Path = args.root
+    if not root.is_dir():
+        print(f"error: {root} is not a directory", file=sys.stderr)
+        return 2
+    problems, files = check_wall_clock(root)
+    for problem in problems:
+        print(problem)
+    print(f"{len(problems)} problem(s) in {files} file(s); rules: {', '.join(RULES)}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

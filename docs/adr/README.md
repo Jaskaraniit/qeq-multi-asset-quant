@@ -21,6 +21,7 @@ All ADRs are **Proposed** until the owner accepts them. Format: context → deci
 | [ADR-0015](0015-field-level-execution-information-availability.md) | Field-level information availability for execution models | Proposed (new 2026-12-19) |
 | [ADR-0016](0016-execution-report-journal-and-derived-order-status.md) | Execution-report journal with order status derived from it | Proposed (new 2026-12-19) |
 | [ADR-0017](0017-asset-agnostic-core-financial-types.md) | Asset-agnostic core financial types | Proposed (new 2026-12-19) |
+| [ADR-0018](0018-kernel-domain-types-frozen-slotted-dataclasses.md) | Kernel domain types as frozen, slotted dataclasses | Proposed (new 2026-12-20; decision P1-D02 approved) |
 
 ## Template
 

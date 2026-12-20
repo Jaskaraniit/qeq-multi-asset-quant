@@ -71,6 +71,9 @@ jobs:
       - name: Import contracts C1-C5, C7, C9 (import-linter; C6 deferred to P10)
         run: uv run --locked nox -s contracts
 
+      - name: Static architecture checks (tools/check_static.py; WALL-CLOCK)
+        run: uv run --locked nox -s static
+
       - name: Documentation check (tools/check_docs.py)
         run: uv run --locked nox -s docs_check
 
