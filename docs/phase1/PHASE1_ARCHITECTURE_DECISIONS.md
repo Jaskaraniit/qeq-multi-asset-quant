@@ -1,0 +1,165 @@
+# QEQ — Phase 1 Architecture Decisions Requiring Owner Approval
+
+| Field | Value |
+|---|---|
+| Status | **Proposed — none of these decisions is approved.** Each needs an explicit owner decision before the increment that depends on it |
+| Version | 0.1.2 (2026-12-19) — review corrections P1-01 to P1-05 |
+| Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
+
+## 1. How to read this document
+
+- Each decision states the question, the options, the author's recommendation with reasons, what it affects, and **when it is needed** (the first increment that depends on it).
+- The recommendation is the author's proposal. It becomes binding only when the owner records the decision in `OPEN_DECISIONS.md` §2, or in an ADR where it is architectural.
+- Nothing here changes an approved Phase 0 decision (OD-001, OD-018 visibility, OD-019, OD-027–OD-030, PD-01–PD-05). Where a proposal *refines* a Phase 0 specification, that is stated, and the refinement goes through the change process (`README.md` §5).
+
+## 2. Summary
+
+| ID | Decision | Recommendation | Needed before | Architectural (ADR)? |
+|---|---|---|---|---|
+| P1-D01 | Phase 1 scope | Adopt the owner's Phase 1 brief as P1 scope (value types and interfaces only for the added items) and amend ROADMAP P1 | **P1-I01** | No (roadmap change) |
+| P1-D02 | Technique for domain types | Frozen, slotted dataclasses with explicit validation in the kernel; Pydantic only at boundaries | P1-I05 | Yes — new ADR |
+| P1-D03 | UUIDv7 source | Small in-house RFC 9562 implementation behind the `IdGenerator` port | P1-I07 | No |
+| P1-D04 | Decimal policy | Explicit local contexts (34 digits, traps on invalid operations), half-even internal rounding, quantization only with an explicit rounding mode | P1-I08 | Yes — amends ADR-0008 |
+| P1-D05 | Time-zone database | Depend on the `tzdata` package (Windows has no IANA database) | P1-I05 | No |
+| P1-D06 | Persistence in Phase 1 | Protocols plus in-memory adapters only; PostgreSQL, SQLAlchemy and Alembic start in P2 | P1-I15 | No (consistent with ADR-0004) |
+| P1-D07 | `AssetClass` members | Six members (`equity`, `etf`, `future`, `option`, `fx`, `digital_asset`); bonds and commodities wait for OD-002 | P1-I10 | No |
+| P1-D08 | Canonical JSON and hashing | Rules in §3.8; SHA-256 | P1-I06 | Yes — new ADR |
+| P1-D09 | CI provider and Windows runs | GitHub Actions in the private repository; Windows and Linux on every pull request, both running all mandatory gates; no nightly fallback without a new owner decision | **P1-I01** | No |
+| P1-D10 | Golden-case file format | JSON (standard library, exact strings for decimals) | P1-I06 | No |
+| P1-D11 | Status of ADR-0001 to ADR-0017 | Mark Accepted as part of Phase 0 acceptance, or keep Proposed until each is implemented | Not blocking | Yes |
+| P1-D12 | Shape of the asset-class module interface | Split into small protocols; P1 implements only the non-ledger subset | P1-I10 | Yes — amends ARCH §8 / ADR-0017 |
+| P1-D13 | Type-checking strictness | `mypy --strict` for the whole package from day one | **P1-I01** | No |
+| P1-D14 | Initial dependency set and build backend | Hatchling; dependency list in §3.14, subject to wheel verification | **P1-I01** | No |
+| P1-D15 | Repository layout additions | Four new modules (§3.15) | P1-I02 | No (REPO amendment) |
+| P1-D16 | Accepting time-zone-aware non-UTC datetimes | Accept any timezone-aware datetime and normalise to UTC (same instant); reject naive datetimes | P1-I05 | No |
+
+Decisions needed **before P1-I01**: P1-D01, P1-D09, P1-D13, P1-D14.
+
+## 3. Decisions in detail
+
+### 3.1 P1-D01 — Phase 1 scope
+- **Question.** The roadmap's P1 (ROADMAP §3) does not include orders, executions, portfolios, positions, market-data observations, corporate actions, serialization or persistence boundaries. The owner's Phase 1 brief does.
+- **Options.**
+  - (a) Adopt the brief's scope, limiting the added items to value types, invariants and interfaces.
+  - (b) Keep the roadmap scope and move the additions to their behaviour phases.
+- **Recommendation: (a).** Defining these types once, early, under the asset-agnostic rules prevents equity-shaped types from appearing later. Their behaviour stays in P2, P5 and P9.
+- **Effect.** ROADMAP §3 P1 is amended. P2, P5 and P9 then build on these types rather than define them.
+
+### 3.2 P1-D02 — Domain-type technique
+- **Options.** (a) Standard-library frozen, slotted dataclasses with explicit validation in `__post_init__` and named constructors. (b) Pydantic models throughout. (c) attrs.
+- **Recommendation: (a).** The kernel stays dependency-free (REPO §5) and its validation is explicit and readable. Pydantic's coercion features, such as turning `"1"` into `1`, conflict with the no-silent-substitution rule unless strict mode is configured everywhere. Pydantic remains in use for configuration (P1-I04) and, later, for API schemas (P8).
+- **Validation style.** Constructors raise a typed `DomainValidationError` carrying a field path and a stable error code. There are no result types and no partial objects.
+
+### 3.3 P1-D03 — UUIDv7 source
+- **Context.** ADR-0014 and DATA §4.3 use UUIDv7. The `uuid.uuid7()` function arrives in the Python 3.14 standard library, not in 3.13.
+- **Options.** (a) An in-house implementation of RFC 9562 section 5.7 (48-bit millisecond timestamp, version and variant bits, 74 random bits, with a monotonic counter option) behind the `IdGenerator` port. (b) A third-party package.
+- **Recommendation: (a).** It is about 50 lines with full test coverage, needs no extra dependency, and is easy to replace by the standard-library function when QEQ moves to Python 3.14+.
+- **Determinism.** Domain code never calls the generator directly; it receives an `IdGenerator`. Tests use a deterministic generator that yields a seeded, reproducible sequence of valid UUIDv7 values.
+
+### 3.4 P1-D04 — Decimal policy (refines ADR-0008)
+- **Recommendation.**
+  - All QEQ `Decimal` arithmetic runs inside an explicit local context created by `qeq.core.money.decimal_context()`, never the global context:
+    - precision 34 significant digits (the precision of IEEE 754 decimal128);
+    - `InvalidOperation`, `DivisionByZero` and `Overflow` raise errors;
+    - internal rounding is `ROUND_HALF_EVEN`.
+  - Converting an amount to a currency's minor units (or an instrument's tick or lot) is always an explicit call, `quantize(quantum, rounding=...)`, with the rounding mode passed by the caller. There is no default rounding mode at that boundary, because brokers, exchanges and tax rules differ.
+  - Construction rejects `float`, NaN, infinities and non-numeric strings. It accepts `int`, `Decimal` and decimal strings.
+  - Signed zero is normalised to `0` on construction, so that hashes are stable.
+- **Why owner approval.** It fixes the precision and rounding behaviour of every later accounting computation.
+
+### 3.5 P1-D05 — Time-zone database
+- Windows does not ship the IANA time-zone database that `zoneinfo` needs. **Recommendation:** add the `tzdata` package as a pinned runtime dependency on all platforms, so Windows and Linux use the same version. Its version is recorded in manifests from P5.
+
+### 3.6 P1-D06 — Persistence in Phase 1
+- **Recommendation.** Phase 1 delivers:
+  - repository and unit-of-work **protocols**;
+  - **in-memory** adapters;
+  - a **contract-test suite** that every future adapter must pass.
+
+  There is no database driver, ORM, schema, migration or Docker requirement. PostgreSQL (ADR-0004) is introduced in P2 together with its first tables. This keeps P1 runnable on a bare Windows machine.
+
+### 3.7 P1-D07 — `AssetClass` members
+- **Recommendation.** Exactly six members, with stable string values: `equity`, `etf`, `future`, `option`, `fx`, `digital_asset`. Adding `bond` or `commodity` waits for OD-002; adding a member later is a non-breaking change. Values are never renamed.
+
+### 3.8 P1-D08 — Canonical JSON and content hashing
+- **Recommended rules.**
+  - UTF-8, keys sorted by Unicode code point, no insignificant whitespace.
+  - `Decimal` values are written as JSON **strings** using `str(value)` without normalisation, so the exponent is preserved: `"1.10"` and `"1.1"` are different values and hash differently.
+  - Integers are written as JSON integers.
+  - Floats appear only in analytics payloads, written with Python's shortest round-trip representation. NaN and infinities are rejected.
+  - Instants are written as `YYYY-MM-DDTHH:MM:SS.ffffffZ` (always UTC, always microseconds); dates as `YYYY-MM-DD`.
+  - Enums are written as their string values.
+  - Every persisted object is wrapped in an envelope `{"schema": "<qualified name>", "schema_version": <int>, "data": {...}}`.
+- **Hash.** SHA-256 over the canonical bytes of the envelope.
+- **Why architectural.** Snapshot IDs, plan hashes (RV §6.1), audit chains and manifests all depend on these bytes, so changing them later would change every hash.
+
+### 3.9 P1-D09 — CI provider and Windows runs
+- GitHub Actions in the owner's private repository (OD-018). Windows runners consume minutes faster than Linux runners.
+- **Recommendation.**
+  - Windows and Linux CI run on **every pull request** (and on every push to `main`). Both platforms run **all mandatory quality gates introduced so far** (`PHASE1_ACCEPTANCE_CRITERIA.md` §2.1).
+  - NFR-010 requires Windows parity, so Windows is never optional.
+  - CI budget constraints do **not** by themselves permit moving the Windows job to a nightly or reduced schedule. If minutes make this policy impractical, implementation work stops at that point, and a revised CI policy, with the cost evidence, is put to the owner. Nothing changes until the owner explicitly approves it.
+  - Independently of CI, increment acceptance still requires the owner's own Windows (PowerShell) evidence run (IG-3).
+  - Scheduled runs (the `nightly` Hypothesis profile, cross-OS hash comparison) are **additional** to the per-pull-request runs and never replace them.
+
+### 3.10 P1-D10 — Golden-case file format
+- **Recommendation.** JSON files under `tests/golden/cases/`. They are read by the standard library, decimals are kept as exact strings, and there is no extra dependency. Each case carries `provenance` and `status` fields (`proposed` or `verified`). TESTING §4.1 allows YAML or JSON; this chooses JSON.
+
+### 3.11 P1-D11 — ADR statuses
+- **Context.** All 17 ADRs are **Proposed**. The owner's acceptance of Phase 0 did not explicitly change their status (`PHASE0_OWNER_DECISIONS.md` §7).
+- **Options.**
+  - (a) Mark all ADRs Accepted now, as part of Phase 0.
+  - (b) Accept each ADR when the phase that implements it is accepted.
+  - (c) Accept now those that constrain P1 (ADR-0001, 0002, 0003, 0007, 0008, 0014, 0017) and keep the rest Proposed.
+- **Recommendation: (c).** These ADRs shape the P1 code, so they should be settled before it is written.
+- **Not blocking.** P1 follows the ADRs as written either way.
+
+### 3.12 P1-D12 — Asset-class module interface (refines ARCH §8 / ADR-0017)
+- **Context.** ARCH §8 and ARCH §8.1 describe one `AssetClassModule` interface that includes ledger postings, lifecycle events, margin and risk factors. Those depend on P5, P6, P9 and P11 types that do not exist yet.
+- **Recommendation.** Split the interface into small protocols. P1 defines and implements only `ExposureModel` (exposure, quantity for exposure, order notional), `ContractValidation` (order and quantity checks against `ContractSpec`) and `ShortSaleRule`. `LedgerPosting`, `LifecycleEvents`, `MarginModel` and `RiskFactorModel` are defined in the phases that need them. In Phase 1, `ContractSpec` carries only a margin-model **identifier** as a reference field; no `MarginModel` interface or implementation is created.
+- **Why owner approval.** It changes the shape of an interface specified in Phase 0. No method or capability is removed.
+
+### 3.13 P1-D13 — Type-checking strictness
+- TECH §2 proposed `mypy --strict` for engines. **Recommendation:** strict for the whole package from the first commit. It is cheapest to start strict, and the kernel is used everywhere.
+
+### 3.14 P1-D14 — Initial dependency set and build backend
+- **Build backend: Hatchling (recommended).** It is fixed for P1-I01. It is reconsidered only if P1-I01 demonstrates a concrete compatibility problem with Python 3.13 or uv; any proposed change is recorded with that evidence and goes to the owner for approval before it is made.
+- **Runtime dependencies (P1 only):**
+  - `numpy` (analytics arrays);
+  - `structlog` (logging);
+  - `pydantic` and `pydantic-settings` (configuration only);
+  - `typer` (CLI skeleton);
+  - `tzdata` (P1-D05).
+- **Development dependencies:** `pytest`, `pytest-cov`, `hypothesis`, `mypy`, `ruff`, `import-linter`, `nox`, `pre-commit`, `pip-audit`, `pytest-socket` (no-network guard).
+- **Secret scanning:** gitleaks as a pinned binary in CI and pre-commit.
+- **Pinning:** all exact versions are pinned by `uv.lock`. The runtime and development lists above remain **subject to the P1-I01 wheel report**: a package without Windows and Linux wheels for Python 3.13 (and not pure Python) is reported to the owner, not substituted silently. pandas, SciPy, CVXPY, SQLAlchemy and FastAPI are **not** added in P1.
+
+### 3.15 P1-D15 — Repository layout additions
+- REPO §3 gains:
+  - `qeq/core/analytics.py` (float boundary);
+  - `qeq/core/serialization.py` (canonical encoding, schema registry, hashing);
+  - `qeq/assets/instrument.py` (instrument value types);
+  - `qeq/infra/memory/` (in-memory adapters).
+- Each fits the existing dependency rules; no import contract changes.
+
+### 3.16 P1-D16 — Instants
+- **Options.** (a) Accept any timezone-aware `datetime` and convert it to UTC; the instant is unchanged, only its representation. (b) Accept only datetimes already in UTC.
+- **Recommendation: (a), and always reject naive datetimes.** Converting an aware value is not a silent substitution, because the instant is identical. Venue-local times are needed for session logic later.
+
+## 4. Existing open decisions and Phase 1
+
+| ID | Relevance to Phase 1 |
+|---|---|
+| OD-018 (licence) | Not needed while the repository is private; `LICENSE` is omitted, or states "All rights reserved", until decided |
+| OD-003 (dataframes) | Not needed: Phase 1 adds no pandas or Polars dependency |
+| OD-002 (bonds, commodities) | Affects only P1-D07; the enum can be extended later |
+| OD-031 (limit-fill rename) | Not relevant to Phase 1; remains open until before P5 |
+| OD-004, OD-013, OD-024, OD-029 assessment | Needed before P2, not P1 |
+
+## Change log
+
+| Version | Change |
+|---|---|
+| 0.1.2 (2026-12-19) | P1-D09: the nightly-Windows fallback is removed. Windows and Linux run every mandatory gate on every pull request; budget problems stop work and go to the owner; owner-side Windows evidence is still required (P1-05) |
+| 0.1.1 (2026-12-19) | P1-D12 states that Phase 1 has no `MarginModel` port, only a margin-model identifier (P1-02). P1-D14 recommends Hatchling, fixed for P1-I01 unless a demonstrated Python 3.13 or uv issue arises, with any change going to the owner; the dependency list stays subject to wheel verification (P1-04). No decision is marked approved |
+| 0.1.0 (2026-12-19) | Initial proposal |

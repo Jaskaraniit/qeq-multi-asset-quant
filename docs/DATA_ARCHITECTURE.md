@@ -1,0 +1,393 @@
+# QEQ — Data Architecture
+
+| Field | Value |
+|---|---|
+| Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
+| Version | 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
+
+## 1. Scope
+
+Covers market and reference data (module A), plus the persisted shape of portfolio, trading and research entities. Specifies storage tiers, the canonical model, point-in-time semantics, ingestion, validation, corporate actions, calendars, FX/rates, provenance and sizing.
+
+## 2. Principles
+
+| # | Principle | Consequence |
+|---|---|---|
+| D1 | **Never overwrite history.** | Corrections create new revisions; deletes are logical (`superseded_at`). |
+| D2 | **Store raw, derive adjusted.** | Unadjusted prices and corporate actions are stored; adjusted series are computed on read, as-of a knowledge time (ADR-0009). |
+| D3 | **Two clocks for every fact.** | Valid/event time and knowledge time are both recorded (ADR-0005). |
+| D4 | **Internal identity, external identifiers.** | Instruments have stable internal IDs; tickers/ISINs/venue symbols are time-ranged attributes (ADR-0014). |
+| D5 | **Validate, don't repair silently.** | Validation records issues; any repair is an explicit, logged transformation producing a new revision. |
+| D6 | **Provenance is mandatory.** | Every record traces to a batch, provider and raw file checksum. |
+| D7 | **Snapshots make runs reproducible.** | Runs reference immutable snapshot IDs, never "latest". |
+| D8 | **Reference rules are data.** | Calendars, fees, tick/lot sizes, settlement cycles, price bands are versioned rows with effective dates. |
+
+## 3. Storage architecture
+
+```mermaid
+flowchart TB
+    subgraph FS["QEQ_DATA_ROOT (filesystem / object storage)"]
+        RAW["raw/ — provider files exactly as received<br/>(immutable, SHA-256 checksummed)"]
+        STG["staging/ — normalised, pre-validation (transient)"]
+        CUR["curated/ — validated canonical Parquet<br/>(append-only revisions)"]
+        DER["derived/ — adjusted series, continuous futures, features<br/>(reproducible from curated + code version)"]
+        RUNS["runs/ — backtest/experiment outputs by run_id"]
+        QUAR["quarantine/ — rejected batches"]
+    end
+    subgraph PG["PostgreSQL"]
+        REF["Reference: instruments, listings, identifiers,<br/>calendars, corporate actions, fee schedules"]
+        CAT["Catalog: providers, batches, files, snapshots, quality issues"]
+        RES["Research: strategies, versions, experiments, runs"]
+        TRD["Trading (P9+): accounts, orders, executions, ledger, audit"]
+    end
+    RAW --> STG --> CUR --> DER
+    STG -.-> QUAR
+    CAT --- RAW & CUR & DER & RUNS
+```
+
+| Tier | Mutability | Retention | Notes |
+|---|---|---|---|
+| raw | Immutable | Indefinite (subject to provider licence) | Allows full re-normalisation if code changes |
+| staging | Transient | Deleted after batch commit | Never read by engines |
+| curated | Append-only | Indefinite | Source for all PIT reads |
+| derived | Rebuildable | Cache; may be deleted | Keyed by (inputs snapshot, code version, parameters) |
+| runs | Immutable per run | Policy OD-016 | Referenced from `backtest_run` |
+| quarantine | Immutable | 1 year | For investigation |
+
+**Parquet partitioning (curated bars):** `curated/bars_daily/asset_class=<ac>/venue=<mic>/year=<yyyy>/part-<batch_id>.parquet`. Files are written once; new revisions are new files in the same partition. Partition-level manifests list the files belonging to each snapshot.
+
+**Write ordering (consistency between files and catalog):** (1) write Parquet file to a temporary name; (2) fsync and rename into place; (3) register the file and its checksum in the catalog inside a transaction. A file not registered in the catalog is invisible to readers and is garbage-collected after 24 h.
+
+## 4. Canonical data model
+
+### 4.1 Entity overview
+
+```mermaid
+erDiagram
+    CURRENCY ||--o{ INSTRUMENT : "denominates"
+    EXCHANGE ||--o{ LISTING : "hosts"
+    EXCHANGE ||--o{ SESSION_SCHEDULE : "defines"
+    TRADING_CALENDAR ||--o{ SESSION_SCHEDULE : "contains"
+    INSTRUMENT ||--o{ LISTING : "listed as"
+    INSTRUMENT ||--o{ INSTRUMENT_IDENTIFIER : "known by"
+    INSTRUMENT ||--o{ CORPORATE_ACTION : "subject to"
+    INSTRUMENT ||--o| EQUITY_DETAIL : "extends"
+    INSTRUMENT ||--o| FUTURE_CONTRACT : "extends"
+    INSTRUMENT ||--o| OPTION_CONTRACT : "extends"
+    FUTURE_SERIES ||--o{ FUTURE_CONTRACT : "groups"
+    INSTRUMENT ||--o{ OPTION_CONTRACT : "underlies"
+    LISTING ||--o{ BAR_DAILY : "priced by"
+    UNIVERSE ||--o{ UNIVERSE_MEMBERSHIP : "has"
+    INSTRUMENT ||--o{ UNIVERSE_MEMBERSHIP : "member of"
+    INGEST_BATCH ||--o{ BAR_DAILY : "produced"
+    INGEST_BATCH ||--o{ DATA_QUALITY_ISSUE : "raised"
+    DATASET_SNAPSHOT ||--o{ SNAPSHOT_FILE : "pins"
+    STRATEGY ||--o{ STRATEGY_VERSION : "versions"
+    STRATEGY_VERSION ||--o{ BACKTEST_RUN : "evaluated by"
+    EXPERIMENT ||--o{ BACKTEST_RUN : "contains"
+    DATASET_SNAPSHOT ||--o{ BACKTEST_RUN : "inputs"
+    ACCOUNT ||--o{ PORTFOLIO : "holds"
+    PORTFOLIO ||--o{ ORDER : "generates"
+    ORDER ||--o{ ORDER_EVENT : "transitions"
+    ORDER ||--o{ EXECUTION : "filled by"
+    EXECUTION ||--o{ LEDGER_ENTRY : "posts"
+    ACCOUNT ||--o{ LEDGER_ENTRY : "records"
+```
+
+Full column definitions are produced as Alembic migrations in the phase that introduces each table; the attributes below are the binding minimum.
+
+### 4.2 Reference data
+
+| Entity | Key attributes | Temporal handling |
+|---|---|---|
+| `currency` | ISO 4217 code (or digital-asset code with `is_digital`), minor units, display precision | Static; additions only |
+| `exchange` | MIC (ISO 10383), name, country, timezone (IANA), `calendar_id` | `valid_from/valid_to` |
+| `trading_calendar` | calendar_id, version | Versioned (§9) |
+| `session_schedule` | calendar_id, session_date, open/close (venue-local + UTC), session type (regular, half-day, special, closed) | Bitemporal |
+| `fee_schedule` | venue/broker, asset class, fee components (rate, basis, min/max, applies-to side), tax components | `effective_from/effective_to` + `recorded_at` |
+| `trading_rule` | venue, asset class/instrument, tick-size table, lot size, price-band/circuit rules, short-sale rules, settlement cycle | `effective_from/effective_to` + `recorded_at` |
+
+India-specific example: equity transaction costs comprise brokerage plus statutory/levy components (e.g. securities transaction tax, exchange transaction charges, regulator fees, stamp duty, GST on charges). QEQ stores each as a separate fee component with its own basis and effective dates rather than a single blended rate, because components change independently and apply to different sides.
+
+### 4.3 Instruments and identifiers (ADR-0014)
+
+| Entity | Key attributes |
+|---|---|
+| `instrument` | `instrument_id` (UUIDv7, internal, never reused), `asset_class`, `quote_currency`, `issuer_id` (nullable), `name`, `status` (active/delisted/expired/matured), `first_seen`, `last_seen` |
+| `listing` | `listing_id`, `instrument_id`, `exchange_mic`, `venue_symbol`, `trading_currency`, `is_primary`, `valid_from/valid_to` |
+| `instrument_identifier` | `instrument_id`, `scheme` (ISIN, FIGI, CUSIP, ticker@MIC, provider-specific), `value`, `valid_from/valid_to`, `source_batch_id` |
+| `contract_spec` | Asset-agnostic contract specification, versioned with `effective_from/effective_to` + `recorded_at` (SYSTEM_ARCHITECTURE §8.1): quantity unit and minimum increment, lot size, fractional flag, multiplier, price quote convention, tick-size table, quote currency, settlement currency, settlement type and cycle, exposure basis, margin model ID, expiry/exercise attributes where applicable |
+| `equity_detail` | share class, sector/industry classification (scheme + code, time-ranged), shares outstanding, float shares (time series, PIT) |
+| `etf_detail` | underlying index, expense ratio (time-ranged), replication method |
+
+Symbol resolution is always **as-of a date**: `resolve(scheme, value, as_of)` → `instrument_id`. Ticker reuse (a delisted company's ticker later assigned to another company) is handled because identifiers are time-ranged.
+
+### 4.4 Universes
+
+`universe` (definition: rule-based or index-tracking) and `universe_membership(universe_id, instrument_id, valid_from, valid_to, recorded_at)`. Backtests select constituents as-of each decision time, including instruments later delisted (survivorship control, BT §5). Every run records a **universe completeness flag** stating whether the data source is known to include delisted instruments for the period.
+
+### 4.5 Market data
+
+`bar_daily` (Parquet, curated):
+
+| Column | Type | Meaning |
+|---|---|---|
+| `listing_id` | string | Venue-specific listing |
+| `session_date` | date | Exchange-local trading date |
+| `open, high, low, close` | float64 | **Unadjusted** prices in trading currency |
+| `volume` | float64 | Units traded (shares/contracts/coins) |
+| `turnover` | float64 nullable | Traded value in trading currency |
+| `vwap` | float64 nullable | If provided |
+| `open_interest` | float64 nullable | Futures/options |
+| `event_time` | timestamp UTC | Bar end (session close) |
+| `available_at` | timestamp UTC | Knowledge time (§5.2) |
+| `revision` | int | 0 for first version, increments on correction |
+| `batch_id` | string | Provenance |
+| `quality_flags` | int bitmask | Validation flags (§7) |
+| `availability_class` | int8 | O/P/M/U (§5.2.1) |
+
+**Field-level availability.** `available_at` is the time the *whole record* becomes visible to decision views. Execution models use **per-field** availability (e.g. the open is executable at the open, the high, low, volume and VWAP only at the close). These rules are declared per dataset in its metadata and specified in BT §4.1. They are dataset metadata, not per-row columns, except for `OBSERVED` live data, where QEQ stores receipt times per field.
+
+Intraday bars (`bar_intraday`, P11) add `bar_start`, `bar_end`, `interval`. Quotes and trades (`quote_tick`, `trade_tick`) are introduced only when a strategy or execution model needs them (OD-005).
+
+### 4.6 Futures (P11)
+
+- `future_series`: root symbol, venue, underlying (instrument or index), multiplier, tick size/value, settlement type (cash/physical), listing cycle, last-trade-date rule, first-notice-date rule.
+- `future_contract`: `instrument_id`, `series_id`, `contract_month`, `last_trade_date`, `first_notice_date`, `final_settlement_date`.
+- **Continuous series are derived datasets** (`derived/continuous/…`) defined by `(series, roll_rule, adjustment_method)`:
+  - Roll rules: fixed calendar offset before last trade date / first notice; volume crossover; open-interest crossover (each evaluated with PIT data only).
+  - Adjustment: none (raw stitched), difference (back-adjust by price gaps), ratio (back-adjust by price ratios).
+  - Continuous series are for **signals and research only**. P&L is always computed on actual held contracts, with rolls simulated as trades (BT §9).
+
+### 4.7 Options (P12)
+
+`option_contract`: `instrument_id`, `underlying_instrument_id`, `expiry` (date + time + timezone), `strike`, `right` (call/put), `exercise_style` (European/American), `settlement` (cash/physical), `multiplier`, `adjustment_history` (strike/multiplier changes from underlying corporate actions, time-ranged). Option prices/quotes are stored like bars or quotes keyed by option `listing_id`; implied volatility and Greeks are **derived** (computed in `qeq.quant`), never ingested as authoritative unless tagged as provider-calculated.
+
+### 4.8 Corporate actions
+
+`corporate_action`: `ca_id`, `instrument_id`, `type` (cash_dividend, stock_dividend, split, reverse_split, bonus, rights, spin_off, merger_cash, merger_stock, symbol_change, delisting, special_dividend, return_of_capital), `announcement_date`, `ex_date`, `record_date`, `pay_date`, `ratio_numerator/denominator`, `cash_amount`, `cash_currency`, `new_instrument_id` (spin-offs/mergers), `withholding_tax_rate` (nullable), `recorded_at`, `batch_id`, `revision`. Processing is specified in §8.
+
+### 4.9 Portfolio and trading entities (P5 for simulated, P9 for real)
+
+| Entity | Notes |
+|---|---|
+| `account` | Broker or simulated account; base currency; mode (`backtest`, `paper`, `live`); live flag defaults to false |
+| `portfolio` | Logical book within an account; strategy linkage |
+| `target_portfolio` | Versioned target weights/quantities with `AllocationResult` diagnostics |
+| `order` | See EXEC §5; client order ID (idempotency), parent order ID |
+| `order_event` | Every state transition with timestamps and reason |
+| `execution` | Fill: qty, price, venue, fees breakdown, broker execution ID |
+| `ledger_entry` | Double-entry postings (BT §8); `Decimal` amounts |
+| `position_snapshot` | End-of-session positions for reconciliation and reporting |
+| `cash_balance` | Per currency, per account, derived from ledger; snapshot for reconciliation |
+
+### 4.10 Research entities
+
+`strategy`, `strategy_version` (immutable code reference + parameter schema), `experiment`, `trial`, `backtest_run` (with `run_manifest` JSON), `performance_record` (metric results keyed by run, metric ID@version, window), `signal_snapshot` (Parquet, per run or per research dataset). Specified in RV §6 and BT §11.
+
+## 5. Point-in-time semantics and versioning (ADR-0005)
+
+### 5.1 Bitemporal model
+
+Every fact carries:
+
+- **Valid / event time** — when the fact is true in the world (`session_date`/`event_time`, `valid_from/valid_to`, `ex_date`).
+- **Knowledge time** — when QEQ could have known it: `available_at` for market data; `recorded_at` for reference data and corrections.
+
+A **PIT read** at knowledge time $K$ returns, for each key, the highest `revision` whose knowledge time $\le K$.
+
+```sql
+-- illustrative (DuckDB over curated Parquet)
+SELECT * EXCLUDE (rn) FROM (
+  SELECT *, row_number() OVER (PARTITION BY listing_id, session_date ORDER BY revision DESC) AS rn
+  FROM bars_daily
+  WHERE available_at <= :K AND session_date BETWEEN :start AND :end
+) WHERE rn = 1;
+```
+
+### 5.2 Availability time and its basis
+
+Every market-data record carries `available_at` **and** an `availability_class` saying how that time was established. Every batch also carries a `revision_basis` saying whether later corrections can be told apart from original values. QEQ never presents a modelled time as an observed one.
+
+#### 5.2.1 Availability classes
+
+| Class (code) | Meaning | How `available_at` is set | Typical source |
+|---|---|---|---|
+| `OBSERVED` (O) | QEQ itself recorded the arrival of the record, **contemporaneously** with its event: receipt within the dataset's contemporaneity window after `event_time`, default one session for daily data | QEQ receipt timestamp (clock-synchronised host). This is an upper bound on true availability, so it is conservative | Live and daily capture from P9 onwards; scheduled end-of-day downloads that run each day |
+| `PROVIDER_REPORTED` (P) | The provider supplies a per-record publication or first-availability timestamp, or vintages, with documented methodology | Provider timestamp plus configured transmission latency | Vintage / "as first reported" datasets |
+| `MODELLED` (M) | No record-level evidence; time assigned by a documented rule from the event time | Rule, e.g. $\text{session close (UTC)} + \Delta_{\text{venue,dataset}}$ (default $\Delta$ = 30 min for daily bars); corporate actions: `announcement_date` end of day, or `ex_date − 1 session` if the announcement date is unknown | Historical backfills |
+| `UNKNOWN` (U) | No defensible basis: ambiguous event-time semantics (unknown time zone or bar labelling), or no rule the owner accepts (e.g. fundamentals without filing dates) | `NULL` | Undocumented provider files |
+
+Rules:
+- Historical data downloaded today is **never** `OBSERVED`: today's receipt time says nothing about past availability. Such data is `MODELLED`, `PROVIDER_REPORTED` or `UNKNOWN`, and its receipt time is kept only in `ingested_at`.
+- Provider timestamps without documented methodology are downgraded to `MODELLED` (the rule is then "provider timestamp as given"), with warning `PROVIDER_TIME_UNDOCUMENTED`.
+- A provider correction ingested contemporaneously is `OBSERVED` for that revision, even if the original revision was `MODELLED`.
+
+#### 5.2.2 Revision basis
+
+| Basis | Meaning |
+|---|---|
+| `VINTAGED` | All revisions are available with their own availability times |
+| `FIRST_RELEASE` | Values are as originally published; later corrections are absent or arrive later as separate revisions |
+| `LATEST_ONLY` | Only current values are available; history silently reflects later corrections (restated history) |
+| `UNKNOWN` | Treated as `LATEST_ONLY` |
+
+#### 5.2.3 Eligibility for authoritative historical results
+
+This applies to data read through **decision views** (what strategies and allocation see). Each dataset declares a **revision-risk category** in its metadata. Low risk: exchange daily OHLCV, exchange calendars, official FX fixings, risk-free rate series. High risk: fundamentals, index constituents, sector classifications, shares outstanding and free float, corporate-action announcement dates. The categorisation was **provisionally accepted** by the owner (OD-029, 2026-12-19). It is a starting classification, not a guarantee about any source: before P2, every actual provider and dataset must be assessed individually (availability class, revision basis, revision-risk category), with the assessment and its evidence recorded in the dataset's metadata and approved by the owner.
+
+| Availability class | Revision basis | Eligible for authoritative runs? | Required warning / label |
+|---|---|---|---|
+| O or P | `VINTAGED` / `FIRST_RELEASE` | Yes | — |
+| M | `VINTAGED` / `FIRST_RELEASE` | Yes | `MODELLED_AVAILABILITY` |
+| O, P or M | `LATEST_ONLY`, low-risk dataset | Yes | `RESTATED_HISTORY` |
+| O, P or M | `LATEST_ONLY`, high-risk dataset | **Restricted**: only with an owner-approved waiver recorded in the experiment plan (RV §6) before results are seen | `RESTATED_HISTORY_WAIVED` |
+| U | any | **No**: exploratory runs only, where U rows get a conservative fallback time (next session close + $\Delta$) | `UNKNOWN_AVAILABILITY` |
+
+Execution views (fill prices, BT §4.1) are timed by field-level rules, not by `available_at`. However, `LATEST_ONLY` data used for fills also adds `RESTATED_HISTORY`.
+
+#### 5.2.4 Where the classification appears
+
+| Location | Content |
+|---|---|
+| Curated Parquet rows | `availability_class` (int8 code) next to `available_at` |
+| `ingest_batch` | Availability rule ID and parameters, contemporaneity window, `revision_basis`, provider methodology reference |
+| `dataset_snapshot` | **Availability profile**: row counts by dataset × year × availability class × revision basis; revision-risk category; rule parameters |
+| Run manifest (BT §11) | `data.availability_profile` (rows actually read through decision views, counted by the `PitReader`), `data.pit_confidence` (below), waivers |
+| Backtest and research reports | A **"Point-in-time confidence"** section with the label, the profile table, and the standard wording below |
+
+**Run-level PIT confidence label** (the worst case among decision-view reads):
+
+| Label | Condition | Standard report wording |
+|---|---|---|
+| `PIT_OBSERVED` | Only O/P data with `VINTAGED`/`FIRST_RELEASE` | "Inputs are point-in-time as observed or as reported by the provider." |
+| `PIT_MODELLED` | Some M; nothing restricted or unknown | "Data availability times are modelled by documented rules, not observed. Results assume the data was available at those times." |
+| `PIT_RESTATED` | Some low-risk `LATEST_ONLY` | As above, plus: "Historical values may include corrections published after the simulated decision dates." |
+| `PIT_WAIVED` | High-risk `LATEST_ONLY` under a waiver | As above, plus the waiver text |
+| `PIT_UNVERIFIED` | Any U | "Not authoritative: availability of some inputs is unknown." |
+
+Reports and the UI may use the phrase "point-in-time" without qualification only for `PIT_OBSERVED` runs. For R1, most free historical sources will give `PIT_MODELLED` or `PIT_RESTATED`; that is expected and must be stated, not hidden.
+
+### 5.3 Corrections
+
+A provider correction becomes a new row with `revision + 1` and a new `available_at` = ingestion time of the correction (class `OBSERVED` if contemporaneous). Corrections can only be recognised for `VINTAGED` and `FIRST_RELEASE` sources; for `LATEST_ONLY` sources the original values are unknowable, which is why §5.2.3 labels such data. Backtests as-of earlier knowledge times continue to see the original values. A *restatement mode* (explicit opt-in, flagged in the manifest) lets research use the latest revisions for all history, for sensitivity analysis only.
+
+### 5.4 Snapshots
+
+A `dataset_snapshot` is an immutable record: `snapshot_id` (content hash), dataset name, list of curated file IDs + checksums, knowledge-time ceiling $K_{max}$, reference-data `recorded_at` ceiling, availability-rule parameters, the availability profile (§5.2.4), creation time. Runs reference `snapshot_id`. Rebuilding a snapshot from the same files produces the same ID. Snapshots are never deleted while referenced by a retained run.
+
+## 6. Ingestion
+
+### 6.1 Batch lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> received
+    received --> landed : raw file stored + checksum
+    landed --> normalised : mapped to canonical schema
+    normalised --> validated : rules executed
+    validated --> committed : no blocking issues
+    validated --> quarantined : blocking issues
+    quarantined --> normalised : re-run after mapping fix
+    committed --> [*]
+    quarantined --> [*] : abandoned
+```
+
+Batches are idempotent: the same raw file checksum is never committed twice for the same dataset.
+
+### 6.2 Provider adapters
+
+`ProviderAdapter` port (in `qeq.data.ports`):
+
+- `capabilities()` → datasets, asset classes, venues, frequencies, history depth, whether delisted instruments are included, licence notes.
+- `fetch(request) -> RawPayload` (writes to raw tier only).
+- `mapping()` → field and identifier mapping to the canonical schema, versioned.
+
+First adapter (P2): **local file import** (CSV/Parquet with a declared mapping). Network providers are added per OD-004; no paid provider is integrated before the owner decides.
+
+### 6.3 Normalisation
+
+- Identifier resolution as-of the bar date; unresolved identifiers create `data_quality_issue` (blocking for that row).
+- Units: prices in trading currency major units; volumes in instrument units; provider scaling (e.g. prices in paise/cents, volumes in lots) undone explicitly via mapping.
+- Timestamps converted to UTC; `session_date` derived from the venue calendar, not from the UTC date.
+- Provider-adjusted prices are **not** accepted into `bar_daily`; if a provider supplies only adjusted data, it is stored in a separate dataset flagged `adjusted_by_provider` and is not usable for authoritative backtests (OD-004 notes the implication).
+
+### 6.4 Raw landing
+
+`raw/<provider>/<dataset>/<ingest_date>/<batch_id>/<original_filename>` plus `_meta.json` (request parameters, HTTP metadata where relevant, checksum, adapter version).
+
+### 6.5 Real-time data (P9)
+
+`MarketDataAdapter` (EXEC §4) streams quotes/bars into an in-memory bus for the trading daemon. Live bars are persisted in micro-batches to the curated store with `available_at` = receipt time, enabling later replay of exactly what the live system saw.
+
+## 7. Validation and data quality
+
+Each rule has an ID, severity (`blocking` / `warning` / `info`) and produces `data_quality_issue` rows; flags are also set on affected records.
+
+| Rule | Check | Default severity |
+|---|---|---|
+| V01 schema | Types, required columns, no unknown columns | blocking |
+| V02 OHLC consistency | `low ≤ min(open, close)`, `high ≥ max(open, close)`, `low ≤ high` | blocking |
+| V03 positivity | Prices > 0 (except instruments flagged as allowing ≤ 0, e.g. some spreads); volume ≥ 0 | blocking |
+| V04 calendar alignment | Bar dates are trading sessions of the venue calendar | blocking |
+| V05 duplicates | No two rows with same (`listing_id`, `session_date`, `revision`) within or across batches; same values re-sent → ignored with info | blocking |
+| V06 missing sessions | Expected sessions between listing start/end without bars | warning (gap report) |
+| V07 stale prices | Unchanged close for ≥ N sessions with zero volume (N configurable, default 5) | warning |
+| V08 return outliers | $\lvert r_t\rvert$ exceeds a robust threshold (e.g. 10 × rolling MAD) and no corporate action explains it | warning |
+| V09 unexplained gap | Price jump consistent with a split/bonus ratio but no corporate action recorded | warning (likely missing CA) |
+| V10 price-band breach | Price outside venue price-band rules where those rules are known | warning |
+| V11 volume anomaly | Volume > 50 × rolling median | info |
+| V12 cross-source | Differences vs. a second source beyond tolerance (when available) | warning |
+
+Missing data is **never** forward-filled in curated storage. Engines receive explicit missing markers and apply the policy in QUANT §4.6 or BT §6.6.
+
+## 8. Corporate-action processing (ADR-0009)
+
+- **Storage:** raw prices + `corporate_action` rows.
+- **Adjustment factors** for price series, for a split/bonus with ratio $n:d$ (n new shares per d old), effective on ex-date $e$:
+  $$f^{\text{split}} = \frac{d}{n} \quad \text{applied to prices strictly before } e$$
+- **Cash dividend** $D$ (in trading currency) with ex-date $e$ and previous close $P_{e-1}$ (multiplicative "total-return" adjustment):
+  $$f^{\text{div}} = 1 - \frac{D}{P_{e-1}}$$
+- **Cumulative factor** at date $t$: product of all factors with ex-date $> t$, **using only corporate actions with `recorded_at` ≤ knowledge time K** (PIT-correct adjustment).
+- Adjusted price: $P^{adj}_t = P_t \cdot \prod_{e>t} f_e$. Volumes are divided by split factors.
+- **Simulation does not use adjusted prices** for fills or valuation: positions change on ex-date (shares multiplied by $n/d$; dividends credited on pay date with receivable from ex-date; withholding applied per configuration). Adjusted series are used for signals.
+- Complex actions (spin-offs, mergers, rights) are processed by explicit handlers that emit position and cash events; unsupported types raise a blocking issue rather than being approximated.
+
+## 9. Calendars and sessions
+
+- Calendar = set of sessions with venue-local open/close times, holidays, half days and special sessions (e.g. one-off evening sessions).
+- Source of truth: QEQ's versioned `session_schedule` table, seeded from published exchange holiday lists and, where coverage exists, cross-checked against an open-source calendar library (OD-013).
+- Calendars are bitemporal: a holiday announced late is recorded with its `recorded_at`, so live schedulers and PIT backtests behave correctly.
+- 24×7 (digital assets) and 24×5 (FX) calendars define a **conventional daily cut** (e.g. 00:00 UTC for digital assets; 17:00 America/New_York for FX) used for daily bars and valuation, recorded per dataset.
+- Multi-venue portfolios use a **portfolio valuation calendar** (OD-007) with explicit rules for markets closed on a valuation date (carry last valid price, flagged).
+
+## 10. FX and interest rates
+
+- `fx_rate` (Parquet): `base`, `quote`, `rate`, `fixing` (source + fixing time), `event_time`, `available_at`. Conversions use the **latest fixing with `available_at` ≤ the valuation knowledge time**; cross rates computed via a pivot currency are recorded as derived.
+- `rate_series`: risk-free and financing benchmarks per currency (e.g. a government bill or overnight rate series), with day-count convention and quoting basis. Conversion to per-period risk-free returns is specified in QUANT §4.4.
+- Portfolio NAV is computed in base currency; P&L is decomposed into local-price P&L and FX P&L (BT §8.4).
+
+## 11. Provenance and lineage
+
+Every curated and derived record can be traced: `record → batch_id → raw file checksum → provider + adapter version → ingest job`, together with its availability class, the availability rule and parameters that produced `available_at`, and the batch's revision basis (§5.2). Derived records inherit the **worst** availability class and revision basis of their inputs. Derived datasets record `(input snapshot IDs, code version, parameters)`. Run manifests record snapshot IDs (BT §11). Lineage queries are supported by the catalog tables.
+
+## 12. Sizing and scaling
+
+| Dataset | Rough size | Store |
+|---|---|---|
+| Daily bars, 10k listings × 25 years | ≈ 6×10⁷ rows ≈ 2–4 GB Parquet | Parquet + DuckDB: comfortable |
+| 1-minute bars, 500 listings × 5 years | ≈ 2×10⁸ rows ≈ 8–15 GB | Parquet with finer partitioning: feasible; reassess query latency (P11) |
+| Ticks/quotes | 10⁹+ rows | Out of scope until needed; triggers TSDB evaluation (TECH §5) |
+
+## 13. Data licensing
+
+Provider terms may restrict storage, redistribution and display. Each provider entry records licence constraints; the UI in multi-user mode (P13) must respect redistribution limits. Licence review is part of OD-004.
+
+## 14. Change log
+
+| Version | Change |
+|---|---|
+| 0.3.0 (2026-12-19) | §5.2.3: OD-029 recorded as provisional acceptance, with mandatory per-provider and per-dataset assessment before P2 |
+| 0.2.0 (2026-12-19) | §5.2 rewritten with availability classes (O/P/M/U), revision basis, eligibility for authoritative results, PIT confidence labels and their placement in metadata, manifests and reports. Field-level availability note in §4.5. `contract_spec` entity added (§4.3). §5.3 and §11 extended |
+| 0.1.0 (2026-12-18) | Initial draft |

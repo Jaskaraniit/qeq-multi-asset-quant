@@ -1,0 +1,233 @@
+# QEQ — Repository Structure
+
+| Field | Value |
+|---|---|
+| Status | Accepted with Phase 0 (owner, 2026-12-19) — proposed layout, nothing created yet |
+| Version | 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
+
+## 1. Principles
+
+1. **One repository** (monorepo) containing the Python package, frontend, documentation, infrastructure definitions and tests.
+2. **`src/` layout** so tests always run against the installed package, never against accidental local imports.
+3. **Directory = module boundary.** Each top-level package under `src/qeq/` corresponds to one module in `SYSTEM_ARCHITECTURE.md` §5; import rules are machine-checked (§4).
+4. **Tests mirror source** for unit tests; cross-module tests live in dedicated folders.
+5. **No generated or bulky artefacts in git** (data, run outputs, notebooks' outputs). Notebooks are committed with outputs stripped.
+6. Names are lowercase, descriptive, singular for packages (`qeq.portfolio`, not `portfolios`).
+
+## 2. Top-level layout
+
+```text
+qeq/
+├── README.md
+├── LICENSE                      # OD-018: repository private initially; licence chosen before it is made public
+├── pyproject.toml               # package metadata, tool configuration
+├── uv.lock                      # pinned dependency lock (committed)
+├── noxfile.py                   # cross-platform task runner (lint, type, test, docs-check, bench)
+├── .gitattributes               # line-ending normalisation
+├── .gitignore
+├── .pre-commit-config.yaml      # ruff, secret scan, notebook output stripping
+├── .github/
+│   └── workflows/               # CI: Windows + Linux matrix (TESTING_STRATEGY §11)
+├── docs/                        # this documentation set
+│   ├── adr/
+│   └── ...
+├── src/
+│   └── qeq/                     # the Python package (§3)
+├── tests/                       # (§6)
+├── benchmarks/                  # pytest-benchmark suites (NFR-005, NFR-006)
+├── notebooks/                   # research notebooks (outputs stripped)
+│   ├── examples/
+│   └── research/
+├── configs/                     # versioned, non-secret configuration
+│   ├── defaults/                # platform defaults
+│   ├── venues/                  # calendars seed files, fee schedules, lot/tick rules (reference data seeds)
+│   ├── strategies/              # strategy configs referenced by experiments
+│   └── risk/                    # risk-limit definitions
+├── migrations/                  # Alembic migrations for PostgreSQL
+├── deploy/
+│   ├── docker/                  # Dockerfiles
+│   ├── compose/                 # docker-compose files (postgres-only, full-stack)
+│   └── scripts/                 # ops scripts, each in .ps1 and .sh variants
+├── frontend/                    # React + TypeScript app (created in P8)
+└── tools/                       # dev utilities: docs consistency checker, schema exporters
+```
+
+Runtime data lives **outside** the repository at a configured `QEQ_DATA_ROOT` (DATA §3).
+
+## 3. Python package layout
+
+```text
+src/qeq/
+├── __init__.py
+├── py.typed
+├── core/                        # domain kernel — depends on nothing in qeq
+│   ├── ids.py                   # InstrumentId, ListingId, AccountId, RunId ...
+│   ├── enums.py                 # AssetClass, Side, OrderType, TimeInForce ...
+│   ├── money.py                 # Currency (with precision), Money (Decimal), FxRate
+│   ├── quantity.py              # Quantity, QuantityUnit, Price, PriceConvention (SYSTEM_ARCHITECTURE §8.1)
+│   ├── time.py                  # SessionDate, KnowledgeTime, Clock port
+│   ├── calendar.py              # Calendar port (implementation in data)
+│   ├── errors.py                # QeqError hierarchy
+│   └── ports.py                 # shared Protocols (Clock, RandomSource)
+├── assets/                      # asset-class domain modules (SYSTEM_ARCHITECTURE §8)
+│   ├── base.py                  # AssetClassModule protocol, ContractSpec, SettlementSpec, ExposureBasis, MarginModel port
+│   ├── equity.py
+│   ├── etf.py
+│   ├── future.py                # P11
+│   ├── option.py                # P12
+│   ├── fx.py                    # P11
+│   └── digital.py               # P11
+├── data/
+│   ├── model/                   # canonical record types
+│   ├── ports.py                 # ProviderAdapter, CuratedStore, Catalog, PitReader
+│   ├── ingest/                  # landing, normalisation, batch orchestration
+│   ├── validate/                # validation rules and issue reporting
+│   ├── corporate_actions/       # factor computation, PIT adjustment
+│   ├── calendars/               # calendar implementation, session schedules
+│   ├── pit/                     # point-in-time reader and snapshot resolution
+│   ├── fx/                      # FX and rate series access
+│   ├── universe/                # point-in-time universe membership
+│   └── providers/               # provider adapters (file import first)
+├── quant/
+│   ├── registry.py              # MetricRegistry, MetricSpec
+│   ├── result.py                # MetricResult, MetricStatus
+│   ├── returns.py               # return construction (QUANT §5)
+│   ├── conventions.py           # annualisation, rf conversion
+│   ├── metrics/                 # one file per metric family
+│   │   ├── returns_metrics.py
+│   │   ├── risk_metrics.py
+│   │   ├── drawdown.py
+│   │   ├── tail.py              # VaR / CVaR
+│   │   ├── relative.py          # alpha, beta, IR, TE
+│   │   └── moments.py
+│   └── estimators/              # covariance, correlation, shrinkage, EWMA
+├── portfolio/
+│   ├── methods/                 # one module per allocation method
+│   ├── constraints.py
+│   ├── costs.py                 # cost terms for optimisation (cost parameters passed in as data; no import of qeq.execution)
+│   ├── conditioning.py          # covariance diagnostics and repair
+│   ├── solver.py                # CVXPY wrapper, status mapping
+│   └── result.py                # AllocationResult
+├── accounting/
+│   ├── ledger.py
+│   ├── positions.py
+│   ├── valuation.py             # NAV
+│   └── pnl.py
+├── risk/
+│   ├── measures.py
+│   ├── exposure.py
+│   ├── stress/
+│   ├── limits.py
+│   ├── overlays.py              # volatility targeting
+│   └── pretrade.py
+├── execution/
+│   ├── orders.py                # Order, OrderStateMachine
+│   ├── oms.py
+│   ├── ems.py
+│   ├── ports.py                 # BrokerAdapter, MarketDataAdapter
+│   ├── simulation/              # fill models, cost models — shared by backtest and paper (ADR-0010)
+│   ├── paper/
+│   ├── live/                    # P10; disabled by default (ADR-0011)
+│   ├── reconciliation.py
+│   └── killswitch.py
+├── backtest/
+│   ├── events.py
+│   ├── clock.py
+│   ├── engine.py
+│   ├── manifest.py
+│   ├── attribution.py
+│   └── vectorised/              # research fast path (BT §13) — never authoritative
+├── research/
+│   ├── strategy.py              # Strategy protocol
+│   ├── signals/
+│   ├── strategies/              # reference strategy implementations
+│   ├── evaluation.py            # IC, decay, quantile analysis
+│   ├── optimisation.py          # parameter search with trial logging
+│   └── experiments.py
+├── validation/
+│   ├── regression.py
+│   ├── hypothesis.py
+│   ├── walkforward.py
+│   ├── bootstrap.py
+│   ├── montecarlo.py
+│   ├── multiple_testing.py
+│   └── robustness.py
+├── app/                         # application services (use cases)
+├── api/                         # FastAPI routers and schemas (P8)
+├── cli/                         # Typer commands
+└── infra/
+    ├── db/                      # SQLAlchemy engine, repositories
+    ├── store/                   # Parquet/DuckDB curated store
+    ├── jobs/                    # Postgres-backed job queue (P8)
+    ├── secrets/                 # keyring / secret-manager adapters
+    ├── logging.py
+    └── config.py
+```
+
+## 4. Import contracts (enforced)
+
+The dependency graph in `SYSTEM_ARCHITECTURE.md` §5.2 is encoded as `import-linter` contracts in `pyproject.toml` and run in CI (NFR-011). The contracts are:
+
+| # | Contract type | Rule |
+|---|---|---|
+| C1 | Independence | `qeq.core` imports no other `qeq` package |
+| C2 | Forbidden | `qeq.quant` may import only `qeq.core` |
+| C3 | Forbidden | No engine (`quant`, `portfolio`, `risk`, `backtest`, `research`, `validation`, `accounting`, `assets`) imports `qeq.infra`, `qeq.app`, `qeq.api` or `qeq.cli` |
+| C4 | Forbidden | `qeq.api` and `qeq.cli` import only `qeq.app` and `qeq.core` (plus their own schemas) |
+| C5 | Forbidden | `qeq.backtest` does not import `qeq.execution.live` or `qeq.execution.paper` |
+| C6 | Forbidden | Only `qeq.execution.live` may import live broker adapter packages |
+| C7 | Layers | `api/cli` → `app` → engines → `assets/accounting` → `core` |
+| C8 | Forbidden (by convention + test) | No module outside `qeq.quant` defines a function whose name matches a registered metric ID (checked by a custom test, TESTING_STRATEGY §9) |
+
+Third-party restrictions: `qeq.quant` may not import pandas (keeps kernels dataframe-agnostic, ADR-0003); engines may not import `requests`, `httpx`, `sqlalchemy` or broker SDKs.
+
+## 5. `qeq.core` contents rule
+
+`qeq.core` contains only types and protocols that at least two other modules need and that have no dependencies beyond the standard library and NumPy typing. Anything else belongs to a specific module. This prevents `core` from becoming a dumping ground.
+
+## 6. Tests layout
+
+```text
+tests/
+├── unit/                        # mirrors src/qeq/<module>/ (incl. core multi-asset readiness tests with synthetic specs, P1)
+├── golden/                      # hand-verified numerical cases (QUANT §8)
+│   └── cases/                   # YAML/JSON case files with provenance notes
+├── property/                    # Hypothesis-based tests
+├── integration/                 # Postgres, Parquet store, provider adapters (file-based)
+├── backtest_invariants/         # bias canaries, accounting identities (TESTING_STRATEGY §6)
+├── regression/                  # stored baseline outputs with hashes
+├── api/                         # P8
+├── e2e/                         # full flows: ingest → backtest → report; paper trading (P9)
+├── security/                    # authz matrix tests, secret-leak tests
+└── fixtures/                    # small synthetic datasets (generated, deterministic)
+```
+
+## 7. Naming conventions
+
+| Item | Convention | Example |
+|---|---|---|
+| Packages/modules | `snake_case`, singular | `qeq.portfolio.methods.risk_parity` |
+| Classes | `PascalCase` nouns | `MetricResult`, `OrderStateMachine` |
+| Functions | `snake_case` verbs | `compute_drawdowns`, `resolve_snapshot` |
+| Metric IDs | `snake_case` with version | `sharpe_ratio@1` |
+| Database tables | `snake_case`, singular | `instrument`, `ledger_entry` |
+| Config keys | `snake_case`, dotted paths | `execution.live.enabled` |
+| Environment variables | `QEQ_` prefix, upper case | `QEQ_DATA_ROOT` |
+| Branches | `phase-<n>/<topic>` | `phase-2/calendar-store` |
+| ADR files | `NNNN-kebab-title.md` | `0005-bitemporal-point-in-time-data.md` |
+
+## 8. Branching and versioning
+
+- Trunk-based: `main` is always releasable; short-lived feature branches; squash merges with conventional-commit messages.
+- Semantic versioning of the `qeq` package from P1 (`0.y.z` until R1 is accepted).
+- Each phase completion is tagged (`phase-2-complete`) after owner sign-off.
+- Metric definitions are versioned independently of the package (QUANT §9).
+
+## 9. Change log
+
+| Version | Change |
+|---|---|
+| 0.3.0 (2026-12-19) | LICENSE note reflects OD-018 (private initially) |
+| 0.2.0 (2026-12-19) | `qeq.core.quantity` added; `qeq.core.money` and `qeq.assets.base` contents extended for asset-agnostic types; readiness tests noted |
+| 0.1.0 (2026-12-18) | Initial draft |
