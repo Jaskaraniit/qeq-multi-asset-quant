@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I05 |
-| Version | 0.3.0 (2026-12-20): §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Version | 0.3.1 (2026-12-20): §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -287,16 +287,17 @@ Code that needs the current time takes a `qeq.core.ports.Clock` and calls `clock
 
 The `static` nox session is a mandatory gate on Windows and Linux from P1-I05 onwards.
 
-- **Rule WALL-CLOCK.** In `src/qeq`, only `qeq.core.time.SystemClock` may use `datetime.now`, `datetime.utcnow`, `datetime.today`, `date.today`, `time.time` or `time.time_ns`.
+- **Rule WALL-CLOCK.** In `src/qeq`, only `qeq.core.time.SystemClock` may use `datetime.now`, `datetime.utcnow`, `datetime.today`, `date.today`, `time.time` or `time.time_ns`. The exemption covers only the bodies of methods defined directly in that top-level class. It does not cover the class body itself, a nested class, a nested function or lambda, or a method's decorators, default values or annotations, which run at import.
 - **What the rule sees.** It reads the syntax tree, so it follows import aliases. It reports references as well as calls, for example `default_factory=time.time`. It also reports `getattr(datetime, "now")` with a literal name and `from time import *`.
 - **What it cannot see.** An import made through `importlib`.
 - **If the rule fails.** Inject a `Clock` instead of reading the time.
-- **Tests.** `tests/static/test_wall_clock.py` checks that the real tree passes. It also adds a forbidden read to a copy of the tree, in ten different places and forms, and checks that each one is reported.
+- **Tests.** `tests/static/test_wall_clock.py` checks that the real tree passes. It also adds a forbidden read to a copy of the tree, in ten different places and forms, and eight more in scopes nested inside `SystemClock`, and checks that each one is reported at its file and line.
 
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.3.1 (2026-12-20) | §6: the WALL-CLOCK exemption covers only methods defined directly in `SystemClock`; nested classes, functions, lambdas, the class body, decorators and defaults are checked (P1-I05 independent review) |
 | 0.3.0 (2026-12-20) | §5 and §6 added by P1-I05: instants, session dates, clocks, exchange and calendar references; static check WALL-CLOCK |
 | 0.2.2 (2026-12-20) | §4.6: C10 covers the root package `qeq` as well as every package |
 | 0.2.1 (2026-12-20) | §4.2: configuration files must be UTF-8; invalid bytes raise `ConfigurationError` with the byte offset only (P1-I04 review) |

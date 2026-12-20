@@ -16,9 +16,15 @@ later. It also reports ``getattr(obj, "<name>")`` with a literal name,
 ``from time import time`` and ``from datetime import *`` / ``from time import *``
 (which would hide the source of a name).
 
-Limits: an import made through ``importlib`` or ``__import__``, or a name rebound
-in a way only visible at run time, is not followed. Names are tracked per file,
-not per scope, so a local variable that shadows an imported module is treated
+The exemption covers only the body of a method defined directly in the top-level
+class ``SystemClock`` of ``qeq/core/time.py``. It does not cover that class's own
+body, a nested class, a nested function or lambda, or a method's decorators,
+default values or annotations (those run when the module is imported).
+
+Limits: an import made through ``importlib`` or ``__import__``, a lookup through
+``builtins.getattr``, ``operator.attrgetter`` or ``vars()``, and a name rebound in a
+way only visible at run time are not followed. Names are tracked per file, not
+per scope, so a local variable that shadows an imported module is treated
 conservatively as that module.
 
 Usage::
@@ -54,7 +60,8 @@ FORBIDDEN: frozenset[str] = frozenset(
 #: Modules whose names the resolver tracks.
 TRACKED_MODULES: frozenset[str] = frozenset({"datetime", "time"})
 #: The one place allowed to read the wall clock: (path relative to the root's
-#: parent, i.e. ``qeq/...``, and the enclosing top-level class).
+#: parent, i.e. ``qeq/...``, and the top-level class whose directly defined
+#: methods may read it).
 ALLOWED: tuple[PurePosixPath, str] = (PurePosixPath("qeq/core/time.py"), "SystemClock")
 
 
@@ -75,7 +82,9 @@ class _WallClockVisitor(ast.NodeVisitor):
         self.display_path = display_path
         self.allowed_class = allowed_class
         self.names: dict[str, str] = {}
-        self.class_stack: list[str] = []
+        # Lexical scopes from the module down: ("class", name), ("def", name) or
+        # ("lambda", "<lambda>").
+        self.scopes: list[tuple[str, str]] = []
         self.problems: list[Problem] = []
 
     # -- name resolution ---------------------------------------------------
@@ -88,7 +97,13 @@ class _WallClockVisitor(ast.NodeVisitor):
         return None
 
     def _allowed(self) -> bool:
-        return self.allowed_class is not None and self.class_stack[:1] == [self.allowed_class]
+        """True only in the body of a method defined directly in the allowed class."""
+        return (
+            self.allowed_class is not None
+            and len(self.scopes) == 2
+            and self.scopes[0] == ("class", self.allowed_class)
+            and self.scopes[1][0] == "def"
+        )
 
     def _report(self, node: ast.AST, what: str) -> None:
         if self._allowed():
@@ -127,10 +142,37 @@ class _WallClockVisitor(ast.NodeVisitor):
                 self._report(node, f"importing {qualified}")
 
     # -- scopes ----------------------------------------------------------------
+    def _visit_in_scope(self, kind: str, name: str, body: list[ast.stmt] | ast.expr) -> None:
+        self.scopes.append((kind, name))
+        for child in body if isinstance(body, list) else [body]:
+            self.visit(child)
+        self.scopes.pop()
+
+    def _visit_all(self, nodes: Sequence[ast.AST | None]) -> None:
+        for child in nodes:
+            if child is not None:
+                self.visit(child)
+
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
-        self.class_stack.append(node.name)
-        self.generic_visit(node)
-        self.class_stack.pop()
+        # Decorators, bases and keywords are evaluated in the enclosing scope.
+        self._visit_all([*node.decorator_list, *node.bases, *node.keywords, *node.type_params])
+        self._visit_in_scope("class", node.name, node.body)
+
+    def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        # Decorators, defaults and annotations are evaluated where the function is
+        # defined (for a method: when the class body runs, i.e. at import).
+        self._visit_all([*node.decorator_list, node.args, node.returns, *node.type_params])
+        self._visit_in_scope("def", node.name, node.body)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._visit_function(node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._visit_function(node)
+
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        self.visit(node.args)
+        self._visit_in_scope("lambda", "<lambda>", node.body)
 
     # -- references ------------------------------------------------------------
     def visit_Attribute(self, node: ast.Attribute) -> None:

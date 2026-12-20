@@ -176,15 +176,99 @@ def test_every_negative_case_is_detected_together(
     assert output.splitlines()[-1].startswith(f"{len(INJECTIONS)} problem(s) in ")
 
 
-def test_more_reads_inside_system_clock_stay_allowed(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
+_SYSTEM_CLOCK_LINE = "        return utc_instant(datetime.now(UTC))\n"
+
+
+def _insert_after_system_clock_read(root: Path, code: str) -> int:
+    """Insert ``code`` after the read in ``SystemClock.now``; return its first line."""
     time_py = root / "core" / "time.py"
     text = time_py.read_text(encoding="utf-8")
-    marker = "        return utc_instant(datetime.now(UTC))\n"
-    assert text.count(marker) == 1
-    extra = (
-        marker + "\n    def today(self) -> object:\n        return date.today()\n"
-        "\n    class _Nested:\n        value = datetime.utcnow\n"
+    assert text.count(_SYSTEM_CLOCK_LINE) == 1
+    before = text[: text.index(_SYSTEM_CLOCK_LINE) + len(_SYSTEM_CLOCK_LINE)]
+    time_py.write_text(text.replace(_SYSTEM_CLOCK_LINE, _SYSTEM_CLOCK_LINE + code), "utf-8")
+    return before.count("\n") + 1
+
+
+def test_direct_reads_in_system_clock_methods_stay_allowed(tmp_path: Path) -> None:
+    root = _copy(tmp_path)
+    _insert_after_system_clock_read(
+        root,
+        "\n    def today(self) -> object:\n        return date.today()\n"
+        "\n    async def anow(self) -> object:\n        return datetime.now(UTC)\n"
+        "\n    def several(self) -> object:\n"
+        "        return [datetime.now(UTC) for _ in range(2)]\n",
     )
-    time_py.write_text(text.replace(marker, extra), encoding="utf-8", newline="")
     assert check_static.check_wall_clock(root)[0] == []
+
+
+# Code placed inside SystemClock (after ``now``) that must NOT inherit the exemption;
+# the offset is the flagged line relative to the first inserted line.
+NESTED_IN_SYSTEM_CLOCK = [
+    pytest.param(
+        "\n    class _Nested:\n        value = datetime.utcnow\n",
+        2,
+        "datetime.datetime.utcnow",
+        id="nested-class-attribute",
+    ),
+    pytest.param(
+        "\n    class _Nested:\n        def now(self) -> object:\n"
+        "            return datetime.now(UTC)\n",
+        3,
+        "datetime.datetime.now",
+        id="method-of-a-nested-class",
+    ),
+    pytest.param(
+        "\n    def later(self) -> object:\n        def inner() -> object:\n"
+        "            return datetime.now(UTC)\n\n        return inner\n",
+        3,
+        "datetime.datetime.now",
+        id="nested-function-in-a-method",
+    ),
+    pytest.param(
+        "\n    def later(self) -> object:\n        return lambda: date.today()\n",
+        2,
+        "datetime.date.today",
+        id="lambda-in-a-method",
+    ),
+    pytest.param(
+        "\n    _read = datetime.now\n",
+        1,
+        "datetime.datetime.now",
+        id="class-body-reference",
+    ),
+    pytest.param(
+        "\n    def at(self, when: object = datetime.now(UTC)) -> object:\n        return when\n",
+        1,
+        "datetime.datetime.now",
+        id="default-argument-evaluated-at-import",
+    ),
+    pytest.param(
+        "\n    @staticmethod\n    def _alias() -> object:\n        import time as _t\n\n"
+        "        def stamp() -> float:\n            return _t.time()\n\n        return stamp\n",
+        6,
+        "time.time",
+        id="aliased-import-in-a-nested-function",
+    ),
+    pytest.param(
+        "\n    class _Nested:\n        f = getattr(datetime, 'utcnow')\n",
+        2,
+        "getattr datetime.datetime.utcnow",
+        id="getattr-in-a-nested-class",
+    ),
+]
+
+
+@pytest.mark.parametrize(("code", "offset", "name"), NESTED_IN_SYSTEM_CLOCK)
+def test_nested_scopes_inside_system_clock_are_rejected(
+    tmp_path: Path, code: str, offset: int, name: str
+) -> None:
+    root = _copy(tmp_path)
+    first = _insert_after_system_clock_read(root, code)
+
+    problems, _ = check_static.check_wall_clock(root)
+
+    assert [(p.path, p.line, p.rule) for p in problems] == [
+        ("qeq/core/time.py", first + offset, "WALL-CLOCK")
+    ]
+    assert name in problems[0].message
+    assert check_static.main(["--root", str(root)]) == 1

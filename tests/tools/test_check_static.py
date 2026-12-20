@@ -129,3 +129,62 @@ def test_runs_as_a_script() -> None:
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.splitlines()[-1].startswith("0 problem(s) in ")
+
+
+_SYSTEM_CLOCK = (
+    "import time\nfrom datetime import UTC, date, datetime\n\n"
+    "class SystemClock:\n    def now(self):\n        return datetime.now(UTC)\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected_line"),
+    [
+        ("    class Inner:\n        x = datetime.utcnow\n", 9),
+        ("    class Inner:\n        def now(self):\n            return datetime.now()\n", 10),
+        (
+            "    def f(self):\n        def g():\n"
+            "            return time.time()\n        return g\n",
+            10,
+        ),
+        ("    def f(self):\n        return lambda: time.time_ns()\n", 9),
+        ("    x = datetime.now\n", 8),
+        ("    def f(self, t=date.today()):\n        return t\n", 8),
+        (
+            "    def f(self) -> None:\n        pass\n    @staticmethod\n    @lambda f: time.time\n"
+            "    def g():\n        pass\n",
+            11,
+        ),
+    ],
+)
+def test_only_direct_methods_of_system_clock_are_exempt(
+    tmp_path: Path, extra: str, expected_line: int
+) -> None:
+    code = _SYSTEM_CLOCK + "\n" + extra
+    [problem] = _problems(tmp_path, code, "qeq/core/time.py")
+    assert problem.split(":")[0] == str(expected_line)
+
+
+def test_exempt_method_bodies(tmp_path: Path) -> None:
+    code = _SYSTEM_CLOCK + (
+        "\n    async def anow(self):\n        return time.time()\n"
+        "\n    def many(self):\n        return [date.today() for _ in range(2)]\n"
+    )
+    assert _problems(tmp_path, code, "qeq/core/time.py") == []
+
+
+def test_a_system_clock_nested_in_another_class_is_not_exempt(tmp_path: Path) -> None:
+    code = (
+        "from datetime import datetime\n\nclass Outer:\n    class SystemClock:\n"
+        "        def now(self):\n            return datetime.now()\n"
+    )
+    assert _problems(tmp_path, code, "qeq/core/time.py") == ["6:WALL-CLOCK:datetime.datetime.now"]
+
+
+def test_a_class_decorator_or_base_is_outside_the_class(tmp_path: Path) -> None:
+    code = (
+        "from datetime import datetime\n\ndef deco(x):\n    return lambda c: c\n\n"
+        "@deco(datetime.now())\nclass SystemClock:\n    def now(self):\n"
+        "        return datetime.now()\n"
+    )
+    assert _problems(tmp_path, code, "qeq/core/time.py") == ["6:WALL-CLOCK:datetime.datetime.now"]
