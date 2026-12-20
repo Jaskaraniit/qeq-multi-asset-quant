@@ -104,15 +104,6 @@ _TEXT_RULES: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
         re.compile(r"(?i)([a-z][a-z0-9+.-]*://[^\s:/@]+:)(?!\[REDACTED\]@)[^\s@/]+(@)"),
         rf"\1{REDACTED}\2",
     ),
-    (
-        re.compile(
-            r"(?i)\b([a-z0-9_-]*?(?:password|passwd|pwd|passphrase|secret|token|"
-            r"api[_-]?key|access[_-]?key|private[_-]?key|credentials?|authorization|"
-            r"cookie|signature)[a-z0-9_-]*)"
-            r"(\"?'?\s*[:=]\s*)(?!\[REDACTED\])(?!(?:bearer|basic|token)\s)(\"[^\"]*\"|'[^']*'|[^\s,;&\"'}\]]+)"
-        ),
-        rf"\1\2{REDACTED}",
-    ),
     (re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"), REDACTED),
     (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b"), REDACTED),
     (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{30,}\b"), REDACTED),
@@ -120,6 +111,31 @@ _TEXT_RULES: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
     (re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b"), REDACTED),
     (re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b"), REDACTED),
 )
+# "key=value" / "key: value" in text. The key is judged by is_secret_key(), so free text
+# follows exactly the same policy as mapping keys (strong words anywhere, weak words such
+# as auth/session/otp/pin as whole words). An already redacted value and the scheme word
+# of "Authorization: Bearer ..." are left alone.
+_KEY_SEPARATOR: Final = re.compile(r"(?<![\w.-])([A-Za-z][A-Za-z0-9_.-]*)(\"?'?\s*[:=]\s*)")
+_VALUE: Final = re.compile(
+    r"(?!\[REDACTED\])(?!(?i:bearer|basic|token)\s)(\"[^\"]*\"|'[^']*'|[^\s,;&\"'}\]]+)"
+)
+
+
+def _redact_key_values(text: str) -> str:
+    """Redact the value after every secret key. A non-secret key's value is not
+    consumed, so keys inside it ("failed: password=x") are still examined."""
+    out: list[str] = []
+    pos = 0
+    while (m := _KEY_SEPARATOR.search(text, pos)) is not None:
+        out.append(text[pos : m.end()])
+        pos = m.end()
+        if is_secret_key(m.group(1)) and (v := _VALUE.match(text, pos)) is not None:
+            out.append(REDACTED)
+            pos = v.end()
+    out.append(text[pos:])
+    return "".join(out)
+
+
 _ACCOUNT_TEXT: Final = re.compile(
     r"(?i)\b((?:account|acct|a/c)[ _-]?(?:number|no|num|#)?\.?\s*[:=#]?\s*)"
     r"(\d(?:[ -]?\d){3,33})"
@@ -135,6 +151,7 @@ def redact_text(text: str) -> str:
     """Replace secret-like patterns and account numbers inside free text."""
     for pattern, replacement in _TEXT_RULES:
         text = pattern.sub(replacement, text)
+    text = _redact_key_values(text)
     text = _IBAN.sub(lambda m: mask_account_number(m.group(0)), text)
     return _ACCOUNT_TEXT.sub(_mask_labelled_account, text)
 

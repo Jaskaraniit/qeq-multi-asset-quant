@@ -13,6 +13,8 @@ processor chain and is written as one JSON object per line::
 Fields always present: ``timestamp`` (UTC, ISO 8601, microseconds, ``Z``), ``level``,
 ``logger``, ``correlation_id`` (``null`` outside a :func:`correlation_scope`) and
 ``event`` (the event name passed by the caller). Other key-value pairs follow, sorted.
+Every value, at any depth, is first converted to plain JSON data (:func:`json_data`), so
+objects become text before redaction and the output is strict JSON (no NaN/Infinity).
 
 Redaction runs last, on the complete record: secret-like keys, configured secret keys
 and configured secret values, secret-like patterns in any text (including the event,
@@ -24,13 +26,16 @@ account numbers (last four characters kept). The rules are those of
 from __future__ import annotations
 
 import contextvars
+import json
 import logging
+import math
 import re
 import sys
 import traceback
 from collections.abc import Callable, Iterable, Iterator, Mapping, MutableMapping
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
+from decimal import Decimal
 from typing import IO, Any, Final
 
 import structlog
@@ -51,6 +56,7 @@ __all__ = [
     "correlation_scope",
     "current_correlation_id",
     "get_logger",
+    "json_data",
 ]
 
 type Clock = Callable[[], datetime]
@@ -112,7 +118,7 @@ def _timestamper(clock: Clock) -> Callable[[Any, str, EventDict], EventDict]:
         now = clock()
         if now.tzinfo is None or now.utcoffset() is None:
             raise ConfigurationError("logging clock returned a naive datetime")
-        event_dict["timestamp"] = now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        event_dict["timestamp"] = _utc_text(now)
         return event_dict
 
     return add_timestamp
@@ -136,20 +142,74 @@ def _render_exception(_: Any, __: str, event_dict: EventDict) -> EventDict:
     return event_dict
 
 
+_CYCLE: Final = "<cycle>"
+
+
+def _utc_text(value: datetime) -> str:
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def json_data(value: Any, _active: frozenset[int] = frozenset()) -> Any:
+    """Convert any value, at any depth, to plain JSON data.
+
+    Runs before redaction, so every object is text by the time the redactor sees it and
+    the JSON renderer never falls back to ``repr()``:
+
+    * ``None``, ``bool``, ``int`` and ``str`` are kept; finite floats are kept and
+      non-finite ones become ``"NaN"``, ``"Infinity"`` or ``"-Infinity"`` (standard JSON
+      has no such numbers);
+    * ``Decimal`` becomes its exact string (``"12.50"``); aware datetimes become UTC
+      ISO 8601 with ``Z``; naive datetimes, dates and times use ``isoformat()``;
+      bytes are decoded as UTF-8 (invalid bytes replaced);
+    * a ``QeqError`` becomes its ``to_dict()``; any other exception or object becomes
+      ``str(value)``;
+    * mappings keep their order with keys converted to text; lists and tuples become
+      lists; sets become lists sorted by their JSON text, so output is deterministic;
+    * a container that contains itself is written as ``"<cycle>"``.
+    """
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        if math.isfinite(value):
+            return value
+        return "NaN" if math.isnan(value) else ("Infinity" if value > 0 else "-Infinity")
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, datetime):
+        return value.isoformat() if value.utcoffset() is None else _utc_text(value)
+    if isinstance(value, (date, time)):
+        return value.isoformat()
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return bytes(value).decode("utf-8", errors="replace")
+    if isinstance(value, QeqError):
+        value = value.to_dict()
+    elif isinstance(value, BaseException):
+        return str(value)
+    if isinstance(value, (Mapping, list, tuple, set, frozenset)):
+        if id(value) in _active:
+            return _CYCLE
+        active = _active | {id(value)}
+        if isinstance(value, Mapping):
+            return {
+                (k if isinstance(k, str) else str(json_data(k, active))): json_data(v, active)
+                for k, v in value.items()
+            }
+        items = [json_data(v, active) for v in value]
+        if isinstance(value, (set, frozenset)):
+            items.sort(key=lambda item: json.dumps(item, sort_keys=True))
+        return items
+    return str(value)
+
+
 def _normalise_event(_: Any, __: str, event_dict: EventDict) -> EventDict:
-    """Make the structlog event and foreign stdlib records look the same."""
+    """Make structlog and stdlib records alike and turn every value into JSON data."""
     event = event_dict.get("event")
-    event_dict["event"] = event if isinstance(event, str) else str(event)
+    event_dict["event"] = event if isinstance(event, str) else str(json_data(event))
     event_dict.pop("_record", None)
     event_dict.pop("_from_structlog", None)
     for key in list(event_dict):
-        if key in _RESERVED:
-            continue
-        value = event_dict[key]
-        if not isinstance(value, (str, int, float, bool, type(None), list, tuple, dict, set)):
-            # Anything else would reach the JSON renderer through repr(): render it here,
-            # where redaction still sees it.
-            event_dict[key] = value.to_dict() if isinstance(value, QeqError) else str(value)
+        if key not in _RESERVED:
+            event_dict[key] = json_data(event_dict[key])
     return event_dict
 
 
@@ -173,6 +233,7 @@ class Redactor:
         return redact_text(text)
 
     def _walk(self, value: Any, key: str | None) -> Any:
+        # Values are already plain JSON data (json_data runs first in the chain).
         if key is not None and (key.lower() in self._keys or is_secret_key(key)):
             return REDACTED
         if key is not None and is_account_key(key) and isinstance(value, (str, int)):
@@ -181,9 +242,8 @@ class Redactor:
             return self._text(value)
         if isinstance(value, Mapping):
             return {str(k): self._walk(v, str(k)) for k, v in value.items()}
-        if isinstance(value, (list, tuple, set, frozenset)):
-            items = sorted(value, key=repr) if isinstance(value, (set, frozenset)) else value
-            return [self._walk(v, None) for v in items]
+        if isinstance(value, list):
+            return [self._walk(v, None) for v in value]
         return value
 
     def __call__(self, _: Any, __: str, event_dict: EventDict) -> EventDict:
@@ -263,7 +323,8 @@ def configure_logging(
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
             _normalise_event,
             redactor,
-            structlog.processors.JSONRenderer(sort_keys=True),
+            # allow_nan=False: json_data has removed NaN/Infinity, so output is strict JSON.
+            structlog.processors.JSONRenderer(sort_keys=True, allow_nan=False),
         ],
     )
     handler = _JsonHandler(stream if stream is not None else sys.stderr)

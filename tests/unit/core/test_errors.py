@@ -356,3 +356,42 @@ def test_contributor_guide_error_table_matches_the_code() -> None:
     assert {code: name for code, name in rows} == {
         code: cls.__name__ for code, cls in errors.error_codes().items()
     }
+
+
+# Review finding 2 (P1-I03): free text now follows is_secret_key() exactly.
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "auth=v4lue-123",
+        "x-auth: v4lue-123",
+        "session=v4lue-123",
+        "sessionId: v4lue-123",
+        "otp=v4lue-123",
+        "login_otp: v4lue-123",
+        "pin=v4lue-123",
+        "card_pin: v4lue-123",
+        '{"auth": "v4lue-123"}',
+    ],
+)
+def test_whole_word_secret_keys_in_text(text: str) -> None:
+    redacted = errors.redact_text(f"before {text} after")
+    assert "v4lue-123" not in redacted
+    assert REDACTED in redacted
+    error = ConfigurationError(f"before {text} after")
+    assert "v4lue-123" not in error.to_json()
+
+
+@pytest.mark.parametrize(
+    "text", ["author=bob", "authority: high", "pinned=true", "sessions=3", "option=2", "spin: fast"]
+)
+def test_ordinary_keys_in_text_are_untouched(text: str) -> None:
+    assert errors.redact_text(text) == text
+
+
+def test_a_non_secret_key_does_not_hide_a_secret_key_after_it() -> None:
+    assert errors.redact_text("failed: password=hunter2 user=bob") == (
+        f"failed: password={REDACTED} user=bob"
+    )
+    assert errors.redact_text("a=b=auth=zz99yy") == f"a=b=auth={REDACTED}"

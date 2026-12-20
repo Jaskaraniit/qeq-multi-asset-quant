@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Living document, extended by each Phase 1 increment (completed in P1-I16) |
-| Version | 0.1.0 (2026-12-20): errors and logging (P1-I03) |
+| Version | 0.1.1 (2026-12-20): review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -95,8 +95,21 @@ except QeqError:
 
 **Record fields:**
 - Every record has `timestamp` (UTC, ISO 8601 with microseconds and `Z`), `level`, `logger`, `correlation_id` and `event`.
-- Other fields follow, with keys sorted.
-- A value that is not JSON data is written as text (and redacted), so no `repr()` bypasses redaction.
+- Other fields follow, with keys sorted. The output is strict JSON: no `NaN` or `Infinity`.
+- Every value, at any depth, is converted to plain JSON data **before** redaction. Redaction therefore always sees text, and the JSON renderer never falls back to `repr()`:
+
+| Value | Logged as |
+|---|---|
+| `Decimal("12.50")` | `"12.50"` (exact) |
+| Timezone-aware `datetime` | UTC ISO 8601 with `Z`, e.g. `"2026-12-20T09:30:00.123456Z"` |
+| Naive `datetime`, `date`, `time` | `isoformat()` |
+| `bytes` | UTF-8 text (invalid bytes replaced) |
+| `float("nan")`, `float("inf")` | `"NaN"`, `"Infinity"`, `"-Infinity"` |
+| Tuple; set | List; list sorted by each item's JSON text (deterministic) |
+| Non-string mapping key | Its text (`7` → `"7"`) |
+| `QeqError` | Its `to_dict()` |
+| Any other exception or object | `str(value)`, then redacted |
+| A container that contains itself | `"<cycle>"` at the point of repetition |
 
 ### 2.3 Correlation IDs
 
@@ -125,7 +138,7 @@ Errors (§1.3) and every log record (§2) apply the same rules. Over-redaction i
 | **Secret-like key.** Contains `password`, `passwd`, `passphrase`, `secret`, `token`, `apikey`/`api_key`, `access_key`, `private_key`, `credential` or `authorization` anywhere. Or has `pwd`, `auth`, `cookie`, `session`, `signature`, `otp` or `pin` as a whole word. Any case, snake/kebab/camel case | `{"DB_PASSWORD": "x"}`, `{"apiKey": "x"}`, `{"auth": "x"}` | `"[REDACTED]"` |
 | Configured key (`secret_keys`) | `{"broker_ref": "BR-55"}` | `"[REDACTED]"` |
 | Configured value (`secret_values`), anywhere in any text | `"key kite-7788-zz used"` | `"key [REDACTED] used"` |
-| `key=value` / `key: value` in text, with a secret-like key | `"login password=hunter2 user=bob"` | `"login password=[REDACTED] user=bob"` |
+| `key=value` / `key: value` in text, where the key matches the secret-like-key rule above (the same function decides, so the whole-word words `auth`, `session`, `otp`, `pin` count too) | `"login password=hunter2 user=bob"`, `"otp: 123456"` | `"login password=[REDACTED] user=bob"`, `"otp: [REDACTED]"` |
 | Bearer, Basic or Token credentials | `"Authorization: Bearer abcdefghijkl"` | `"Authorization: Bearer [REDACTED]"` |
 | Password in a URL | `"postgres://qeq:s3cret@db/qeq"` | `"postgres://qeq:[REDACTED]@db/qeq"` |
 | PEM private-key blocks (from the `BEGIN … PRIVATE KEY` line to the matching `END` line); AWS (`AKIA…`), GitHub (`ghp_…`), `sk-…`, Slack (`xox…`) keys; JWTs | a PEM private-key block | `"[REDACTED]"` |
@@ -142,6 +155,8 @@ Errors (§1.3) and every log record (§2) apply the same rules. Over-redaction i
 | IBAN in text | `"GB82 WEST 1234 5698 7654 32"` | `"****5432"` |
 
 Internal identifiers such as `account_id` are not account numbers and are not masked.
+
+In text, a redacted value runs to the next space, comma, semicolon, `&`, quote or closing bracket, so trailing punctuation such as `)` can be redacted with it. This is over-redaction, never a partial secret. Ordinary words that merely contain a weak word (`author`, `authority`, `pinned`, `sessions`, `spin`, `option`) are not treated as secret keys.
 
 **Limitation.** Pattern rules cannot recognise every secret. A secret with no recognisable key, label or format, and not configured in `secret_values`, is not detected. Pass secrets to `configure_logging(secret_values=...)` when they are loaded (P1-I04 configuration does this for its secret fields), and never put them in event names.
 
@@ -170,4 +185,5 @@ writes exactly this line (checked by `tests/unit/infra/test_logging.py`):
 
 | Version | Change |
 |---|---|
+| 0.1.1 (2026-12-20) | Independent-review corrections: every value is converted to JSON data recursively before redaction (§2.2); free-text `key=value` redaction uses the same secret-key rule as mapping keys (§3) |
 | 0.1.0 (2026-12-20) | Created by P1-I03: errors, logging, correlation IDs and redaction rules |

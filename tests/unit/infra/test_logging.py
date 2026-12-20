@@ -10,6 +10,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -216,7 +217,7 @@ def test_unusual_values_are_rendered_as_text(cap: Capture) -> None:
     qlog.get_logger("qeq.t").info("evt", thing=Thing(), when=FIXED)
     record = cap.records()[0]
     assert record["thing"] == f"thing password={REDACTED}"
-    assert record["when"] == str(FIXED)
+    assert record["when"] == FIXED_UTC  # aware datetimes are logged in UTC
 
 
 # --------------------------------------------------------------------------- correlation
@@ -526,6 +527,10 @@ _TOKEN_SHAPES: list[Callable[[str], str]] = [
     lambda v: f"https://user:{v}@host/path",
     lambda v: f"ghp_{v}{'A' * 30}",
     lambda v: f"sk-{v}{'b' * 20}",
+    lambda v: f"auth={v}",
+    lambda v: f"x-session: {v}",
+    lambda v: f"login_otp={v}",
+    lambda v: f"card_pin: {v}",
 ]
 
 
@@ -577,3 +582,196 @@ def test_contributor_guide_sample_line_is_what_the_code_emits() -> None:
             note="retry with password=hunter2",
         )
     assert cap.text.strip() == documented
+
+
+# ---------------------------------------------------------------- review findings (P1-I03)
+# Finding 1: values nested inside mappings and sequences were not normalised to JSON
+# data before redaction, so the JSON renderer fell back to repr() after redaction.
+# Finding 2: free-text key=value redaction ignored the whole-word secret keys
+# (auth, session, otp, pin) that is_secret_key() recognises.
+
+
+class _Leaky:
+    """An object whose text forms carry secrets."""
+
+    def __str__(self) -> str:
+        return "Leaky(password=hunter2-str)"
+
+    def __repr__(self) -> str:
+        return "Leaky(api_key=ak-repr-1234)"
+
+
+def _strict_json(line: str) -> Any:
+    def reject(constant: str) -> Any:
+        raise ValueError(f"non-standard JSON constant {constant}")
+
+    return json.loads(line, parse_constant=reject)
+
+
+def test_nested_non_json_values_become_valid_json(cap: Capture) -> None:
+    naive = datetime(2026, 1, 2, 3, 4, 5)  # noqa: DTZ001 - a naive value being logged
+    qlog.get_logger("qeq.t").info(
+        "evt",
+        data={
+            "when": FIXED,
+            "naive": naive,
+            "day": FIXED.date(),
+            "amount": Decimal("12.50"),
+            "pair": (1, Decimal("2")),
+            "tags": {"b", "a"},
+            "raw": b"bytes value",
+            "nan": float("nan"),
+            "inf": [float("-inf")],
+            7: "int key",
+        },
+    )
+    record = _strict_json(cap.text.strip())  # raises on NaN/Infinity
+    assert record["data"] == {
+        "when": "2026-12-20T09:30:00.123456Z",
+        "naive": "2026-01-02T03:04:05",
+        "day": "2026-12-20",
+        "amount": "12.50",
+        "pair": [1, "2"],
+        "tags": ["a", "b"],
+        "raw": "bytes value",
+        "nan": "NaN",
+        "inf": ["-Infinity"],
+        "7": "int key",
+    }
+
+
+def test_nested_objects_cannot_bypass_redaction(cap: Capture) -> None:
+    leaky = _Leaky()
+    error = ConfigurationError("bad", details={"token": "tk-nested-1"})
+    qlog.get_logger("qeq.t").info(
+        "evt",
+        top=leaky,
+        nested={"obj": leaky, "items": [leaky, (leaky,)], "set": {leaky}, "err": error},
+        exc=ValueError("password=pw-in-exc-999"),
+    )
+    logging.getLogger("lib").info("stdlib %s", "x", extra={"payload": {"o": leaky}})
+    for secret in ("hunter2-str", "ak-repr-1234", "tk-nested-1", "pw-in-exc-999"):
+        assert secret not in cap.text, secret
+    record = _strict_json(cap.text.splitlines()[0])
+    # Objects are logged through str(); the redacted value runs to the next separator,
+    # so the closing parenthesis goes with it (over-redaction, never a partial secret).
+    assert record["nested"]["obj"] == f"Leaky(password={REDACTED}"
+    assert record["nested"]["items"] == [
+        f"Leaky(password={REDACTED}",
+        [f"Leaky(password={REDACTED}"],
+    ]
+    assert record["nested"]["err"]["details"] == {"token": REDACTED}
+    assert record["exc"] == f"password={REDACTED}"
+
+
+def test_self_referencing_structures_do_not_crash(cap: Capture) -> None:
+    loop: dict[str, Any] = {"name": "loop"}
+    loop["self"] = loop
+    qlog.get_logger("qeq.t").info("evt", loop=loop)
+    assert _strict_json(cap.text.strip())["loop"] == {"name": "loop", "self": "<cycle>"}
+
+
+def test_set_rendering_is_deterministic() -> None:
+    lines = set()
+    for _ in range(3):
+        cap = Capture().configure()
+        qlog.get_logger("qeq.t").info("evt", s={"zeta", "alpha", "mu", 3, 1.5})
+        lines.add(cap.text)
+    assert len(lines) == 1
+
+
+WEAK_KEY_CASES = [
+    ("auth", "auth=ab12cd34ef"),
+    ("auth", "x-auth: ab12cd34ef"),
+    ("session", "session=ab12cd34ef"),
+    ("session", "sessionId: ab12cd34ef"),
+    ("otp", "otp=ab12cd34ef"),
+    ("otp", "login_otp: ab12cd34ef"),
+    ("pin", "pin=ab12cd34ef"),
+    ("pin", "card_pin: ab12cd34ef"),
+]
+
+
+@pytest.mark.parametrize(("category", "text"), WEAK_KEY_CASES)
+def test_whole_word_secret_keys_are_redacted_in_free_text(category: str, text: str) -> None:
+    cap = Capture().configure()
+    qlog.get_logger("qeq.t").info(f"login {text} done")
+    logging.getLogger("lib").warning("login %s done", text)
+    qlog.get_logger("qeq.t").info("evt", note={"deep": [f"login {text} done"]})
+    assert "ab12cd34ef" not in cap.text, category
+    key = text.split("=")[0].split(":")[0]
+    first, second, third = cap.records()
+    assert first["event"].startswith(f"login {key}")
+    assert REDACTED in first["event"]
+    assert REDACTED in second["event"]
+    assert REDACTED in third["note"]["deep"][0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["author=bob", "authority: high", "pinned=true", "sessions=3", "option=2", "spin: fast"],
+)
+def test_ordinary_words_are_not_redacted(text: str, cap: Capture) -> None:
+    qlog.get_logger("qeq.t").info(f"note {text}")
+    assert cap.records()[0]["event"] == f"note {text}"
+
+
+class _Carrier:
+    """A custom object whose text form carries a secret under a secret-like key."""
+
+    def __init__(self, secret: str) -> None:
+        self.secret = secret
+
+    def __str__(self) -> str:
+        return f"Carrier(password={self.secret})"
+
+    __repr__ = __str__
+
+
+_LEAVES = st.one_of(
+    st.integers(),
+    st.floats(allow_nan=True, allow_infinity=True),
+    st.text(max_size=8),
+    st.decimals(allow_nan=False, allow_infinity=False, places=2),
+    st.datetimes(timezones=st.just(UTC)),
+    st.binary(max_size=8),
+    st.none(),
+    st.just("CARRIER"),
+)
+
+
+def _nested(leaves: st.SearchStrategy[Any]) -> st.SearchStrategy[Any]:
+    return st.recursive(
+        leaves,
+        lambda children: st.one_of(
+            st.lists(children, max_size=3),
+            st.tuples(children, children),
+            st.dictionaries(st.text(max_size=6), children, max_size=3),
+        ),
+        max_leaves=12,
+    )
+
+
+@settings(suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(structure=_nested(_LEAVES), value=SECRET_TEXT)
+def test_generated_nested_values_give_strict_json_without_secrets(
+    structure: Any, value: str
+) -> None:
+    def place(node: Any) -> Any:
+        if node == "CARRIER":
+            return _Carrier(value)
+        if isinstance(node, list):
+            return [place(n) for n in node]
+        if isinstance(node, tuple):
+            return tuple(place(n) for n in node)
+        if isinstance(node, dict):
+            return {k: place(v) for k, v in node.items()}
+        return node
+
+    baseline = Capture().configure()
+    qlog.get_logger("qeq.prop").info("evt", data=structure)
+    assume(value not in baseline.text)
+    cap = Capture().configure()
+    qlog.get_logger("qeq.prop").info("evt", data=place(structure), wrapped=[{"c": _Carrier(value)}])
+    _strict_json(cap.text.strip())
+    assert value not in cap.text
