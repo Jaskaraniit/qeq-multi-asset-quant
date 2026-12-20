@@ -46,7 +46,8 @@ def utc_instant(dt: datetime, *, field_path: str = "instant") -> datetime:
     with microsecond precision and ``fold == 0``.
 
     Raises :class:`DomainValidationError` (at ``field_path``) when ``dt`` is not a
-    ``datetime``, is naive, carries sub-microsecond precision (a ``datetime``
+    ``datetime``, is naive, has a ``tzinfo`` that returns an invalid UTC offset,
+    carries sub-microsecond precision (a ``datetime``
     subclass with a non-zero ``nanosecond`` attribute, as some libraries use), or
     names an instant outside the range a UTC ``datetime`` can represent.
     """
@@ -56,7 +57,16 @@ def utc_instant(dt: datetime, *, field_path: str = "instant") -> datetime:
             f"expected a timezone-aware datetime, not {type(dt).__name__}",
             details={"reason": "not_datetime"},
         )
-    offset = dt.utcoffset()
+    try:
+        offset = dt.utcoffset()
+    except (ValueError, TypeError):
+        # The tzinfo returned an offset Python rejects (not a timedelta, or not
+        # strictly between -24 h and +24 h). A naive datetime returns None instead.
+        raise DomainValidationError(
+            field_path,
+            "the datetime's tzinfo returned an invalid UTC offset",
+            details={"reason": "invalid_offset"},
+        ) from None
     if offset is None:
         raise DomainValidationError(
             field_path,

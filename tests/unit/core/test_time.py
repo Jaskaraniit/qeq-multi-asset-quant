@@ -82,6 +82,34 @@ class _NanosecondDatetime(datetime):
     nanosecond: int = 0
 
 
+class _Offset(tzinfo):
+    """A tzinfo returning a fixed ``utcoffset``, valid or not.
+
+    Python validates what ``utcoffset()`` returns when ``datetime.utcoffset()`` is
+    called: a value that is not a ``timedelta`` raises ``TypeError``, and one not
+    strictly between -24 h and +24 h raises ``ValueError``.
+    """
+
+    def __init__(self, offset: object) -> None:
+        self._offset = offset
+
+    def utcoffset(self, dt: datetime | None) -> timedelta | None:
+        return self._offset  # type: ignore[return-value]
+
+    def dst(self, dt: datetime | None) -> timedelta | None:
+        return None
+
+    def tzname(self, dt: datetime | None) -> str | None:
+        return "test"
+
+
+_INVALID_OFFSETS = [
+    pytest.param(timedelta(hours=24), ValueError, id="plus-24h"),
+    pytest.param(timedelta(hours=-24), ValueError, id="minus-24h"),
+    pytest.param(5, TypeError, id="int-offset"),
+]
+
+
 class _NoOffset(tzinfo):
     """A tzinfo whose utcoffset is None: such a datetime is naive by definition."""
 
@@ -112,6 +140,59 @@ def test_naive_datetimes_are_rejected(value: datetime) -> None:
         utc_instant(value)
     assert exc.value.field_path == "instant"
     assert reason(exc) == {"reason": "naive_datetime"}
+
+
+@pytest.mark.parametrize(("offset", "python_error"), _INVALID_OFFSETS)
+def test_the_test_tzinfo_triggers_pythons_own_offset_validation(
+    offset: object, python_error: type[Exception]
+) -> None:
+    with pytest.raises(python_error):
+        datetime(2026, 12, 18, tzinfo=_Offset(offset)).utcoffset()
+
+
+@pytest.mark.parametrize(("offset", "python_error"), _INVALID_OFFSETS)
+def test_utc_instant_rejects_an_invalid_offset(offset: object, python_error: object) -> None:
+    with pytest.raises(DomainValidationError) as exc:
+        utc_instant(datetime(2026, 12, 18, 9, 15, tzinfo=_Offset(offset)))
+    assert type(exc.value) is DomainValidationError
+    assert exc.value.field_path == "instant"
+    assert reason(exc) == {"reason": "invalid_offset"}
+    assert exc.value.__cause__ is None
+    assert exc.value.__suppress_context__ is True
+
+
+@pytest.mark.parametrize(("offset", "python_error"), _INVALID_OFFSETS)
+def test_fixed_clock_rejects_an_invalid_offset(offset: object, python_error: object) -> None:
+    with pytest.raises(DomainValidationError) as exc:
+        FixedClock(datetime(2026, 12, 18, 9, 15, tzinfo=_Offset(offset)))
+    assert type(exc.value) is DomainValidationError
+    assert exc.value.field_path == "instant"
+    assert reason(exc) == {"reason": "invalid_offset"}
+
+
+@pytest.mark.parametrize(("offset", "python_error"), _INVALID_OFFSETS)
+def test_stepping_clock_rejects_an_invalid_offset(offset: object, python_error: object) -> None:
+    with pytest.raises(DomainValidationError) as exc:
+        SteppingClock(datetime(2026, 12, 18, 9, 15, tzinfo=_Offset(offset)), timedelta(1))
+    assert type(exc.value) is DomainValidationError
+    assert exc.value.field_path == "start"
+    assert reason(exc) == {"reason": "invalid_offset"}
+
+
+def test_a_naive_datetime_is_not_an_invalid_offset() -> None:
+    with pytest.raises(DomainValidationError) as exc:
+        utc_instant(datetime(2026, 12, 18, tzinfo=_Offset(None)))
+    assert reason(exc) == {"reason": "naive_datetime"}
+
+
+def test_a_valid_30_second_offset_converts_exactly() -> None:
+    # 09:15:00.123456 at UTC+00:00:30 is 09:14:30.123456 UTC.
+    result = utc_instant(
+        datetime(2026, 12, 18, 9, 15, 0, 123456, tzinfo=_Offset(timedelta(seconds=30)))
+    )
+    assert result == datetime(2026, 12, 18, 9, 14, 30, 123456, tzinfo=UTC)
+    assert result.tzinfo is UTC
+    assert result.microsecond == 123456
 
 
 @pytest.mark.parametrize("value", [date(2026, 12, 18), "2026-12-18T09:15:00Z", 0, 1.5, None])
