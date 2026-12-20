@@ -75,10 +75,14 @@ def tests(session: nox.Session) -> None:
     """Test suite; network access is blocked by pytest-socket."""
     reports = ROOT / "reports"
     reports.mkdir(exist_ok=True)
+    # PYTHONWARNDEFAULTENCODING makes Python warn on every text I/O call that
+    # relies on the OS code page; pytest turns warnings into errors, so such a
+    # call fails the tests on every OS, not only on Windows.
     session.run(
         "pytest",
         f"--junitxml={reports / 'junit.xml'}",
         *session.posargs,
+        env={"PYTHONWARNDEFAULTENCODING": "1"},
     )
 
 
@@ -242,7 +246,7 @@ def _git_commit() -> str:
             ["git", "rev-parse", "HEAD"],  # noqa: S607 - git resolved from PATH by design
             cwd=ROOT,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             check=True,
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
@@ -256,7 +260,7 @@ def evidence(session: nox.Session) -> None:
     uv_version = subprocess.run(
         ["uv", "--version"],  # noqa: S607 - uv resolved from PATH by design
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=False,
     ).stdout.strip()
     lines = [

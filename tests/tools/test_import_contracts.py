@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import check_docs
@@ -58,19 +60,48 @@ def _copy_tree(tmp_path: Path) -> Path:
     return src_root
 
 
+_SUMMARY = re.compile(r"Contracts: (\d+) kept, (\d+) broken\.")
+
+
 def _lint(tmp_path: Path, *contracts: str) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "PYTHONPATH": str(tmp_path / "src")}
+    """Run import-linter on the copy and check that it really evaluated the contracts.
+
+    The child writes UTF-8 (PYTHONIOENCODING) and the output is decoded as UTF-8,
+    whatever the OS code page. A run that ends without import-linter's contract
+    summary (for example a file it could not read) fails the test here, so an error
+    can never pass as a detected violation.
+    """
+    env = {**os.environ, "PYTHONPATH": str(tmp_path / "src"), "PYTHONIOENCODING": "utf-8"}
     args = [sys.executable, "-c", _LINT, "--no-cache", "--no-logo"]
     for contract in contracts:
         args += ["--contract", contract]
-    return subprocess.run(  # noqa: S603 - fixed interpreter and arguments
-        args, cwd=tmp_path, env=env, capture_output=True, text=True, check=False
+    result = subprocess.run(  # noqa: S603 - fixed interpreter and arguments
+        args,
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
     )
+    summary = _SUMMARY.search(result.stdout)
+    assert summary is not None, (
+        f"import-linter did not evaluate contracts:\n{result.stdout}\n{result.stderr}"
+    )
+    expected = len(contracts) or _contract_count()
+    assert int(summary.group(1)) + int(summary.group(2)) == expected, result.stdout
+    assert result.returncode == (1 if int(summary.group(2)) else 0), result.stdout
+    return result
+
+
+def _contract_count() -> int:
+    config = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    return len(config["tool"]["importlinter"]["contracts"])
 
 
 def _add_import(src_root: Path, module_file: str, target: str) -> None:
     path = src_root / "qeq" / module_file
-    path.write_text(path.read_text(encoding="utf-8") + f"\nimport {target}  # violation\n")
+    text = path.read_text(encoding="utf-8") + f"\nimport {target}  # violation\n"
+    path.write_text(text, encoding="utf-8")
 
 
 def test_contracts_hold_on_the_real_tree(tmp_path: Path) -> None:
@@ -191,6 +222,23 @@ def _real_tree_is_never_modified() -> object:
     before = _tree_digest(SRC)
     yield None
     assert _tree_digest(SRC) == before
+
+
+def test_copies_stay_valid_utf8_after_edits(tmp_path: Path) -> None:
+    """Regression for IG-3 on Windows: edited copies must remain UTF-8.
+
+    The package docstrings contain non-ASCII text (e.g. the section sign). Writing
+    them back in the OS code page produced invalid UTF-8 that import-linter could
+    not read.
+    """
+    src_root = _copy_tree(tmp_path)
+    edited = src_root / "qeq" / "data" / "__init__.py"
+    original = edited.read_bytes()
+    assert any(b > 0x7F for b in original), "fixture needs a non-ASCII docstring"
+    _add_import(src_root, "data/__init__.py", "qeq.core")
+    _add_import(src_root, "data/__init__.py", "qeq.assets")
+    edited.read_bytes().decode("utf-8")  # raises if not UTF-8
+    assert edited.read_bytes().startswith(original)
 
 
 def test_source_tree_untouched(tmp_path: Path) -> None:

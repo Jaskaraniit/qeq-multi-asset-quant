@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import io
 import re
 import sys
 import tomllib
@@ -933,6 +934,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--docs", type=Path, default=repo_root / "docs")
     parser.add_argument("--pyproject", type=Path, default=repo_root / "pyproject.toml")
     args = parser.parse_args(argv)
+    # Messages quote document text; never fail on a console that cannot show it.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="backslashreplace")
     try:
         if not args.docs.is_dir():
             print(f"error: docs directory not found: {args.docs}", file=sys.stderr)
