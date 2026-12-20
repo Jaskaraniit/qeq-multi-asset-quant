@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-I01 merged; P1-I02 authorised** (owner, 2026-12-20). No later increment may start without its own authorisation (§9) |
-| Version | 0.1.4 (2026-12-20) — P1-I02 authorisation recorded; 0.1.3 — P1-I01 authorisation recorded |
+| Status | **P1-I01 and P1-I02 merged; P1-I03 authorised** (owner, 2026-12-20). No later increment may start without its own authorisation (§9) |
+| Version | 0.1.5 (2026-12-20) — P1-I03 authorisation recorded; 0.1.4 — P1-I02 authorisation recorded; 0.1.3 — P1-I01 authorisation recorded |
 | Phase | P1 — Engineering foundation and asset-agnostic domain kernel |
 | Inputs | Phase 0 documentation v0.3.5 (accepted 2026-12-19); the owner's Phase 1 brief (2026-12-19) |
 | Companion documents | [Task breakdown](PHASE1_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE1_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE1_TEST_STRATEGY.md) · [Architecture decisions](PHASE1_ARCHITECTURE_DECISIONS.md) |
@@ -148,6 +148,7 @@ Decisions needed for later increments can be approved before those increments st
 
 | Version | Change |
 |---|---|
+| 0.1.5 (2026-12-20) | Status: P1-I02 merged, P1-I03 authorised. Plan content unchanged |
 | 0.1.4 (2026-12-20) | Status: P1-I01 merged, P1-I02 authorised, P1-D15 approved. Plan content unchanged |
 | 0.1.3 (2026-12-20) | Status: authorised for P1-I01 only; decisions P1-D01, P1-D09, P1-D13, P1-D14 approved (P1-D14 conditional). Plan content unchanged |
 | 0.1.2 (2026-12-19) | §6 and §8 aligned with P1-D09: Windows and Linux CI on every pull request; no budget-driven nightly fallback without owner approval (P1-05) |
