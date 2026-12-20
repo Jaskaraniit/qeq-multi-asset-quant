@@ -3,23 +3,24 @@
 | Field | Value |
 |---|---|
 | Increment | P1-I05: time, clocks and calendar references |
-| Produced | 2026-12-20, by Claude (author), from a **local Linux x86-64 run** (CPython /home/claude/qeq-multi-asset-quant/tools/check_static.py, `uv run --locked nox`) on branch `phase-1/P1-I05`, based on `main` at `b475008` (P1-I04 merged). The exact commit, and the Windows and Linux CI results for it, are recorded in pull request #5 |
-| Status | **Prepared for independent review. Not accepted.** Owner-side Windows evidence (IG-3) is pending |
+| Produced | 2026-12-20, by the implementer (author role, PHASE1_ACCEPTANCE_CRITERIA §1), from a **local Linux x86-64 run** (CPython 3.13.18, `uv run --locked nox`) on a clean checkout of commit **`d1b2860616e70223ee258e938b7384bc5759a57a`** (branch `phase-1/P1-I05`, based on `main` at `b475008`) |
+| Commits | `d1b2860616e70223ee258e938b7384bc5759a57a` is the corrected implementation. The next commit adds only this evidence file. Pull request #5 records that final head and its Windows and Linux CI runs |
+| Status | **Corrected after independent review (WALL-CLOCK exemption, §2.1). Prepared for re-review. Not accepted.** Owner-side Windows evidence (IG-3) is pending |
 | `uv.lock` | SHA-256 `2e868b7b00593fac694f82770edc4c87ad7a1c966e958495eb5dd228b1bd86a5`, unchanged from `main`. No dependency added or changed: `tzdata` (P1-D05) has been a locked runtime dependency since P1-I01 |
 | `tzdata` | 2026.6 (IANA 2026f) |
 | Owner decisions applied | P1-D02 (frozen, slotted dataclasses; ADR-0018), P1-D05 (`tzdata`), P1-D16 (aware datetimes normalised to UTC), P1-D21 (`Calendar` port methods), P1-D22 (`CalendarRef` format), P1-D23 (DST gap and overlap follow P1-D16 and PEP 495) |
 
 ## 1. Test results
 
-`564` tests: **563 passed, 0 failed, 0 skipped, 1 xfailed**. The one xfail is the expected P1-D19 pending test from P1-I04 (`tests/unit/infra/test_config.py`), which is strict and excuses only the missing P1-I06 functionality.
+`582` tests: **581 passed, 0 failed, 0 skipped, 1 xfailed**. The one xfail is the expected P1-D19 pending test from P1-I04 (`tests/unit/infra/test_config.py`), which is strict and excuses only the missing P1-I06 functionality.
 
 | Test file | Tests |
 |---|---|
-| `tests/static/test_wall_clock.py` | 15 |
+| `tests/static/test_wall_clock.py` | 23 |
 | `tests/test_smoke.py` | 3 |
 | `tests/tools/test_check_coverage.py` | 21 |
 | `tests/tools/test_check_docs.py` | 62 |
-| `tests/tools/test_check_static.py` | 28 |
+| `tests/tools/test_check_static.py` | 38 |
 | `tests/tools/test_import_contracts.py` | 47 |
 | `tests/unit/cli/test_main.py` | 9 |
 | `tests/unit/core/test_calendar.py` | 62 |
@@ -65,7 +66,34 @@ Negative tests (`tests/static/test_wall_clock.py`) copy `src/qeq` to a temporary
 | 9 | `qeq/infra/__init__.py` | a reference, not a call: `field(default_factory=_DT.today)` |
 | 10 | `qeq/core/calendar.py` | a class named `SystemClock` outside `qeq/core/time.py` |
 
-All ten are also added at once and reported together (10 problems). Further reads inside the real `SystemClock` stay allowed. The rule's own unit tests (`tests/tools/test_check_static.py`) cover every alias form, star imports, nested imports and code that must not be reported (`time.monotonic`, `clock.now()`, relative imports, names rebound locally).
+All ten are also added at once and reported together (10 problems).
+
+### 2.1 Correction after independent review
+
+**Defect.** In the first submission (`986bbb1`), the exemption tested `class_stack[:1] == ["SystemClock"]`. Anything lexically inside `SystemClock` was exempt, including a nested class such as `class _Nested: value = datetime.utcnow`. A test asserted that behaviour.
+
+**Fix.** The visitor now tracks every lexical scope: class, function and lambda. A read is exempt only in the body of a method defined directly in the top-level `SystemClock` of `qeq/core/time.py`. Each of the following is checked:
+- the class body;
+- nested classes, functions and lambdas;
+- a method's decorators, default values and annotations, which are evaluated at import;
+- a class's decorators and bases, which are evaluated outside the class.
+
+**Regression tests.** Each of the following inserts code into `SystemClock` in a copy of the real tree and requires exactly one problem, at the inserted file and line:
+
+| Case | Inserted into `SystemClock` |
+|---|---|
+| `nested-class-attribute` | `class _Nested: value = datetime.utcnow` |
+| `method-of-a-nested-class` | a nested class whose method calls `datetime.now(UTC)` |
+| `nested-function-in-a-method` | a function defined inside a method |
+| `lambda-in-a-method` | `lambda: date.today()` |
+| `class-body-reference` | `_read = datetime.now` |
+| `default-argument-evaluated-at-import` | `def at(self, when=datetime.now(UTC))` |
+| `aliased-import-in-a-nested-function` | `import time as _t` and `_t.time()` in a nested function |
+| `getattr-in-a-nested-class` | `getattr(datetime, 'utcnow')` in a nested class |
+
+- **Still allowed:** reads in methods defined directly in `SystemClock`, including an `async` method and a comprehension inside a method (`test_direct_reads_in_system_clock_methods_stay_allowed`).
+- **Snippet tests** in `tests/tools/test_check_static.py` cover the same scopes. They also cover a `SystemClock` nested inside another class and a class decorator.
+- **Reproduction:** all 16 new cases fail against the checker of `986bbb1`, and all pass now. The rule's own unit tests (`tests/tools/test_check_static.py`) cover every alias form, star imports, nested imports and code that must not be reported (`time.monotonic`, `clock.now()`, relative imports, names rebound locally).
 
 ## 3. Coverage (`nox -s coverage`)
 
@@ -76,7 +104,7 @@ Every file meets its floor: `0 floor(s) missed in 33 file(s)`.
 | `src/qeq/core/time.py` | 75 | 0 | 16 | 0 | **100.0 %** | **100.0 %** | `qeq.core.time`: 95 % / 90 % |
 | `src/qeq/core/calendar.py` | 43 | 0 | 12 | 0 | **100.0 %** | **100.0 %** | none listed in AC §4 (reported) |
 | `src/qeq/core/ports.py` | 6 | 0 | 0 | 0 | **100.0 %** | **100.0 %** | none listed in AC §4 (reported) |
-| `tools/check_static.py` | 115 | 1 | 36 | 1 | **99.1 %** | **97.2 %** | `tools/`: 85 % / 75 % |
+| `tools/check_static.py` | 133 | 1 | 42 | 1 | **99.2 %** | **97.6 %** | `tools/`: 85 % / 75 % |
 
 No coverage exclusions were added.
 
