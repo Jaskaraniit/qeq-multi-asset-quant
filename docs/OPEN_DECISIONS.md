@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Decision register. Section 2 records owner decisions; section 3 lists decisions that are still **open** |
-| Version | 0.3.5 (2026-12-19) — Phase 0 acceptance noted in §3; 0.3.1 — OD-031 added (final review finding 11); 0.3.0: owner decisions of 2026-12-19 recorded (OD-001, OD-018 in part, OD-019, OD-027–OD-030, PD-01–PD-05); see `PHASE0_OWNER_DECISIONS.md` |
+| Version | 0.3.6 (2026-12-20) — Phase 1 decisions P1-D01, P1-D09, P1-D13, P1-D14 recorded (§2.1); 0.3.5 (2026-12-19) — Phase 0 acceptance noted in §3; 0.3.1 — OD-031 added (final review finding 11); 0.3.0: owner decisions of 2026-12-19 recorded (OD-001, OD-018 in part, OD-019, OD-027–OD-030, PD-01–PD-05); see `PHASE0_OWNER_DECISIONS.md` |
 | Decision-maker | Owner (Jaskaran Singh) |
 
 ## 1. How to use this document
@@ -33,6 +33,17 @@ The rationale column summarises the reasoning presented to the owner in the revi
 | PD-03 | Zero/invalid-volatility handling: **explicit policies only, no silent substitutions** | Approved | Any substituted scale must be a visible, configured choice | Enforced by configuration validation (VT-P8) | RISK §8.2, §8.4 |
 | PD-04 | Opening participation **1 % of prior 20-session ADV** | Approved — provisional | Conservative stand-in for opening-auction capacity in daily data | Calibrate and validate under OD-010 (P5 defaults, P9 paper fills) | BT §6.4, ADR-0010 |
 | PD-05 | Resting-limit participation **5 % of session volume** | Approved — provisional | Volume traded at or through a limit is unknown in daily data | Calibrate and validate under OD-010 | BT §6.4, ADR-0010 |
+
+### 2.1 Phase 1 decisions recorded (2026-12-20)
+
+The owner authorised Phase 1 to begin with increment P1-I01 **only**, and approved the four decisions that P1-I01 depends on. Their full rationale is in `phase1/PHASE1_ARCHITECTURE_DECISIONS.md`. All other Phase 1 decisions (P1-D02 to P1-D08, P1-D10 to P1-D12, P1-D15, P1-D16) remain **pending**.
+
+| ID | Decision | Type | Conditions | Reflected in |
+|---|---|---|---|---|
+| P1-D01 | Adopt the proposed Phase 1 scope (the owner's Phase 1 brief; added items limited to value types, invariants and interfaces) and amend the roadmap | Approved | Behaviour stays in its original phases (P2, P5, P9) | ROADMAP §3 P1; `phase1/PHASE1_IMPLEMENTATION_PLAN.md` §2 |
+| P1-D09 | GitHub Actions. Windows **and** Linux run every mandatory quality gate introduced so far on every pull request and every push to `main`. Scheduled runs are additional and never replace these runs. CI budget constraints do not permit a downgrade | Approved | If the policy becomes impractical: stop, present cost evidence and a revised policy to the owner; no change without explicit owner approval | `phase1/PHASE1_ARCHITECTURE_DECISIONS.md` §3.9; `.github/workflows/ci.yml` |
+| P1-D13 | `mypy --strict` for the entire package from day one | Approved | — | `pyproject.toml` (`[tool.mypy]`) |
+| P1-D14 | Hatchling build backend and the proposed dependency set | Approved — conditional | Conditional on verified Python 3.13 compatibility and wheel availability for **all** locked direct and transitive dependencies on Windows and Linux. No silent substitution of a dependency or of the build backend | `pyproject.toml`; `docs/phase1/evidence/I01-wheel-report.md` |
 
 ## 3. Open decisions
 
@@ -64,7 +75,7 @@ The rationale column summarises the reasoning presented to the owner in the revi
 | OD-026 | Multi-user scope | Number of users, roles, whether users trade their own accounts | Small trusted group; each user's accounts isolated | P13 |
 | OD-031 | Rename `fill_limit_conservative@1`, whose word "conservative" describes only its trade-through price rule and not its quantity estimate | Keep the ID; rename before first implementation under OD-030 (proposed name: fill_limit_range_estimate, version 1); rename later as a new ID | Rename before P5 implementation, logged under OD-030. Until decided, the ID is unchanged and BT §6.2 explains its meaning (final review finding 11) | P5 |
 
-No open decision blocks Phase 1. Phase 0 was accepted by the owner on 2026-12-19. Phase 1 implementation still requires explicit owner authorisation and the Phase 1 decisions listed in `phase1/PHASE1_ARCHITECTURE_DECISIONS.md`.
+No open decision blocks Phase 1. Phase 0 was accepted by the owner on 2026-12-19. On 2026-12-20 the owner authorised Phase 1 increment P1-I01 only (§2.1); every later increment needs its own authorisation and any pending decisions it depends on.
 
 ## 4. Assumptions in force
 
@@ -92,6 +103,7 @@ No open decision blocks Phase 1. Phase 0 was accepted by the owner on 2026-12-19
 
 | Version | Change |
 |---|---|
+| 0.3.6 (2026-12-20) | §2.1 added: owner approval of P1-D01, P1-D09, P1-D13 and P1-D14 and authorisation of P1-I01 only. No Phase 0 decision changed |
 | 0.3.5 (2026-12-19) | §3 note updated for Phase 0 acceptance; no decision changed; OD-031 remains open |
 | 0.3.1 (2026-12-19) | OD-031 (proposed rename of `fill_limit_conservative@1`) added. No recorded decision changed |
 | 0.3.0 (2026-12-19) | Owner decisions recorded in a new §2 (OD-001, OD-018 visibility, OD-019, OD-027–OD-030, PD-01–PD-05). OD-018 split; licence remains open. OD-010 and OD-004 updated. Open list moved to §3; questions now target Phase 2. A-09 added |

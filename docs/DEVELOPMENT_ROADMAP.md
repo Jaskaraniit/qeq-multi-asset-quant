@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — plan only. P0 is accepted; **no later phase is authorised** (Phase 1 needs explicit owner authorisation) |
-| Version | 0.3.5 (2026-12-19) — P0 accepted; status updated |
+| Version | 0.3.6 (2026-12-20) — P1 scope amended (P1-D01) |
 | Related | `PRD.md` §5–§8, `TESTING_STRATEGY.md` §12, `OPEN_DECISIONS.md` |
 
 ## 1. Rules for every phase
@@ -61,12 +61,12 @@ Critical path to the first useful release (R1): P1 → P2 → P3 → P4 → P5 �
 | Acceptance criteria | Every Phase 0 requirement traced in `PHASE0_REVIEW_CHECKLIST.md`; no unresolved cross-reference; blocking open decisions for P1 resolved by the owner |
 | Risks | Over-specification before contact with data; mitigated by allowing spec changes through the change process |
 
-### P1 — Engineering foundation & domain kernel (size M)
+### P1 — Engineering foundation & domain kernel (size M) — **authorised for P1-I01 only (2026-12-20)**
 
 | Item | Content |
 |---|---|
 | Objective | A repository, toolchain and kernel that make correct work the easy path |
-| Scope | Repository skeleton (REPOSITORY_STRUCTURE); `uv` + lockfile; nox sessions; CI on Windows + Linux; ruff, mypy, import-linter contracts C1–C7; pre-commit with gitleaks; structlog configuration; typed configuration loading; `qeq.core` (IDs, enums, `Money`, `Currency`, `FxRate`, `Quantity`, `Price`, time types, `Clock` port, error hierarchy); `qeq.assets` base protocol with `ContractSpec`, `SettlementSpec`, `ExposureBasis` and the margin port (SYSTEM_ARCHITECTURE §8.1); equity/ETF modules only; multi-asset readiness tests with synthetic future/FX/option/digital-asset specs (no such modules implemented); CLI skeleton; docs consistency checker (TESTING §9 items 1–3, 6) |
+| Scope | **Amended by owner decision P1-D01 (2026-12-20):** the scope is the owner's Phase 1 brief as planned in `phase1/PHASE1_IMPLEMENTATION_PLAN.md` §3. That covers repository and structure; Python 3.13 with uv; packaging and configuration; logging, structured errors and observability foundations; deterministic identifiers and time; Decimal monetary primitives; float analytics primitives; asset-agnostic domain types (instrument, asset class, currency, exchange and calendar references, market-data observations, orders and executions, portfolio and positions, corporate actions) as **value types, invariants and interfaces only**; validation; serialization and schema versioning; persistence boundaries (protocols and in-memory adapters, no database); testing infrastructure; CI quality gates; onboarding. It is delivered in 16 increments (`phase1/PHASE1_TASK_BREAKDOWN.md`). Ingestion, ledger and simulation, and the order state machine remain in P2, P5 and P9 |
 | Dependencies | P0 accepted by the owner. Decisions OD-001 (Python 3.13), OD-018 (repository private initially; licence deferred until the repository is made public), OD-019 (no reuse of earlier work) and OD-030 were recorded on 2026-12-19 |
 | Expected modules | `qeq.core`, `qeq.assets` (equity, etf), `qeq.cli` (skeleton), `qeq.infra.config`, `qeq.infra.logging`, `tools/` |
 | Deliverables | Working CI; evidence-pack command; kernel with tests; contributor guide |
@@ -258,6 +258,7 @@ Critical path to the first useful release (R1): P1 → P2 → P3 → P4 → P5 �
 
 | Version | Change |
 |---|---|
+| 0.3.6 (2026-12-20) | P1 scope amended per owner decision P1-D01; P1 authorised for increment P1-I01 only. No phase moved |
 | 0.3.5 (2026-12-19) | P0 marked accepted. P1 scope may be amended by the Phase 1 planning documents once the owner approves them (`phase1/PHASE1_ARCHITECTURE_DECISIONS.md`, P1-D01); until then §3 P1 stands as written |
 | 0.3.1 (2026-12-19) | P5 testing adds BC-21 and the OD-031 decision is due before P5 implementation |
 | 0.3.0 (2026-12-19) | P1 dependencies reflect recorded decisions OD-001, OD-018, OD-019, OD-030; P2 dependencies add OD-024 and the per-dataset OD-029 assessment. No phase moved |

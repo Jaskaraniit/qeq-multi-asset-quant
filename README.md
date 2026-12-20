@@ -1,0 +1,82 @@
+# QEQ
+
+QEQ is an independent quantitative research and trading platform. It is in **Phase 1** (engineering foundation). Phase 1 is authorised increment by increment; this repository currently contains increment **P1-I01**: toolchain, quality gates and CI. There is no business logic yet.
+
+- Design documentation: [`docs/README.md`](docs/README.md)
+- Phase 1 plan: [`docs/phase1/PHASE1_IMPLEMENTATION_PLAN.md`](docs/phase1/PHASE1_IMPLEMENTATION_PLAN.md)
+- Dependency and wheel report: [`docs/phase1/evidence/I01-wheel-report.md`](docs/phase1/evidence/I01-wheel-report.md)
+
+## Requirements
+
+| Tool | Version | Notes |
+|---|---|---|
+| Python | 3.13 (any 3.13.x) | `uv` can install it for you |
+| uv | 0.11 or later | https://docs.astral.sh/uv/getting-started/installation/ |
+| Git | any recent | On Windows, keep `core.autocrlf=false` for this repository; `.gitattributes` fixes line endings |
+| gitleaks | 8.30.1 | Optional locally (pre-commit downloads its own copy); CI installs it |
+
+Supported platforms: Windows x86-64 and Linux x86-64.
+
+## Quick start — Windows (PowerShell)
+
+```powershell
+# 1. Install uv (once)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+# 2. Clone and enter the repository
+git clone https://github.com/Jaskaraniit/qeq-multi-asset-quant.git
+Set-Location qeq-multi-asset-quant
+
+# 3. Install Python 3.13 and every locked dependency exactly as locked
+uv python install 3.13
+uv sync --locked
+
+# 4. Run every quality gate
+uv run nox
+
+# 5. Optional: install the git hooks
+uv run pre-commit install
+```
+
+## Quick start — Linux (bash)
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+git clone https://github.com/Jaskaraniit/qeq-multi-asset-quant.git
+cd qeq-multi-asset-quant
+uv python install 3.13
+uv sync --locked
+uv run nox
+uv run pre-commit install   # optional
+```
+
+## Quality gates
+
+`uv run nox` runs every session below in the project's locked environment. Run one with `uv run nox -s <name>`; list them with `uv run nox -l`.
+
+| Session | What it checks | Gate since |
+|---|---|---|
+| `lint` | `ruff check` | P1-I01 |
+| `format_check` | `ruff format --check` | P1-I01 |
+| `types` | `mypy --strict` on `src`, `tests` and `noxfile.py` | P1-I01 |
+| `tests` | pytest (network blocked by pytest-socket) | P1-I01 |
+| `lock_check` | `uv lock --check`: `uv.lock` matches `pyproject.toml` | P1-I01 |
+| `audit` | `pip-audit` on the locked packages that apply to **the platform it runs on** (markers evaluated; fails unless every applicable package was audited). Windows and Linux are each audited by their own CI job. Evidence: `reports/audit-<platform>.*`. Needs network | P1-I01 |
+| `build` | Builds sdist and wheel with Hatchling and imports the wheel in a clean environment | P1-I01 |
+| `evidence` | Placeholder until P1-I16: prints the environment summary used in evidence reports | — |
+
+The secret scan (gitleaks) runs in CI on both platforms and as a pre-commit hook. To run it by hand with a local gitleaks binary:
+
+```powershell
+gitleaks git --redact --verbose .
+```
+
+CI (`.github/workflows/ci.yml`) runs every session on `windows-latest` and `ubuntu-latest` for every pull request and every push to `main` (owner decision P1-D09). There is no nightly-only Windows run.
+
+## Adding or changing a dependency
+
+Only dependencies approved by the owner may be added (P1-D14). After editing `pyproject.toml`, run `uv lock`, regenerate the wheel report (see the report for the commands) and commit both. `uv sync --locked` and `lock_check` fail if `uv.lock` is out of date.
+
+## Licence
+
+None yet. The repository is private (OD-018); a licence will be chosen before it is made public.
