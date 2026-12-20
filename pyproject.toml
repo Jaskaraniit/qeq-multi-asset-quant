@@ -28,6 +28,10 @@ dependencies = [
     "tzdata>=2026.6",
 ]
 
+# Console script (P1-I04): the composition root qeq.bootstrap is the process entry point.
+[project.scripts]
+qeq = "qeq.bootstrap:main"
+
 [dependency-groups]
 # Development dependencies approved in P1-D14. Exact versions are pinned by uv.lock.
 dev = [
@@ -209,6 +213,19 @@ layers = [
     "qeq.assets",
     "qeq.core",
 ]
+
+# C10: qeq.bootstrap is the composition root (owner decision P1-D17). It may import any
+# package; no package may import it, so wiring stays in one place.
+[[tool.importlinter.contracts]]
+id = "C10"
+name = "C10 no qeq package imports the composition root qeq.bootstrap"
+type = "forbidden"
+source_modules = [
+    "qeq.core", "qeq.assets", "qeq.data", "qeq.quant", "qeq.portfolio", "qeq.accounting",
+    "qeq.risk", "qeq.execution", "qeq.backtest", "qeq.research", "qeq.validation",
+    "qeq.app", "qeq.api", "qeq.cli", "qeq.infra",
+]
+forbidden_modules = ["qeq.bootstrap"]
 
 # C9: the directed dependency graph of SYSTEM_ARCHITECTURE §5.2, one contract per
 # package. Each package may directly import only the packages the graph allows it.
