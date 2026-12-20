@@ -28,6 +28,7 @@ nox.options.sessions = [
     "contracts",
     "docs_check",
     "tests",
+    "coverage",
     "lock_check",
     "audit",
     "build",
@@ -83,6 +84,35 @@ def tests(session: nox.Session) -> None:
         f"--junitxml={reports / 'junit.xml'}",
         *session.posargs,
         env={"PYTHONWARNDEFAULTENCODING": "1"},
+    )
+
+
+@nox.session(python=False)
+def coverage(session: nox.Session) -> None:
+    """Line and branch coverage with per-module floors (PHASE1_ACCEPTANCE_CRITERIA §4).
+
+    Introduced by P1-I03. Floors are read from the acceptance criteria by
+    tools/check_coverage.py; the HTML-free JSON report is kept in reports/.
+    """
+    reports = ROOT / "reports"
+    reports.mkdir(exist_ok=True)
+    report = reports / "coverage.json"
+    session.run(
+        "pytest",
+        "--cov=src/qeq",
+        "--cov=tools",
+        "--cov-branch",
+        f"--cov-report=json:{report}",
+        "--cov-report=term-missing:skip-covered",
+        "-q",
+        env={"PYTHONWARNDEFAULTENCODING": "1"},
+    )
+    session.run(
+        sys.executable,
+        str(ROOT / "tools" / "check_coverage.py"),
+        "--report",
+        str(report),
+        external=True,
     )
 
 

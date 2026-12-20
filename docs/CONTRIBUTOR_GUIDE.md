@@ -1,0 +1,189 @@
+# QEQ — Contributor Guide
+
+| Field | Value |
+|---|---|
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16) |
+| Version | 0.1.1 (2026-12-20): review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
+
+## 1. Errors (`qeq.core.errors`)
+
+### 1.1 The hierarchy
+
+Every error QEQ raises derives from `QeqError`. An error has:
+
+- `code`: a stable string for programmatic handling. It never changes once released. A new meaning gets a new class and a new code.
+- `message`: a human-readable explanation.
+- `details`: optional structured data. It must be plain JSON data (`None`, `bool`, `int`, finite `float`, `str`, `list`, `dict` with `str` keys). Anything else is rejected, never converted.
+
+`DomainValidationError` also carries `field_path`, a dotted path to the offending field such as `legs[0].quantity`.
+
+| Code | Class | Raised when |
+|---|---|---|
+| `CONFIGURATION` | `ConfigurationError` | Configuration is missing, malformed or inconsistent |
+| `CURRENCY_MISMATCH` | `CurrencyMismatchError` | An operation combines amounts in different currencies (no implicit conversion) |
+| `DOMAIN_VALIDATION` | `DomainValidationError` | A value object rejects its input; `field_path` names the field |
+| `LOOK_AHEAD` | `LookAheadError` | Data from after the decision time is requested (raised from P2/P5 onwards) |
+| `NOT_SUPPORTED` | `NotSupportedError` | A feature, asset class or option is declared unsupported |
+| `QEQ_ERROR` | `QeqError` | Base class; raise a subclass instead |
+
+A test (`tests/unit/core/test_errors.py`) checks that this table matches the code, and that every code is unique. A subclass must declare its own upper-snake-case `code`. A duplicate or missing code fails at import time.
+
+### 1.2 Raising and handling
+
+```python
+from qeq.core.errors import CurrencyMismatchError, DomainValidationError, QeqError
+
+raise DomainValidationError("legs[0].quantity", "must be positive", details={"value": -5})
+
+try:
+    ...
+except CurrencyMismatchError as error:  # handle one kind
+    ...
+except QeqError as error:  # or any QEQ error
+    if error.code == "NOT_SUPPORTED":  # branch on the stable code, never on the message
+        ...
+    payload = error.to_dict()  # {"code": ..., "message": ..., "details": ...}
+```
+
+- **Rendering:**
+  - `str(error)` is `[CODE] message`, or `[CODE] field_path: message` for validation errors.
+  - `error.to_json()` is deterministic: sorted keys, no extra whitespace, ASCII only.
+- **Copies:** `error.details` returns a copy, so the error cannot be changed after construction.
+- **Rules:**
+  - Engines raise.
+  - Application services translate errors into user-facing results (SECURITY_AND_RELIABILITY §7).
+  - There is no bare `except`, and errors are never swallowed.
+
+### 1.3 Errors never carry secrets
+
+Messages and details are redacted **when the error is constructed**, with the rules in §3. A secret passed to an error by mistake is therefore never stored in it.
+
+## 2. Structured logging (`qeq.infra.logging`)
+
+### 2.1 Configuration
+
+Importing `qeq.infra.logging` does nothing. A process entry point calls `configure_logging()` once:
+
+```python
+from qeq.infra.logging import configure_logging
+
+configure_logging(
+    clock=clock,  # returns timezone-aware datetimes (required)
+    level="INFO",  # DEBUG, INFO, WARNING, ERROR or CRITICAL
+    secret_keys=["broker_ref"],  # extra key names to redact (case-insensitive)
+    secret_values=[api_secret],  # known secret strings (>= 4 chars) removed anywhere
+)
+```
+
+- **`clock` is required.** QEQ code does not read the wall clock outside the designated clock component (PHASE1_TEST_STRATEGY §3). P1-I05 adds `SystemClock` for production; tests pass a fixed clock. A naive datetime raises `ConfigurationError`.
+- **One JSON handler.** All records go to one handler on the root logger, written to `sys.stderr` by default. Records from the standard-library `logging` module (QEQ or third-party code) pass through the same chain, so they are JSON, correlated and redacted too.
+- **Calling again** replaces QEQ's handler; it never duplicates it, and other handlers are left alone.
+
+### 2.2 Logging
+
+```python
+from qeq.infra.logging import get_logger
+
+log = get_logger(__name__)
+log.info("order.submitted", order_id="ord-17", quantity=10)  # explicit event name + fields
+try:
+    ...
+except QeqError:
+    log.exception("order.rejected")  # adds "exception" (traceback) and "error" (to_dict())
+```
+
+**Record fields:**
+- Every record has `timestamp` (UTC, ISO 8601 with microseconds and `Z`), `level`, `logger`, `correlation_id` and `event`.
+- Other fields follow, with keys sorted. The output is strict JSON: no `NaN` or `Infinity`.
+- Every value, at any depth, is converted to plain JSON data **before** redaction. Redaction therefore always sees text, and the JSON renderer never falls back to `repr()`:
+
+| Value | Logged as |
+|---|---|
+| `Decimal("12.50")` | `"12.50"` (exact) |
+| Timezone-aware `datetime` | UTC ISO 8601 with `Z`, e.g. `"2026-12-20T09:30:00.123456Z"` |
+| Naive `datetime`, `date`, `time` | `isoformat()` |
+| `bytes` | UTF-8 text (invalid bytes replaced) |
+| `float("nan")`, `float("inf")` | `"NaN"`, `"Infinity"`, `"-Infinity"` |
+| Tuple; set | List; list sorted by each item's JSON text (deterministic) |
+| Non-string mapping key | Its text (`7` → `"7"`) |
+| `QeqError` | Its `to_dict()` |
+| Any other exception or object | `str(value)`, then redacted |
+| A container that contains itself | `"<cycle>"` at the point of repetition |
+
+### 2.3 Correlation IDs
+
+```python
+from qeq.infra.logging import correlation_scope, current_correlation_id
+
+with correlation_scope("run-2026-12-20-001"):
+    log.info("backtest.started")  # correlation_id = "run-2026-12-20-001"
+    with correlation_scope("ord-17"):
+        log.info("order.submitted")  # "ord-17"
+    log.info("backtest.finished")  # back to "run-2026-12-20-001"
+log.info("idle")  # correlation_id = null
+```
+
+- **Storage.** The ID lives in a context variable, so it follows the code into nested calls and asyncio tasks.
+- **Async.** Concurrent tasks each keep their own ID. A task created inside a scope inherits it, and changes made inside the task do not leak back.
+- **Exceptions.** Leaving a scope restores the enclosing ID, also when an exception escapes.
+- **Format.** The caller supplies the ID (a job, run or order ID): 1–128 characters of `[A-Za-z0-9._:-]`, starting with a letter or digit. This module never generates IDs; generation belongs to `IdGenerator` (P1-I07).
+
+## 3. Secret-redaction rules
+
+Errors (§1.3) and every log record (§2) apply the same rules. Over-redaction is accepted; a missed secret is not.
+
+| Rule | Example input | Output |
+|---|---|---|
+| **Secret-like key.** Contains `password`, `passwd`, `passphrase`, `secret`, `token`, `apikey`/`api_key`, `access_key`, `private_key`, `credential` or `authorization` anywhere. Or has `pwd`, `auth`, `cookie`, `session`, `signature`, `otp` or `pin` as a whole word. Any case, snake/kebab/camel case | `{"DB_PASSWORD": "x"}`, `{"apiKey": "x"}`, `{"auth": "x"}` | `"[REDACTED]"` |
+| Configured key (`secret_keys`) | `{"broker_ref": "BR-55"}` | `"[REDACTED]"` |
+| Configured value (`secret_values`), anywhere in any text | `"key kite-7788-zz used"` | `"key [REDACTED] used"` |
+| `key=value` / `key: value` in text, where the key matches the secret-like-key rule above (the same function decides, so the whole-word words `auth`, `session`, `otp`, `pin` count too) | `"login password=hunter2 user=bob"`, `"otp: 123456"` | `"login password=[REDACTED] user=bob"`, `"otp: [REDACTED]"` |
+| Bearer, Basic or Token credentials | `"Authorization: Bearer abcdefghijkl"` | `"Authorization: Bearer [REDACTED]"` |
+| Password in a URL | `"postgres://qeq:s3cret@db/qeq"` | `"postgres://qeq:[REDACTED]@db/qeq"` |
+| PEM private-key blocks (from the `BEGIN … PRIVATE KEY` line to the matching `END` line); AWS (`AKIA…`), GitHub (`ghp_…`), `sk-…`, Slack (`xox…`) keys; JWTs | a PEM private-key block | `"[REDACTED]"` |
+| Nested structures: every mapping, list, tuple and set, at any depth | `{"s": {"l": [{"token": "t"}]}}` | `{"s": {"l": [{"token": "[REDACTED]"}]}}` |
+| Exceptions: the traceback text and a `QeqError`'s structured form | `RuntimeError("token=tk-1…")` | text redacted |
+
+**Account numbers** keep only their last four characters. Spaces and hyphens are removed first. Values of four characters or fewer are masked completely, because otherwise they would be shown in full.
+
+| Source | Example | Output |
+|---|---|---|
+| Account key: `account_number`, `account_no`, `acct_no`, `bank_account`, `iban`, `card_number`, `pan` | `{"account_number": "1234567890"}` | `"****7890"` |
+| Short value under an account key | `{"account_number": "123"}` | `"****"` |
+| Labelled number in text (`account`, `acct`, `a/c` + `no`/`number`) | `"posting to account no. 9988776655"` | `"posting to account no. ****6655"` |
+| IBAN in text | `"GB82 WEST 1234 5698 7654 32"` | `"****5432"` |
+
+Internal identifiers such as `account_id` are not account numbers and are not masked.
+
+In text, a redacted value runs to the next space, comma, semicolon, `&`, quote or closing bracket, so trailing punctuation such as `)` can be redacted with it. This is over-redaction, never a partial secret. Ordinary words that merely contain a weak word (`author`, `authority`, `pinned`, `sessions`, `spin`, `option`) are not treated as secret keys.
+
+**Limitation.** Pattern rules cannot recognise every secret. A secret with no recognisable key, label or format, and not configured in `secret_values`, is not detected. Pass secrets to `configure_logging(secret_values=...)` when they are loaded (P1-I04 configuration does this for its secret fields), and never put them in event names.
+
+### 3.1 Sample log line
+
+This call, with a clock fixed at 2026-12-20 09:30 UTC:
+
+```python
+with correlation_scope("run-2026-12-20-001"):
+    log.info(
+        "order.submitted",
+        order_id="ord-17",
+        account_number="12345678",
+        api_key="demo-value-1",
+        note="retry with password=hunter2",
+    )
+```
+
+writes exactly this line (checked by `tests/unit/infra/test_logging.py`):
+
+```json
+{"account_number": "****5678", "api_key": "[REDACTED]", "correlation_id": "run-2026-12-20-001", "event": "order.submitted", "level": "info", "logger": "qeq.execution", "note": "retry with password=[REDACTED]", "order_id": "ord-17", "timestamp": "2026-12-20T09:30:00.000000Z"}
+```
+
+## Change log
+
+| Version | Change |
+|---|---|
+| 0.1.1 (2026-12-20) | Independent-review corrections: every value is converted to JSON data recursively before redaction (§2.2); free-text `key=value` redaction uses the same secret-key rule as mapping keys (§3) |
+| 0.1.0 (2026-12-20) | Created by P1-I03: errors, logging, correlation IDs and redaction rules |

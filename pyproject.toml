@@ -386,3 +386,10 @@ forbidden_modules = [
     "qeq.backtest", "qeq.research", "qeq.validation", "qeq.api", "qeq.cli",
 ]
 allow_indirect_imports = true
+
+# --------------------------------------------------------------------------- coverage
+# Used by the nox "coverage" session (P1-I03); floors live in
+# docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md §4 and are applied by tools/check_coverage.py.
+[tool.coverage.run]
+branch = true
+relative_files = true

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Decision register. Section 2 records owner decisions; section 3 lists decisions that are still **open** |
-| Version | 0.3.7 (2026-12-20) — P1-D15 approved and P1-I02 authorised (§2.1); 0.3.6 — Phase 1 decisions P1-D01, P1-D09, P1-D13, P1-D14 recorded (§2.1); 0.3.5 (2026-12-19) — Phase 0 acceptance noted in §3; 0.3.1 — OD-031 added (final review finding 11); 0.3.0: owner decisions of 2026-12-19 recorded (OD-001, OD-018 in part, OD-019, OD-027–OD-030, PD-01–PD-05); see `PHASE0_OWNER_DECISIONS.md` |
+| Version | 0.3.8 (2026-12-20) — P1-I03 authorised (§2.1); 0.3.7 — P1-D15 approved and P1-I02 authorised (§2.1); 0.3.6 — Phase 1 decisions P1-D01, P1-D09, P1-D13, P1-D14 recorded (§2.1); 0.3.5 (2026-12-19) — Phase 0 acceptance noted in §3; 0.3.1 — OD-031 added (final review finding 11); 0.3.0: owner decisions of 2026-12-19 recorded (OD-001, OD-018 in part, OD-019, OD-027–OD-030, PD-01–PD-05); see `PHASE0_OWNER_DECISIONS.md` |
 | Decision-maker | Owner (Jaskaran Singh) |
 
 ## 1. How to use this document
@@ -36,7 +36,7 @@ The rationale column summarises the reasoning presented to the owner in the revi
 
 ### 2.1 Phase 1 decisions recorded (2026-12-20)
 
-The owner authorised Phase 1 to begin with increment P1-I01 **only**, and approved the four decisions that P1-I01 depends on. P1-I01 was merged into `main` on 2026-12-20. The same day the owner authorised P1-I02 and approved P1-D15, the decision P1-I02 depends on. Their full rationale is in `phase1/PHASE1_ARCHITECTURE_DECISIONS.md`. All other Phase 1 decisions (P1-D02 to P1-D08, P1-D10 to P1-D12, P1-D16) remain **pending**.
+The owner authorised Phase 1 to begin with increment P1-I01 **only**, and approved the four decisions that P1-I01 depends on. P1-I01 was merged into `main` on 2026-12-20. The same day the owner authorised P1-I02 and approved P1-D15, the decision P1-I02 depends on. P1-I02 was merged on 2026-12-20, and the owner authorised P1-I03, which depends on no pending decision. Their full rationale is in `phase1/PHASE1_ARCHITECTURE_DECISIONS.md`. All other Phase 1 decisions (P1-D02 to P1-D08, P1-D10 to P1-D12, P1-D16) remain **pending**.
 
 | ID | Decision | Type | Conditions | Reflected in |
 |---|---|---|---|---|
@@ -104,6 +104,7 @@ No open decision blocks Phase 1. Phase 0 was accepted by the owner on 2026-12-19
 
 | Version | Change |
 |---|---|
+| 0.3.8 (2026-12-20) | §2.1: P1-I02 merged; P1-I03 authorised. No decision changed |
 | 0.3.7 (2026-12-20) | §2.1: P1-D15 approved; P1-I02 authorised; P1-I01 merged. No Phase 0 decision changed |
 | 0.3.6 (2026-12-20) | §2.1 added: owner approval of P1-D01, P1-D09, P1-D13 and P1-D14 and authorisation of P1-I01 only. No Phase 0 decision changed |
 | 0.3.5 (2026-12-19) | §3 note updated for Phase 0 acceptance; no decision changed; OD-031 remains open |
