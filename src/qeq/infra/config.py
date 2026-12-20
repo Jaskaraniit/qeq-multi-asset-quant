@@ -268,6 +268,12 @@ class _FileSource(PydanticBaseSettingsSource):
             raise ConfigurationError(
                 "configuration file not found", details={"file": str(path)}
             ) from None
+        except UnicodeDecodeError as exc:
+            # Only the byte offset is reported: the message and details never quote content.
+            raise ConfigurationError(
+                f"configuration file is not valid UTF-8 (first invalid byte at offset {exc.start})",
+                details={"file": str(path), "byte_offset": exc.start},
+            ) from None
         except tomllib.TOMLDecodeError as exc:
             raise ConfigurationError(
                 f"configuration file is not valid TOML: {exc}", details={"file": str(path)}

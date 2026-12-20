@@ -356,19 +356,66 @@ def test_hash_is_sha256_of_canonical_json_of_public_values() -> None:
     assert hashlib.sha256(text.encode("ascii")).hexdigest() == DEFAULT_HASH
 
 
-@pytest.mark.xfail(
-    reason="pending P1-I06: the configuration hash must use the canonical encoding "
-    "(owner decision P1-D19); this test passes, and so fails strict xfail, once "
-    "qeq.core.serialization provides canonical_hash, until the hash is switched",
-    raises=(ImportError, AttributeError, AssertionError),
-    strict=True,
-)
-def test_config_hash_uses_the_p1_i06_canonical_encoding() -> None:
+def _check_canonical_hash() -> None:
+    """The P1-D19 transition check: the config hash must be the P1-I06 canonical hash.
+
+    Today ``canonical_hash`` does not exist, so the import fails. Once P1-I06 adds it, a
+    hash that differs, or a hash scheme still called ``qeq-config-json-v0``, fails with
+    ``AssertionError``, which the xfail marker below does not accept.
+    """
     from qeq.core.serialization import canonical_hash  # type: ignore[attr-defined]
 
     settings = QeqSettings()
-    assert resolved_config(environ={}).config_hash == canonical_hash(public_values(settings))
-    assert HASH_SCHEME != "qeq-config-json-v0"
+    expected = canonical_hash(public_values(settings))
+    assert resolved_config(environ={}).config_hash == expected, "config hash is not canonical"
+    assert HASH_SCHEME != "qeq-config-json-v0", "hash scheme not switched to canonical"
+
+
+# Only the absence of P1-I06 is an expected failure. If canonical_hash exists, a
+# mismatch raises AssertionError and fails the suite; if everything matches, the test
+# passes and strict=True fails the suite until this marker is removed.
+_PENDING_P1_I06 = pytest.mark.xfail(
+    reason="pending P1-I06: canonical_hash does not exist yet (owner decision P1-D19)",
+    raises=(ImportError, AttributeError),
+    strict=True,
+)
+
+
+@_PENDING_P1_I06
+def test_config_hash_uses_the_p1_i06_canonical_encoding() -> None:
+    _check_canonical_hash()
+
+
+def test_pending_marker_excuses_only_missing_canonical_functionality() -> None:
+    mark = _PENDING_P1_I06.mark
+    assert mark.kwargs["strict"] is True
+    assert mark.kwargs["raises"] == (ImportError, AttributeError)
+    assert not issubclass(AssertionError, mark.kwargs["raises"])
+
+
+def test_transition_today_canonical_hash_is_missing() -> None:
+    with pytest.raises((ImportError, AttributeError)):
+        _check_canonical_hash()
+
+
+def _fake_canonical_hash(monkeypatch: pytest.MonkeyPatch, result: str) -> None:
+    import qeq.core.serialization as serialization
+
+    monkeypatch.setattr(serialization, "canonical_hash", lambda _: result, raising=False)
+
+
+def test_transition_a_hash_mismatch_is_a_real_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_canonical_hash(monkeypatch, "0" * 64)
+    with pytest.raises(AssertionError, match="config hash is not canonical"):
+        _check_canonical_hash()
+
+
+def test_transition_matching_hash_still_requires_the_scheme_switch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fake_canonical_hash(monkeypatch, DEFAULT_HASH)
+    with pytest.raises(AssertionError, match="hash scheme not switched"):
+        _check_canonical_hash()
 
 
 # --------------------------------------------------------------------------- file errors
@@ -388,6 +435,25 @@ def test_invalid_toml(tmp_path: Path) -> None:
 def test_unreadable_path(tmp_path: Path) -> None:
     with pytest.raises(ConfigurationError, match="cannot be read"):
         resolved_config(tmp_path, environ={})  # a directory, not a file
+
+
+def test_invalid_utf8_file_is_a_configuration_error_without_content(tmp_path: Path) -> None:
+    path = tmp_path / "bad.toml"
+    secret_like = "sec-" + "ret-1234"
+    path.write_bytes(
+        b'[execution.live]\nenabled = false\n# note \xff\xfe api_key = "'
+        + secret_like.encode()
+        + b'"\n'
+    )
+    with pytest.raises(ConfigurationError, match="not valid UTF-8") as caught:
+        resolved_config(path, environ={})
+    error = caught.value
+    assert error.details == {"file": str(path), "byte_offset": 40}
+    rendered = error.to_json() + str(error) + repr(error)
+    assert secret_like not in rendered
+    assert "api_key" not in rendered
+    assert "\\xff" not in rendered
+    assert "0xff" not in rendered
 
 
 def test_toml_is_read_as_utf8_bytes_on_every_platform(tmp_path: Path) -> None:

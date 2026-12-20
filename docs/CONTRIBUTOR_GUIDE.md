@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 and P1-I04 |
-| Version | 0.2.0 (2026-12-20): configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Version | 0.2.1 (2026-12-20): §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -208,6 +208,7 @@ Later layers override earlier ones, key by key:
 - **No coercion.** File values must have the right TOML type: `"true"` or `1` for a boolean is rejected. An environment value is text. A text field takes it verbatim; any other field reads it as a JSON literal (`true`, `42`, `["a"]`) and then validates it strictly, so `yes`, `"3"` (a string) or `3.5` for an integer are rejected.
 - **Unknown keys are rejected**, in the file and in the environment. Any `QEQ_*` variable that is not a configuration key is an error, so a mistyped key cannot be silently ignored. Exceptions: `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` (EXEC §10 gate G2) and `QEQ_DATA_ROOT` (owner decision P1-D20).
 - **Errors.** Every problem raises `ConfigurationError`. Its details name the key, the variable or the file, and the kind of problem, never the value.
+- **Encoding.** A configuration file must be UTF-8, as TOML requires, on every platform. Invalid bytes raise `ConfigurationError` reporting only the byte offset of the first invalid byte, never the file's content.
 
 ### 4.3 Keys
 
@@ -246,6 +247,7 @@ uv run qeq config show --config configs\defaults\qeq.toml
 
 | Version | Change |
 |---|---|
+| 0.2.1 (2026-12-20) | §4.2: configuration files must be UTF-8; invalid bytes raise `ConfigurationError` with the byte offset only (P1-I04 review) |
 | 0.2.0 (2026-12-20) | §4 added by P1-I04: configuration layers, strictness, keys, secrets, hash, the `qeq` command. §3 note on registering secrets with logging corrected |
 | 0.1.1 (2026-12-20) | Independent-review corrections: every value is converted to JSON data recursively before redaction (§2.2); free-text `key=value` redaction uses the same secret-key rule as mapping keys (§3) |
 | 0.1.0 (2026-12-20) | Created by P1-I03: errors, logging, correlation IDs and redaction rules |
