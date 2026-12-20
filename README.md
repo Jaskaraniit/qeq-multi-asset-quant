@@ -1,11 +1,11 @@
 # QEQ
 
-QEQ is an independent quantitative research and trading platform. It is in **Phase 1** (engineering foundation). Phase 1 is authorised increment by increment; increments **P1-I01** (toolchain, quality gates, CI), **P1-I02** (package skeleton, import contracts, documentation checker) and **P1-I03** (error hierarchy, structured logging, correlation IDs, secret redaction) are in this repository. There is no business logic yet.
+QEQ is an independent quantitative research and trading platform. It is in **Phase 1** (engineering foundation). Phase 1 is authorised increment by increment; increments **P1-I01** (toolchain, quality gates, CI), **P1-I02** (package skeleton, import contracts, documentation checker) **P1-I03** (error hierarchy, structured logging, correlation IDs, secret redaction) and **P1-I04** (layered configuration, `qeq` command) are in this repository. There is no business logic yet.
 
 - Design documentation: [`docs/README.md`](docs/README.md)
 - Phase 1 plan: [`docs/phase1/PHASE1_IMPLEMENTATION_PLAN.md`](docs/phase1/PHASE1_IMPLEMENTATION_PLAN.md)
 - Dependency and wheel report: [`docs/phase1/evidence/I01-wheel-report.md`](docs/phase1/evidence/I01-wheel-report.md)
-- Contributor guide (errors, logging, correlation IDs, secret redaction): [`docs/CONTRIBUTOR_GUIDE.md`](docs/CONTRIBUTOR_GUIDE.md)
+- Contributor guide (errors, logging, correlation IDs, secret redaction, configuration, `qeq` command): [`docs/CONTRIBUTOR_GUIDE.md`](docs/CONTRIBUTOR_GUIDE.md)
 
 ## Requirements
 

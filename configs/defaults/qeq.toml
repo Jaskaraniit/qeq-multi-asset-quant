@@ -1,0 +1,12 @@
+# QEQ built-in configuration defaults (P1-I04).
+#
+# These values equal the field defaults of qeq.infra.config.QeqSettings; a test keeps the
+# two identical. Copy this file to start a deployment configuration and pass it with
+# --config or QEQ_CONFIG_FILE. Never put secrets in a configuration file: secret fields
+# are refused here and come from the environment (later also the secret store).
+
+[execution.live]
+# EXEC §10 gate G1. Live trading needs this set to true in a committed configuration file
+# AND the separate environment gate QEQ_LIVE_TRADING=enabled on the daemon host. This key
+# cannot be set from the environment.
+enabled = false

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D09, P1-D13, P1-D14 and P1-D15 approved by the owner (2026-12-20).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.4 (2026-12-20) — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D09, P1-D13, P1-D14, P1-D15 and P1-D17 to P1-D20 approved by the owner (2026-12-20).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.5 (2026-12-20) — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -21,6 +21,7 @@
 | P1-D13 | **Approved** (2026-12-20) |
 | P1-D14 | **Approved — conditional** (2026-12-20) on verified Python 3.13 compatibility and wheel availability for all locked direct and transitive dependencies on Windows and Linux |
 | P1-D15 | **Approved** (2026-12-20) — structure only (§3.15) |
+| P1-D17 to P1-D20 | **Approved** (2026-12-20) — raised during P1-I04 (§3.17) |
 | P1-D02 to P1-D08, P1-D10 to P1-D12, P1-D16 | Pending |
 
 ## 2a. Summary
@@ -157,6 +158,15 @@ Decisions needed **before P1-I01**: P1-D01, P1-D09, P1-D13, P1-D14.
 - **Options.** (a) Accept any timezone-aware `datetime` and convert it to UTC; the instant is unchanged, only its representation. (b) Accept only datetimes already in UTC.
 - **Recommendation: (a), and always reject naive datetimes.** Converting an aware value is not a silent substitution, because the instant is identical. Venue-local times are needed for session logic later.
 
+### 3.17 P1-D17 to P1-D20 — Decisions raised during P1-I04 (approved 2026-12-20)
+
+The P1-I04 specification left four points open. The author raised them before implementation, and the owner chose the recommended option in each case:
+
+- **P1-D17 Composition root.** `qeq config show` belongs to `qeq.cli`, and the loader to `qeq.infra`, but contracts C4 and C9 forbid cli → infra and app → infra. `qeq/bootstrap.py` is the process entry point: it wires `qeq.infra` into `qeq.cli`, and no package may import it (contract C10).
+- **P1-D18 Live flag is file-only.** `execution.live.enabled` cannot be set from the environment, so that EXEC §10 G1 (committed configuration) and G2 (`QEQ_LIVE_TRADING`) remain independent.
+- **P1-D19 Interim configuration hash.** Until P1-I06 provides canonical encoding, the hash is SHA-256 of sorted, compact, ASCII JSON of the non-secret values (`qeq-config-json-v0`). A strict-xfail test requires the canonical hash, so it fails once P1-I06 lands until the hash is switched.
+- **P1-D20 Unknown environment variables.** Unknown `QEQ_*` variables are rejected, except `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` and `QEQ_DATA_ROOT`.
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -171,6 +181,7 @@ Decisions needed **before P1-I01**: P1-D01, P1-D09, P1-D13, P1-D14.
 
 | Version | Change |
 |---|---|
+| 0.1.5 (2026-12-20) | §3.17 added: decisions P1-D17 to P1-D20, raised during P1-I04 and approved by the owner. No earlier decision changed |
 | 0.1.4 (2026-12-20) | P1-D15 marked approved in the status table (§2). No decision text changed |
 | 0.1.3 (2026-12-20) | Decision-status table added (§2): P1-D01, P1-D09, P1-D13 approved; P1-D14 approved conditionally; all others pending. No decision text changed |
 | 0.1.2 (2026-12-19) | P1-D09: the nightly-Windows fallback is removed. Windows and Linux run every mandatory gate on every pull request; budget problems stop work and go to the owner; owner-side Windows evidence is still required (P1-05) |

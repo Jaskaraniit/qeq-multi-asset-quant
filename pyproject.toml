@@ -28,6 +28,10 @@ dependencies = [
     "tzdata>=2026.6",
 ]
 
+# Console script (P1-I04): the composition root qeq.bootstrap is the process entry point.
+[project.scripts]
+qeq = "qeq.bootstrap:main"
+
 [dependency-groups]
 # Development dependencies approved in P1-D14. Exact versions are pinned by uv.lock.
 dev = [
@@ -209,6 +213,31 @@ layers = [
     "qeq.assets",
     "qeq.core",
 ]
+
+# C10: qeq.bootstrap is the composition root (owner decision P1-D17). It may import any
+# package; neither the root package qeq nor any of the 15 packages may import it, so wiring
+# stays in one place. Two contracts: the packages (with their modules) and the root module.
+[[tool.importlinter.contracts]]
+id = "C10"
+name = "C10 no qeq package imports the composition root qeq.bootstrap"
+type = "forbidden"
+source_modules = [
+    "qeq.core", "qeq.assets", "qeq.data", "qeq.quant", "qeq.portfolio", "qeq.accounting",
+    "qeq.risk", "qeq.execution", "qeq.backtest", "qeq.research", "qeq.validation",
+    "qeq.app", "qeq.api", "qeq.cli", "qeq.infra",
+]
+forbidden_modules = ["qeq.bootstrap"]
+
+# C10 also covers the root package qeq (src/qeq/__init__.py). as_packages = false makes the
+# source the root module only: as a package it would include every descendant, qeq.bootstrap
+# itself among them (a self-import false positive). The 15 packages are covered above.
+[[tool.importlinter.contracts]]
+id = "C10-root"
+name = "C10 the root package qeq does not import the composition root qeq.bootstrap"
+type = "forbidden"
+source_modules = ["qeq"]
+forbidden_modules = ["qeq.bootstrap"]
+as_packages = false
 
 # C9: the directed dependency graph of SYSTEM_ARCHITECTURE §5.2, one contract per
 # package. Each package may directly import only the packages the graph allows it.
