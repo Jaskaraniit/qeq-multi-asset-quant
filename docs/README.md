@@ -4,8 +4,8 @@
 |---|---|
 | Project | QEQ — Independent Quantitative Research & Trading Platform |
 | Phase | 0 — Product Definition & Technical Architecture |
-| Document status | **Phase 0 accepted by the owner on 2026-12-19** (v0.3.4 on the independent reviewer's recommendation; wording cleanup completed in v0.3.5). Specifications only — nothing is implemented. Phase 1 is authorised for increment **P1-I01 only** (2026-12-20); later increments need their own authorisation |
-| Version | 0.3.5 (Phase 0 closeout) |
+| Document status | **Phase 0 accepted by the owner on 2026-12-19** (v0.3.4 on the independent reviewer's recommendation; wording cleanup completed in v0.3.5). Specifications only — nothing is implemented. P1-I01 is merged into `main` (2026-12-20). P1-I02 is authorised (2026-12-20). Every later increment needs its own authorisation |
+| Version | 0.3.6 (2026-12-20): section-reference abbreviations (§4.1), Phase 1 status. 0.3.5: Phase 0 closeout |
 | Date | 2026-12-19 (closeout in v0.3.5; serialised event appends in v0.3.4 (finding 13); plan-freeze ordering fixed in v0.3.3 (finding 12); manifest provenance clarification in v0.3.2; final review finding 11 addressed in v0.3.1; owner decisions recorded in v0.3.0; v0.2.0 review revision and v0.1.0 of 2026-12-18 superseded) |
 | Owner / decision-maker | Jaskaran Singh |
 
@@ -45,7 +45,7 @@ QEQ is designed from first principles using the Phase 0 brief and general, publi
 | 20 | [PHASE0_FINAL_STATUS.md](PHASE0_FINAL_STATUS.md) | Final status for the closing independent review: findings, limitations, risks, checks run and not run, deferred items |
 | 21 | [PHASE0_FINAL_REVIEW_RESPONSE.md](PHASE0_FINAL_REVIEW_RESPONSE.md) | Final independent review finding 11 (resting limit fills) and its resolution |
 | 22 | [PHASE0_CLOSEOUT_REPORT.md](PHASE0_CLOSEOUT_REPORT.md) | Phase 0 acceptance, closeout changes, final inventory and what remains open |
-| — | [phase1/](phase1/PHASE1_IMPLEMENTATION_PLAN.md) | Phase 1 planning documents — **proposed, not authorised** |
+| — | [phase1/](phase1/PHASE1_IMPLEMENTATION_PLAN.md) | Phase 1 planning documents — authorised increment by increment (see the plan's status) |
 
 `RESEARCH_AND_VALIDATION_SPEC.md`, `PHASE0_REVIEW_CHECKLIST.md`, `PHASE0_REVIEW_RESPONSE.md`, `PHASE0_OWNER_DECISIONS.md`, `PHASE0_FINAL_STATUS.md`, `PHASE0_FINAL_REVIEW_RESPONSE.md` and `PHASE0_CLOSEOUT_REPORT.md` are additions beyond the fifteen required deliverables: the brief's modules F (Strategy Research) and G (Statistical Validation) needed a home of their own, the checklist exists to make independent review easier, and the review response records how review findings were handled.
 
@@ -57,6 +57,26 @@ QEQ is designed from first principles using the Phase 0 brief and general, publi
 - **Mathematics** uses GitHub-flavoured LaTeX (`$…$`, `$$…$$`). Diagrams use Mermaid.
 - **Time.** All stored timestamps are UTC. "Session date" means the exchange-local trading date.
 - **Python names** (`qeq.quant`, `MetricResult`) are proposals for Phase 1 and may be refined there; module boundaries are binding.
+
+### 4.1 Section-reference abbreviations
+
+A reference such as `QUANT §6.4` means section 6.4 of the document below. A bare `§n` refers to the document it appears in. Any document can also be named by its file stem (for example `SYSTEM_ARCHITECTURE §5.2`). The documentation checker (`tools/check_docs.py`, TESTING_STRATEGY §9) reads this table and fails on a reference to a section that does not exist.
+
+| Abbreviation | Document |
+|---|---|
+| `ARCH` | [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) |
+| `BT` | [BACKTESTING_SPEC.md](BACKTESTING_SPEC.md) |
+| `DATA` | [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) |
+| `EXEC` | [EXECUTION_ENGINE_SPEC.md](EXECUTION_ENGINE_SPEC.md) |
+| `PORT` | [PORTFOLIO_ENGINE_SPEC.md](PORTFOLIO_ENGINE_SPEC.md) |
+| `QUANT` | [QUANT_ENGINE_SPEC.md](QUANT_ENGINE_SPEC.md) |
+| `REPO` | [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) |
+| `RISK` | [RISK_ENGINE_SPEC.md](RISK_ENGINE_SPEC.md) |
+| `ROADMAP` | [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) |
+| `RV` | [RESEARCH_AND_VALIDATION_SPEC.md](RESEARCH_AND_VALIDATION_SPEC.md) |
+| `SEC` | [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
+| `TECH` | [TECH_STACK.md](TECH_STACK.md) |
+| `TESTING` | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) |
 
 ## 5. Change process
 
