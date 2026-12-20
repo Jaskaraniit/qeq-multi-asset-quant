@@ -3,16 +3,16 @@
 | Field | Value |
 |---|---|
 | Increment | P1-I05: time, clocks and calendar references |
-| Produced | 2026-12-20, by the implementer (author role, PHASE1_ACCEPTANCE_CRITERIA §1), from a **local Linux x86-64 run** (CPython 3.13.18, `uv run --locked nox`) on a clean checkout of commit **`d1b2860616e70223ee258e938b7384bc5759a57a`** (branch `phase-1/P1-I05`, based on `main` at `b475008`) |
-| Commits | `d1b2860616e70223ee258e938b7384bc5759a57a` is the corrected implementation. The next commit adds only this evidence file. Pull request #5 records that final head and its Windows and Linux CI runs |
-| Status | **Corrected after independent review (WALL-CLOCK exemption, §2.1). Prepared for re-review. Not accepted.** Owner-side Windows evidence (IG-3) is pending |
+| Produced | 2026-12-20, by the implementer (author role, PHASE1_ACCEPTANCE_CRITERIA §1), from a **local Linux x86-64 run** (CPython 3.13.18, `uv run --locked nox`) on a clean checkout of commit **`ad3ab9b4a642009d59885229c4d66a94c4d28706`** (branch `phase-1/P1-I05`, based on `main` at `b475008`) |
+| Commits | `ad3ab9b4a642009d59885229c4d66a94c4d28706` is the corrected implementation. The next commit adds only this evidence file. Pull request #5 records that final head and its Windows and Linux CI runs |
+| Status | **Corrected twice after independent review: the WALL-CLOCK exemption (§2.1, in `d1b2860`) and invalid `tzinfo` offsets (§1.2, in `ad3ab9b`). Prepared for re-review. Not accepted.** Owner-side Windows evidence (IG-3) is pending for this commit. The owner's IG-3 on the previous head `11e9af8` does not cover this correction |
 | `uv.lock` | SHA-256 `2e868b7b00593fac694f82770edc4c87ad7a1c966e958495eb5dd228b1bd86a5`, unchanged from `main`. No dependency added or changed: `tzdata` (P1-D05) has been a locked runtime dependency since P1-I01 |
 | `tzdata` | 2026.6 (IANA 2026f) |
 | Owner decisions applied | P1-D02 (frozen, slotted dataclasses; ADR-0018), P1-D05 (`tzdata`), P1-D16 (aware datetimes normalised to UTC), P1-D21 (`Calendar` port methods), P1-D22 (`CalendarRef` format), P1-D23 (DST gap and overlap follow P1-D16 and PEP 495) |
 
 ## 1. Test results
 
-`582` tests: **581 passed, 0 failed, 0 skipped, 1 xfailed**. The one xfail is the expected P1-D19 pending test from P1-I04 (`tests/unit/infra/test_config.py`), which is strict and excuses only the missing P1-I06 functionality.
+`596` tests: **595 passed, 0 failed, 0 skipped, 1 xfailed**. The one xfail is the expected P1-D19 pending test from P1-I04 (`tests/unit/infra/test_config.py`), which is strict and excuses only the missing P1-I06 functionality.
 
 | Test file | Tests |
 |---|---|
@@ -25,7 +25,7 @@
 | `tests/unit/cli/test_main.py` | 9 |
 | `tests/unit/core/test_calendar.py` | 62 |
 | `tests/unit/core/test_errors.py` | 98 |
-| `tests/unit/core/test_time.py` | 81 |
+| `tests/unit/core/test_time.py` | 95 |
 | `tests/unit/infra/test_config.py` | 61 |
 | `tests/unit/infra/test_logging.py` | 66 |
 | `tests/unit/test_bootstrap.py` | 11 |
@@ -46,6 +46,31 @@ New in P1-I05: `tests/unit/core/test_time.py`, `tests/unit/core/test_calendar.py
 | `Calendar` port (P1-D21) | Declared members and parameters; a structural test double type-checks against the port |
 | Clocks | `FixedClock` and `SteppingClock` are deterministic; `SteppingClock` rejects a non-positive step and stops at the end of the range; `SystemClock` returns a UTC instant between two wall-clock reads |
 | No hidden wall-clock reads | `test_no_hidden_wall_clock_reads`: in a subprocess with `datetime.now`/`utcnow`/`today`, `date.today`, `time.time` and `time.time_ns` replaced by functions that raise, importing the core and using `FixedClock`, `SteppingClock`, `SessionDate` and `CalendarRef` works; only `SystemClock` reaches the wall clock (the control) |
+
+### 1.2 Correction: invalid `tzinfo` offsets
+
+**Defect.**
+- In `11e9af8`, `utc_instant()` called `dt.utcoffset()` without a guard.
+- A `tzinfo` that returns an offset Python rejects caused a raw error instead of a typed one: a non-`timedelta` raised `TypeError`, and an offset not strictly between −24 h and +24 h raised `ValueError`.
+- The same errors escaped through `FixedClock` and `SteppingClock`. This was contrary to P1-D02 and ADR-0018.
+
+**Fix.**
+- `utc_instant()` now converts exactly those two exceptions from `utcoffset()` into `DomainValidationError`, at the caller's field path, with reason `invalid_offset`. The original context is suppressed (`from None`).
+- A naive datetime, where `utcoffset()` returns `None`, is still reported as `naive_datetime`.
+- No other exception is caught, and valid normalisation is unchanged.
+
+**Tests** (`tests/unit/core/test_time.py`):
+
+| Test | Cases | Asserted |
+|---|---|---|
+| `test_the_test_tzinfo_triggers_pythons_own_offset_validation` | +24 h, −24 h, `5` | The test `tzinfo` makes Python itself raise `ValueError`, `ValueError` and `TypeError` |
+| `test_utc_instant_rejects_an_invalid_offset` | same | `DomainValidationError`, field `instant`, reason `invalid_offset`, no exception context |
+| `test_fixed_clock_rejects_an_invalid_offset` | same | `DomainValidationError`, field `instant`, reason `invalid_offset` |
+| `test_stepping_clock_rejects_an_invalid_offset` | same | `DomainValidationError`, field `start`, reason `invalid_offset` |
+| `test_a_naive_datetime_is_not_an_invalid_offset` | `utcoffset()` returns `None` | reason `naive_datetime` |
+| `test_a_valid_30_second_offset_converts_exactly` | UTC+00:00:30 | 09:15:00.123456 local is 09:14:30.123456 UTC |
+
+**Reproduction.** The nine rejection cases fail without the fix, with raw `ValueError` or `TypeError`, and pass with it.
 
 ## 2. Static check WALL-CLOCK (`nox -s static`, `tools/check_static.py`)
 
@@ -101,7 +126,7 @@ Every file meets its floor: `0 floor(s) missed in 33 file(s)`.
 
 | File | Statements | Missed | Branches | Missed branches | Line | Branch | Floor (line / branch) |
 |---|---|---|---|---|---|---|---|
-| `src/qeq/core/time.py` | 75 | 0 | 16 | 0 | **100.0 %** | **100.0 %** | `qeq.core.time`: 95 % / 90 % |
+| `src/qeq/core/time.py` | 78 | 0 | 16 | 0 | **100.0 %** | **100.0 %** | `qeq.core.time`: 95 % / 90 % |
 | `src/qeq/core/calendar.py` | 43 | 0 | 12 | 0 | **100.0 %** | **100.0 %** | none listed in AC §4 (reported) |
 | `src/qeq/core/ports.py` | 6 | 0 | 0 | 0 | **100.0 %** | **100.0 %** | none listed in AC §4 (reported) |
 | `tools/check_static.py` | 133 | 1 | 42 | 1 | **99.2 %** | **97.6 %** | `tools/`: 85 % / 75 % |
