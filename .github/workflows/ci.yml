@@ -71,7 +71,7 @@ jobs:
       - name: Import contracts C1-C5, C7, C9 (import-linter; C6 deferred to P10)
         run: uv run --locked nox -s contracts
 
-      - name: Static architecture checks (tools/check_static.py; WALL-CLOCK, RANDOMNESS, UUID-GEN)
+      - name: Static architecture checks (tools/check_static.py; WALL-CLOCK, RANDOMNESS, UUID-GEN, FLOAT-BOUNDARY)
         run: uv run --locked nox -s static
 
       - name: Negative typing tests (tools/check_negative_typing.py; tests/typing)

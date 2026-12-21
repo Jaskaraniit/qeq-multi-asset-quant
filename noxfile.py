@@ -71,7 +71,8 @@ def contracts(session: nox.Session) -> None:
 def static(session: nox.Session) -> None:
     """Static architecture checks (tools/check_static.py, P1-I05).
 
-    Rules WALL-CLOCK (AC-P1-07; P1-I05), RANDOMNESS and UUID-GEN (IG-7; P1-I07).
+    Rules WALL-CLOCK (AC-P1-07; P1-I05), RANDOMNESS and UUID-GEN (IG-7; P1-I07),
+    FLOAT-BOUNDARY (AC-P1-11; P1-I09).
     Mandatory gate from P1-I05 onward; its negative tests are in tests/static/.
     """
     session.run(

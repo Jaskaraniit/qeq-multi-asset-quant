@@ -60,4 +60,4 @@ An accounting kernel must not depend on any of these. The owner asked for "a con
 - **Benefit.** Results do not depend on the thread or on earlier code, and are identical on Windows and Linux.
 - **Cost.** Callers must say how to round. An exact product that needs more than 34 digits raises instead of rounding, and the caller uses `scaled` with a rounding mode.
 - **Cost.** `sum()` cannot be used directly on money.
-- **Not covered.** Tick and lot rounding for prices and quantities (P1-I09) build on the same contexts. Non-power-of-ten quanta (such as a 0.05 tick) are decided there.
+- **Not covered.** Quantities and prices (P1-I09) use the same contexts and round to decimal places only. Non-power-of-ten quanta, such as a 0.05 tick or a lot of 100, belong to the contract specification's tick and lot tables (P1-I10).

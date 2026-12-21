@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I08 |
-| Version | 0.6.0 (2026-12-21): §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I09 |
+| Version | 0.7.0 (2026-12-21): §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -290,6 +290,7 @@ Code that needs the current time takes a `qeq.core.ports.Clock` and calls `clock
 The `static` nox session is a mandatory gate on Windows and Linux from P1-I05 onwards.
 
 - **Rules RANDOMNESS and UUID-GEN (P1-I07).** See §8.3 and §8.2.
+- **Rule FLOAT-BOUNDARY (P1-I09).** See §10.3.
 - **Rule WALL-CLOCK.** In `src/qeq`, only `qeq.core.time.SystemClock` may use `datetime.now`, `datetime.utcnow`, `datetime.today`, `date.today`, `time.time` or `time.time_ns`. The exemption covers only the bodies of methods defined directly in that top-level class. It does not cover the class body itself, a nested class, a nested function or lambda, or a method's decorators, default values or annotations, which run at import.
 - **What the rule sees.** It reads the syntax tree, so it follows import aliases. It reports references as well as calls, for example `default_factory=time.time`. It also reports `getattr(datetime, "now")` with a literal name and `from time import *`.
 - **What it cannot see.** An import made through `importlib`.
@@ -413,10 +414,39 @@ in_inr = fx.convert(total, rounding=Rounding.HALF_EVEN)  # rounded once to 0.01 
 
 `register_money_types(registry)` registers `qeq.core.currency`, `qeq.core.money` and `qeq.core.fx_rate`, all at version 1. Amounts keep their exponent, so `1.10` and `1.1` compare equal but encode differently. Golden cases are in `tests/golden/cases/money/`.
 
+## 10. Quantities, prices and the float boundary (`qeq.core.quantity`, `qeq.core.analytics`)
+
+### 10.1 Quantities
+
+`Quantity(value, unit)` is a signed, exact amount of one `QuantityUnit`: `shares`, `units`, `contracts`, `base_currency`, `face_amount` or `asset_units`. It follows the money rules of §9.1:
+- no floats; exact arithmetic or an error;
+- `quantize(places=..., rounding=...)` with both arguments required;
+- `Quantity.total(items, unit=...)` instead of `sum()`.
+
+Quantities of different units raise `DomainValidationError` (reason `unit_mismatch`) when added, subtracted or compared, and `==` across units is `False`.
+
+### 10.2 Prices
+
+`Price(value, currency, convention)` is an exact price in a quote currency under a `PriceConvention`: `per_unit`, `index_points`, `percent_of_par`, `quote_per_base` or `premium_per_underlying_unit`. Prices may be negative.
+- **Arithmetic.** Price differences and sums are prices, and `*` by an `int` or `Decimal` is allowed.
+- **Mismatches.** A different currency raises `CurrencyMismatchError`. A different convention raises `DomainValidationError` (reason `convention_mismatch`).
+- **Valuation.** `Price * Quantity` raises `TypeError` and mypy rejects it. Turning a price and a quantity into money needs the contract specification (multiplier, convention), which P1-I11 adds. Never multiply the raw values yourself.
+
+### 10.3 The float boundary
+
+Accounting values are `Decimal`; analytics use `float64` (ADR-0008). The only conversion is:
+- `to_analytics_float(value, *, purpose)`, for one `Decimal`, which gives the nearest double (ties to even);
+- `to_analytics_array(values, *, purpose)`, which gives a new 1-D `Float64Array`.
+
+Conversion raises for NaN and infinities, for values beyond the double range, and for non-zero values that would become `0.0`. Values with more than about 15–17 significant digits lose precision; that is the documented cost of analytics. `require_finite(array, name)` checks that an analytics array is `float64` and finite.
+
+Static rule FLOAT-BOUNDARY rejects every other `float(...)` call, `float` passed as a converter (`map(float, ...)`), NumPy float-type call, float `dtype=` or `.astype(...)`, and `.__float__()` call in `src/qeq`. Annotations and `isinstance(x, float)` are allowed.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.7.0 (2026-12-21) | §6: rule FLOAT-BOUNDARY. §10 added by P1-I09: quantities, prices and the float boundary |
 | 0.6.0 (2026-12-21) | §9 added by P1-I08: money, currencies, FX and the Decimal policy (P1-D04) |
 | 0.5.0 (2026-12-21) | §6: rules RANDOMNESS and UUID-GEN. §8 added by P1-I07: typed identifiers, ID generation, randomness, negative typing tests |
 | 0.4.1 (2026-12-21) | §7.2: every registry operation validates the schema and version (P1-I06 review finding 2) |
