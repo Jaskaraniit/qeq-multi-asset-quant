@@ -76,6 +76,8 @@ def test_decimal_context_returns_a_new_context_each_time() -> None:
 
 def test_money_never_reads_or_changes_the_thread_context() -> None:
     with decimal.localcontext() as ctx:
+        # localcontext() copies the thread's flags, which earlier tests may have set.
+        ctx.clear_flags()
         ctx.prec = 3
         ctx.rounding = decimal.ROUND_FLOOR
         ctx.traps[decimal.Inexact] = False

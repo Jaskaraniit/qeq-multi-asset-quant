@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.9 (2026-12-21) — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.10 (2026-12-21) — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -28,6 +28,7 @@
 | P1-D24, P1-D25 | **Approved** (2026-12-20) — raised during P1-I06 (§3.19) |
 | P1-D03, P1-D26 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I07 (§3.3, §3.20). Not an owner approval: the owner delegated the decision |
 | P1-D04 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I08 (§3.21), recorded in ADR-0020. Stricter than the §3.4 recommendation: every lossy signal is trapped. Not an owner approval |
+| P1-D27 | **Decided under delegated authority** (2026-12-21) by the implementer: details P1-I09 needed (§3.22). Not an owner approval |
 | P1-D06, P1-D07, P1-D11, P1-D12 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
 
 ## 2a. Summary
@@ -252,6 +253,25 @@ The owner delegated P1-D04 on 2026-12-21 and asked for "a conservative, explicit
   - `qeq.core.fx_rate`: `as_of`, `base`, `quote`, `rate`, `source`.
 - **Alternatives considered.** The original §3.4 wording, the default or thread-local context, integer minor units, unlimited precision, and a default rounding mode; see ADR-0020.
 
+### 3.22 P1-D27 — Quantity, price and float-boundary details (decided under delegated authority, 2026-12-21)
+
+The P1-I09 task left these details open. The implementer decided them under the owner's delegation of 2026-12-21; they are not owner-approved.
+
+- **Mismatches.**
+  - Quantities of different units raise `DomainValidationError` with reason `unit_mismatch`. The error hierarchy has no unit error, and none was added.
+  - Prices of different currencies raise `CurrencyMismatchError`. Prices of different conventions raise `DomainValidationError` with reason `convention_mismatch`.
+  - `==` never raises.
+- **Signs.** Quantities are signed (short positions). Prices may be negative, because spreads and some futures have traded below zero.
+- **Valuation.** `Price * Quantity`, and every product of a price, a quantity or money with another of them, raises `TypeError` and is rejected by mypy. Valuation is P1-I11's job.
+- **Rounding.** Quantities and prices round to decimal places only, with both `places` and `rounding` required. Tick and lot increments belong to P1-I10.
+- **Float boundary.**
+  - `to_analytics_float` returns the nearest double (ties to even).
+  - It raises for non-finite values, for values beyond the double range, and for non-zero values that would round to `0.0`. Zero converts to `+0.0`.
+  - `purpose` is required: 1–64 characters, starting with a lowercase letter.
+  - `to_analytics_array` gives a new 1-D `float64` array. `require_finite` accepts only `float64` ndarrays.
+- **Static rule FLOAT-BOUNDARY (AC-P1-11).** The rule is syntactic and stricter than the criterion. It rejects every float conversion in `src/qeq` outside the two boundary functions, because it cannot know argument types.
+- **Implementation.** `qeq.core.quantity` reuses the P1-D04 helpers of `qeq.core.money`, so the policy is implemented once.
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -266,6 +286,7 @@ The owner delegated P1-D04 on 2026-12-21 and asked for "a conservative, explicit
 
 | Version | Change |
 |---|---|
+| 0.1.10 (2026-12-21) | §2 and §3.22: P1-D27 (P1-I09 details) decided under delegation. No earlier decision changed |
 | 0.1.9 (2026-12-21) | §2 and §3.21: P1-D04 decided under delegation for P1-I08, stricter than the §3.4 recommendation (every lossy signal trapped); ADR-0020 added. No earlier decision changed |
 | 0.1.8 (2026-12-21) | §2: the owner delegated P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 to the implementer. §3.20 added: P1-D03 and P1-D26 decided under that delegation for P1-I07. No earlier decision changed |
 | 0.1.7 (2026-12-20) | §2: P1-D08 and P1-D10 approved by the owner for P1-I06 (P1-D08 recorded in ADR-0019). §3.19 added: P1-D24 and P1-D25, raised during P1-I06 and approved. No earlier decision changed |

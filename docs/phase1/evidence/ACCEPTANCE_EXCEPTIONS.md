@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Live record, updated by every increment from P1-I07 onward |
-| Version | 0.1.1 (2026-12-21) |
+| Version | 0.1.2 (2026-12-21) |
 | Source | The owner's written authorisation of 2026-12-21 ("full autonomous Phase 1 completion"). It delegated the pending decisions P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12. It also allowed each increment to proceed on GitHub Windows and Linux CI evidence when the owner's local PowerShell run (IG-3) cannot be obtained, provided the missing run is recorded here and never presented as performed |
 
 ## 1. IG-3 exceptions
@@ -14,7 +14,8 @@ IG-3 is "the owner's local evidence run (PowerShell) passes, with the same commi
 |---|---|---|---|
 | P1-I06 | `2a854cfc4318f46f5c92e60ce145e0e47a1c02c9` | [Run 50884572348](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/50884572348), `windows-latest`: success | **Not performed** (owner-authorised exception) |
 | P1-I07 | `2328af41a6c863789f7346f0d180c158be0a61dd` | [Run 50888051702](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/50888051702), `windows-latest`: success | **Not performed** (owner-authorised exception) |
-| P1-I08 | recorded in PR #8 | recorded in PR #8 | **Not performed** (owner-authorised exception) |
+| P1-I08 | `9602bbd2782102e0d4c2b74c8396d331f8dba2d7` | [Run 50891176967](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/50891176967), `windows-latest`: success | **Not performed** (owner-authorised exception) |
+| P1-I09 | recorded in PR #9 | recorded in PR #9 | **Not performed** (owner-authorised exception) |
 
 ## 2. Merges and stacked branches
 
@@ -29,6 +30,7 @@ To continue the sequence without merging, each later increment is built on a bra
 | P1-I06 | `phase-1/P1-I06` | `main` @ `f3cefb3` | `main` | **No**: the merge was blocked; it waits for the owner |
 | P1-I07 | `phase-1/P1-I07` | `phase-1/P1-I06` @ `2a854cf` | `phase-1/P1-I06` | No |
 | P1-I08 | `phase-1/P1-I08` | `phase-1/P1-I07` @ `2328af4` | `phase-1/P1-I07` | No |
+| P1-I09 | `phase-1/P1-I09` | `phase-1/P1-I08` @ `9602bbd` | `phase-1/P1-I08` | No |
 
 **Owner action.** Merge the PRs in order: #6, then each stacked PR, pinned to its recorded head. After a squash merge of the base PR, change the next PR's base to `main` (GitHub offers this). Its diff then still shows only its own changes, because the squashed content is already on `main`.
 
@@ -36,5 +38,6 @@ To continue the sequence without merging, each later increment is built on a bra
 
 | Version | Change |
 |---|---|
+| 0.1.2 (2026-12-21) | P1-I09: the P1-I08 head and CI run recorded; rows for P1-I09 |
 | 0.1.1 (2026-12-21) | P1-I08: the P1-I07 head and CI run recorded; rows for P1-I08 |
 | 0.1.0 (2026-12-21) | Created by P1-I07: IG-3 exceptions for P1-I06 and P1-I07; the blocked P1-I06 merge and the stacked-branch procedure |

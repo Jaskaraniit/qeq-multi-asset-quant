@@ -110,7 +110,10 @@ def test_problems_print_with_location(tmp_path: Path, capsys: pytest.CaptureFixt
         "qeq/core/x.py:3:5: WALL-CLOCK time.time reads the wall clock; "
         "only SystemClock may (inject a Clock)"
     )
-    assert out[1] == "1 problem(s) in 1 file(s); rules: WALL-CLOCK, RANDOMNESS, UUID-GEN"
+    assert (
+        out[1]
+        == "1 problem(s) in 1 file(s); rules: WALL-CLOCK, RANDOMNESS, UUID-GEN, FLOAT-BOUNDARY"
+    )
 
 
 def test_missing_root_is_a_usage_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

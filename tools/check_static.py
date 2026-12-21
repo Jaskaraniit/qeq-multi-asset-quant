@@ -1,4 +1,21 @@
-"""QEQ static architecture checks (P1-I05, P1-I07): rules no runtime test can catch.
+"""QEQ static architecture checks (P1-I05, P1-I07, P1-I09): rules no runtime test can catch.
+
+Rule ``FLOAT-BOUNDARY`` (P1-I09; AC-P1-11, ADR-0008): conversion to binary floating
+point happens only in ``qeq.core.analytics.to_analytics_float`` and
+``to_analytics_array`` (the bodies of those two top-level functions). Everywhere else
+in ``src/qeq`` the checker reports:
+
+* a call ``float(...)``, and ``float`` passed as a positional argument (``map(float, xs)``)
+  to anything but ``isinstance`` and ``issubclass``;
+* a call of a NumPy float type (``numpy.float64(...)``, ``numpy.float32``, ``numpy.double``
+  ...);
+* a ``dtype=`` keyword, or the first argument of ``.astype(...)``, that names a float type
+  (``float``, a NumPy float type, or a string such as ``"float64"`` or ``"f8"``);
+* a call of ``.__float__()``.
+
+The rule is syntactic: it does not know argument types, so it is stricter than "no
+Decimal-to-float conversion" (any float conversion is reported). Float *annotations* and
+``isinstance(x, float)`` checks are not conversions and are not reported.
 
 Rule ``RANDOMNESS`` (P1-I07; PHASE1_TEST_STRATEGY §3, IG-7): randomness only through an
 injected :class:`qeq.core.ports.RandomSource`. Forbidden in ``src/qeq``: the ``random``
@@ -49,13 +66,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+import re
 import sys
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 DEFAULT_ROOT = Path("src/qeq")
-RULES = ("WALL-CLOCK", "RANDOMNESS", "UUID-GEN")
+RULES = ("WALL-CLOCK", "RANDOMNESS", "UUID-GEN", "FLOAT-BOUNDARY")
 
 #: Fully qualified names that read the wall clock.
 FORBIDDEN: frozenset[str] = frozenset(
@@ -85,7 +103,31 @@ ALLOWED_RANDOMNESS: tuple[PurePosixPath, str] = (
     PurePosixPath("qeq/core/ids.py"),
     "SystemRandomSource",
 )
+#: The two functions allowed to convert to float (rule FLOAT-BOUNDARY).
+ALLOWED_FLOAT: tuple[PurePosixPath, frozenset[str]] = (
+    PurePosixPath("qeq/core/analytics.py"),
+    frozenset({"to_analytics_float", "to_analytics_array"}),
+)
+#: NumPy float types, fully qualified.
+NUMPY_FLOATS: frozenset[str] = frozenset(
+    f"numpy.{name}"
+    for name in (
+        "float16",
+        "float32",
+        "float64",
+        "float128",
+        "half",
+        "single",
+        "double",
+        "longdouble",
+        "float_",
+    )
+)
+_FLOAT_DTYPE_TEXT = re.compile(
+    r"[<>=|]?(?:float(?:16|32|64|128)?|half|single|double|longdouble|f[248]?|d)"
+)
 _MESSAGES: dict[str, str] = {
+    "FLOAT-BOUNDARY": "converts to float; only qeq.core.analytics.to_analytics_float/_array may",
     "WALL-CLOCK": "reads the wall clock; only SystemClock may (inject a Clock)",
     "RANDOMNESS": "draws randomness; only SystemRandomSource may (inject a RandomSource)",
     "UUID-GEN": "generates a UUID; use an IdGenerator",
@@ -132,9 +174,15 @@ class Problem:
 
 
 class _StaticVisitor(ast.NodeVisitor):
-    def __init__(self, display_path: str, allowed_classes: dict[str, str]) -> None:
+    def __init__(
+        self,
+        display_path: str,
+        allowed_classes: dict[str, str],
+        allowed_functions: dict[str, frozenset[str]] | None = None,
+    ) -> None:
         self.display_path = display_path
         self.allowed_classes = allowed_classes
+        self.allowed_functions = allowed_functions or {}
         self.names: dict[str, str] = {}
         # Lexical scopes from the module down: ("class", name), ("def", name) or
         # ("lambda", "<lambda>").
@@ -151,7 +199,15 @@ class _StaticVisitor(ast.NodeVisitor):
         return None
 
     def _allowed(self, rule: str) -> bool:
-        """True only in the body of a method defined directly in the rule's allowed class."""
+        """True only in the body of a method defined directly in the rule's allowed class,
+        or in the body of one of the rule's allowed top-level functions."""
+        functions = self.allowed_functions.get(rule)
+        if functions is not None:
+            return (
+                len(self.scopes) == 1
+                and self.scopes[0][0] == "def"
+                and self.scopes[0][1] in functions
+            )
         allowed_class = self.allowed_classes.get(rule)
         return (
             allowed_class is not None
@@ -248,7 +304,38 @@ class _StaticVisitor(ast.NodeVisitor):
         if isinstance(node.ctx, ast.Load) and rule is not None:
             self._report(node, f"{qualified} (as {node.id!r})", rule)
 
+    def _float_like(self, node: ast.expr) -> bool:
+        if isinstance(node, ast.Name) and node.id == "float":
+            return True
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return _FLOAT_DTYPE_TEXT.fullmatch(node.value) is not None
+        return self._qualify(node) in NUMPY_FLOATS
+
+    def _check_float(self, node: ast.Call) -> None:
+        func = node.func
+        if isinstance(func, ast.Name) and func.id == "float":
+            self._report(node, "float(...)", "FLOAT-BOUNDARY")
+        elif self._qualify(func) in NUMPY_FLOATS:
+            self._report(node, f"{self._qualify(func)}(...)", "FLOAT-BOUNDARY")
+        elif isinstance(func, ast.Attribute) and func.attr == "__float__":
+            self._report(node, ".__float__()", "FLOAT-BOUNDARY")
+        elif (
+            isinstance(func, ast.Attribute)
+            and func.attr == "astype"
+            and node.args
+            and self._float_like(node.args[0])
+        ):
+            self._report(node, ".astype(<float type>)", "FLOAT-BOUNDARY")
+        for keyword in node.keywords:
+            if keyword.arg == "dtype" and self._float_like(keyword.value):
+                self._report(node, "dtype=<float type>", "FLOAT-BOUNDARY")
+        type_check = isinstance(func, ast.Name) and func.id in {"isinstance", "issubclass"}
+        for argument in node.args:
+            if not type_check and isinstance(argument, ast.Name) and argument.id == "float":
+                self._report(argument, "float passed as a converter", "FLOAT-BOUNDARY")
+
     def visit_Call(self, node: ast.Call) -> None:
+        self._check_float(node)
         func = node.func
         if (
             isinstance(func, ast.Name)
@@ -278,6 +365,9 @@ def check_tree(root: Path) -> tuple[list[Problem], int]:
         relative = PurePosixPath(root.name, *path.relative_to(root).parts)
         display = relative.as_posix()
         allowed: dict[str, str] = {}
+        functions: dict[str, frozenset[str]] = {}
+        if relative == ALLOWED_FLOAT[0]:
+            functions["FLOAT-BOUNDARY"] = ALLOWED_FLOAT[1]
         if relative == ALLOWED[0]:
             allowed["WALL-CLOCK"] = ALLOWED[1]
         if relative == ALLOWED_RANDOMNESS[0]:
@@ -289,7 +379,7 @@ def check_tree(root: Path) -> tuple[list[Problem], int]:
                 Problem(display, exc.lineno or 0, (exc.offset or 0), "SYNTAX", str(exc.msg))
             )
             continue
-        visitor = _StaticVisitor(display, allowed)
+        visitor = _StaticVisitor(display, allowed, functions)
         visitor.visit(tree)
         problems.extend(visitor.problems)
     return sorted(problems), files
