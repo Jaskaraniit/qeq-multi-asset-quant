@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I10 |
-| Version | 0.8.0 (2026-12-21): §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I11 |
+| Version | 0.9.0 (2026-12-21): §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -467,10 +467,35 @@ Phase 1 defines three protocols in `qeq.assets.base`:
 
 `tests/fixtures/specs/synthetic_specs.py` holds an equity, an index future, a spot FX pair, a European option and a fractional digital asset. They are invented and stand for no real instrument. The readiness suite checks each against a golden case (`tests/golden/cases/assets/`).
 
+### 11.5 Equity and ETF modules (P1-I11)
+
+`EquityModule` (`qeq.assets.equity`) and `EtfModule` (`qeq.assets.etf`, the same rules in Phase 1) implement the three protocols:
+- **Exposure and order notional.** These are `quantity × price × multiplier` in the quote currency, computed exactly. When the base currency differs, they are converted with the given `FxRate` (quote → base) and the caller's rounding mode.
+  - A missing rate raises `missing_fx`.
+  - A rate in the wrong direction raises `CurrencyMismatchError`.
+  - A rate given when no conversion is needed raises `unexpected_fx`.
+- **Sizing.** `quantity_for_exposure` divides the target by the exposure of one unit in exact rational arithmetic, rounds to whole lots with `rounding` (default `Rounding.DOWN`, toward zero) and returns a `Sizing`. The `Sizing` records the quantity, the mode, and the exact exposure in the quote currency. Toward zero never overshoots: `|exposure| ≤ |target|`.
+- **Validation.**
+  - `check_quantity` requires a positive quantity in whole lots and the contract's unit.
+  - `check_price` requires a positive price, the contract's currency and convention, and a multiple of the tick at that price.
+- **Short sales.** `may_short(spec, borrow_available=...)` is `True` only for `True`; unknown (`None`) means not shortable.
+
+**Worked examples (hand-computed, checked with GNU `bc`; golden cases A006–A011):**
+
+| Case | Inputs | Result |
+|---|---|---|
+| A006 | target 1,000,000 INR, price 2,345.65 INR, lot 1, toward zero | 1,000,000 / 2,345.65 = 426.32… → **426 shares**; exposure 426 × 2,345.65 = 999,246.90 INR |
+| A007 | target −1,000,000 INR, same price | **−426 shares** (toward zero); exposure −999,246.90 INR |
+| A008 | as A006 with `ROUND_UP` | **427 shares**; exposure 1,001,592.55 INR |
+| A009 | target 100,000 INR, price 412.30, lots of 5 | 242.54 shares = 48.5 lots → 48 lots = **240 shares**; exposure 98,952.00 INR |
+| A010 | target 1,000,000 INR, price 150.25 USD, USD/INR 83.2145 | 1,000,000 / (150.25 × 83.2145) = 79.98… → **79 shares**; exposure 11,869.75 USD |
+| A011 | exposure of 79 shares at 150.25 USD in INR, half-even | 11,869.75 × 83.2145 = 987,735.311375 → **987,735.31 INR** |
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.9.0 (2026-12-21) | §11.5 added by P1-I11: equity and ETF modules, with hand-computed worked examples |
 | 0.8.0 (2026-12-21) | §11 added by P1-I10: contract specifications, protocols, instruments, synthetic specifications |
 | 0.7.0 (2026-12-21) | §6: rule FLOAT-BOUNDARY. §10 added by P1-I09: quantities, prices and the float boundary |
 | 0.6.0 (2026-12-21) | §9 added by P1-I08: money, currencies, FX and the Decimal policy (P1-D04) |

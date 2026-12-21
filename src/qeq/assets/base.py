@@ -38,6 +38,7 @@ __all__ = [
     "SettlementSpec",
     "SettlementType",
     "ShortSaleRule",
+    "Sizing",
     "TickBand",
     "TickTable",
     "contract_spec_data",
@@ -342,8 +343,28 @@ class ContractSpec:
 # --------------------------------------------------------------------------- protocols (P1-D12)
 
 
+@dataclass(frozen=True, slots=True)
+class Sizing:
+    """The result of :meth:`ExposureModel.quantity_for_exposure` (P1-I11).
+
+    ``quantity`` is a whole number of lots; ``rounding`` is the mode used to reach it
+    (recorded, as the task breakdown for P1-I11 requires); ``exposure`` is the exact
+    exposure of ``quantity`` in the contract's quote currency (not converted, so not
+    rounded).
+    """
+
+    quantity: Quantity
+    rounding: Rounding
+    exposure: Money
+
+
 class ExposureModel(Protocol):
-    """Exposure, sizing and notional of one asset class (SYSTEM_ARCHITECTURE §8.1)."""
+    """Exposure, sizing and notional of one asset class (SYSTEM_ARCHITECTURE §8.1).
+
+    ``fx`` converts the contract's quote currency into ``base``: it is required when
+    they differ and must be ``None`` when they are equal. ``rounding`` is the explicit
+    rounding of that conversion (ADR-0020); it is unused when no conversion happens.
+    """
 
     def exposure(
         self,
@@ -353,6 +374,7 @@ class ExposureModel(Protocol):
         *,
         base: Currency,
         fx: FxRate | None,
+        rounding: Rounding,
     ) -> Money:
         """The exposure of a position, in ``base``, on the spec's exposure basis."""
         ...
@@ -364,9 +386,10 @@ class ExposureModel(Protocol):
         spec: ContractSpec,
         *,
         fx: FxRate | None,
-        rounding: Rounding,
-    ) -> Quantity:
-        """The quantity whose exposure is ``target``, rounded to the lot and increment."""
+        rounding: Rounding = Rounding.DOWN,
+    ) -> Sizing:
+        """The quantity whose exposure is closest to ``target`` in whole lots, rounded
+        with ``rounding`` (default: toward zero, PORT §8)."""
         ...
 
     def order_notional(
@@ -377,6 +400,7 @@ class ExposureModel(Protocol):
         *,
         base: Currency,
         fx: FxRate | None,
+        rounding: Rounding,
     ) -> Money:
         """The notional of an order, in ``base``, for pre-trade checks."""
         ...

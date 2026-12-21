@@ -1,0 +1,20 @@
+{
+  "id": "A006-size-inr-toward-zero",
+  "description": "1,000,000 INR at 2,345.65 INR, lot 1, toward zero: 426.32... -> 426 shares (task breakdown example)",
+  "inputs": {
+    "function": "quantity_for_exposure",
+    "spec": "equity",
+    "target": "1000000",
+    "target_currency": "INR",
+    "price": "2345.65",
+    "rounding": "ROUND_DOWN"
+  },
+  "expected": {
+    "quantity": "426",
+    "exposure": "999246.90",
+    "exposure_currency": "INR"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Hand-computed (the onboarding worked examples): quantity = target / (price x multiplier x FX rate), rounded to whole lots with the stated mode; exposure = quantity x price x multiplier. Products and quotients checked with GNU bc. Not produced by qeq code.",
+  "status": "proposed"
+}
