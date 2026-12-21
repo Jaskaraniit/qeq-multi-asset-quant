@@ -51,7 +51,7 @@
 ### 1.2 Decision taken under delegated authority
 
 - **P1-D04 (Decimal policy).** Decided by the implementer under the owner's delegation of 2026-12-21. It is recorded in PHASE1_ARCHITECTURE_DECISIONS §3.21, OPEN_DECISIONS §2.1 and **ADR-0020** (status Proposed).
-- **Stricter than the original recommendation (§3.4).** Every lossy decimal signal is trapped, so money arithmetic is exact or raises. Rounding happens only in `quantize`, `scaled`, `convert` and `invert`, each with a required rounding mode and a single rounding.
+- **Stricter than the original recommendation (PHASE1_ARCHITECTURE_DECISIONS section 3.4).** Every lossy decimal signal is trapped, so money arithmetic is exact or raises. Rounding happens only in `quantize`, `scaled`, `convert` and `invert`, each with a required rounding mode and a single rounding.
 - **Owner review.** This is not an owner approval; the owner should review it.
 
 ### 1.3 Other changes
