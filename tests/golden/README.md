@@ -11,7 +11,8 @@ tests/golden/
 ├── test_loader.py
 └── cases/
     ├── serialization/         # P1-I06: canonical encoding and hashes (S001-S010)
-    └── money/                 # P1-I08: currencies, money, FX rates, conversion (M001-M008)
+    ├── money/                 # P1-I08: currencies, money, FX rates, conversion (M001-M008)
+    └── assets/                # P1-I10: the five synthetic contract specs (A001-A005)
 ```
 
 One case is one UTF-8 JSON file, `cases/<area>/<id>.json`. The `id` must equal the file name and look like `S001-short-name`.
@@ -67,3 +68,9 @@ Every expected text was written by hand from the rules in ADR-0019. Every hash w
 | `convert` | the `fx_rate` inputs plus `amount` and `rounding` (a `decimal` rounding-mode name such as `ROUND_HALF_EVEN`) | `fx_rate.convert(Money(amount, base), rounding=...)`; `qeq.core.money` v1 |
 
 `expected.canonical_utf8` and `expected.sha256` are as in the `serialization` area: the expected envelope text written by hand, and its SHA-256 from GNU coreutils `sha256sum`. The products in M007 and M008 were computed with GNU `bc`, never with QEQ code. The test also checks that each value decodes back to an equal value.
+
+## Area `assets` (P1-I10)
+
+`inputs.fixture` names a synthetic specification in `tests/fixtures/specs/synthetic_specs.py`: `equity`, `index_future`, `fx_pair`, `european_option` or `fractional_digital_asset`. `expected.canonical_utf8` is its `qeq.assets.contract_spec` v1 envelope.
+
+The field values were typed in by hand. The bytes were produced from them by Python's standard `json` module (`sort_keys=True`, compact separators), an encoder independent of QEQ, and checked against the ADR-0019 rules. The SHA-256 comes from `hashlib` over those bytes. The readiness suite (`tests/unit/assets/test_multi_asset_readiness.py`) checks each case.

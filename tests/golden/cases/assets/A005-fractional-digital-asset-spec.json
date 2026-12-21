@@ -1,0 +1,14 @@
+{
+  "id": "A005-fractional-digital-asset-spec",
+  "description": "Synthetic fractional digital asset: steps of 1E-8 units, settles in QEQT at T+0",
+  "inputs": {
+    "fixture": "fractional_digital_asset"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"effective_from\":\"2026-01-01\",\"effective_to\":null,\"exercise_style\":null,\"expiry\":null,\"exposure_basis\":\"market_value\",\"fractional\":true,\"lot_size\":\"1E-8\",\"margin_model_id\":null,\"multiplier\":\"1\",\"option_right\":null,\"price_convention\":\"per_unit\",\"quantity_increment\":\"1E-8\",\"quantity_unit\":\"asset_units\",\"quote_currency\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2},\"settlement\":{\"currency\":{\"code\":\"QEQT\",\"kind\":\"digital\",\"precision\":8},\"cycle_days\":0,\"type\":\"physical\"},\"strike\":null,\"tick_table\":[{\"lower\":null,\"tick\":\"0.01\"}]},\"schema\":\"qeq.assets.contract_spec\",\"schema_version\":1}",
+    "sha256": "21877a91f91173b0dbe3a9253b7c2e56d8875b5d00b582a6ee4cb4e06cd40aa8"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from tests/fixtures/specs/synthetic_specs.py and the qeq.assets.contract_spec v1 layout; bytes produced by Python's standard json module (sort_keys=True, compact separators), which is independent of qeq, and checked against the ADR-0019 rules. Python writes Decimal('0.00000001') as 1E-8. SHA-256 from hashlib over those bytes, not from qeq code.",
+  "status": "proposed"
+}

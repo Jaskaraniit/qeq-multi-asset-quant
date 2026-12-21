@@ -1,0 +1,14 @@
+{
+  "id": "A001-equity-spec",
+  "description": "Synthetic cash equity: shares, two-band tick table, T+1 cash settlement in INR",
+  "inputs": {
+    "fixture": "equity"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"effective_from\":\"2026-01-01\",\"effective_to\":null,\"exercise_style\":null,\"expiry\":null,\"exposure_basis\":\"market_value\",\"fractional\":false,\"lot_size\":\"1\",\"margin_model_id\":null,\"multiplier\":\"1\",\"option_right\":null,\"price_convention\":\"per_unit\",\"quantity_increment\":\"1\",\"quantity_unit\":\"shares\",\"quote_currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"settlement\":{\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"cycle_days\":1,\"type\":\"cash\"},\"strike\":null,\"tick_table\":[{\"lower\":null,\"tick\":\"0.01\"},{\"lower\":\"15\",\"tick\":\"0.05\"}]},\"schema\":\"qeq.assets.contract_spec\",\"schema_version\":1}",
+    "sha256": "ce13677b8e1781d0ba72e05087c852f461713cf617125796f80c109288ede28c"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from tests/fixtures/specs/synthetic_specs.py and the qeq.assets.contract_spec v1 layout; bytes produced by Python's standard json module (sort_keys=True, compact separators), which is independent of qeq, and checked against the ADR-0019 rules. Python writes Decimal('0.00000001') as 1E-8. SHA-256 from hashlib over those bytes, not from qeq code.",
+  "status": "proposed"
+}

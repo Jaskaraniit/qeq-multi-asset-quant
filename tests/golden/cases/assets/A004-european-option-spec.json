@@ -1,0 +1,14 @@
+{
+  "id": "A004-european-option-spec",
+  "description": "Synthetic European call: premium per underlying unit, multiplier 100, strike 150 USD",
+  "inputs": {
+    "fixture": "european_option"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"effective_from\":\"2026-01-01\",\"effective_to\":\"2026-06-20\",\"exercise_style\":\"european\",\"expiry\":\"2026-06-19\",\"exposure_basis\":\"delta_adjusted_notional\",\"fractional\":false,\"lot_size\":\"1\",\"margin_model_id\":null,\"multiplier\":\"100\",\"option_right\":\"call\",\"price_convention\":\"premium_per_underlying_unit\",\"quantity_increment\":\"1\",\"quantity_unit\":\"contracts\",\"quote_currency\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2},\"settlement\":{\"currency\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2},\"cycle_days\":1,\"type\":\"cash\"},\"strike\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"150\"},\"tick_table\":[{\"lower\":null,\"tick\":\"0.01\"},{\"lower\":\"3\",\"tick\":\"0.05\"}]},\"schema\":\"qeq.assets.contract_spec\",\"schema_version\":1}",
+    "sha256": "7ed7cbe93991c6aaf1f59da91ebdcf11796496b8e164b38712b0236d85d4360b"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from tests/fixtures/specs/synthetic_specs.py and the qeq.assets.contract_spec v1 layout; bytes produced by Python's standard json module (sort_keys=True, compact separators), which is independent of qeq, and checked against the ADR-0019 rules. Python writes Decimal('0.00000001') as 1E-8. SHA-256 from hashlib over those bytes, not from qeq code.",
+  "status": "proposed"
+}
