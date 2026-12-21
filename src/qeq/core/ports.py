@@ -7,10 +7,11 @@ P1-I05 adds :class:`Clock`; P1-I07 adds :class:`RandomSource` and :class:`IdGene
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Protocol
+from types import TracebackType
+from typing import Protocol, Self, runtime_checkable
 from uuid import UUID
 
-__all__ = ["Clock", "IdGenerator", "RandomSource"]
+__all__ = ["Clock", "IdGenerator", "RandomSource", "UnitOfWork"]
 
 
 class Clock(Protocol):
@@ -56,3 +57,26 @@ class IdGenerator(Protocol):
     def next_uuid(self) -> UUID:
         """A new UUIDv7, greater than every UUID this generator returned before."""
         ...
+
+
+@runtime_checkable
+class UnitOfWork(Protocol):
+    """A transaction over repositories (P1-I15).
+
+    Writes made through the unit's repositories become visible to other units only
+    after :meth:`commit`; :meth:`rollback` discards them. Used as a context manager,
+    the unit commits when the block ends normally and rolls back when it raises.
+    """
+
+    def commit(self) -> None: ...
+
+    def rollback(self) -> None: ...
+
+    def __enter__(self) -> Self: ...
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None: ...
