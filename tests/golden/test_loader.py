@@ -108,6 +108,16 @@ def test_invalid_cases_are_rejected(
         load_case(_write(tmp_path, _valid(**overrides)))
 
 
+@pytest.mark.parametrize("field", ["tolerance_tier", "status"])
+@pytest.mark.parametrize("bad", [["exact"], {"a": 1}, 1, None, True], ids=repr)
+def test_non_string_tier_or_status_is_a_golden_case_error(
+    tmp_path: Path, field: str, bad: object
+) -> None:
+    # Regression: an array or object used to escape as a raw TypeError (unhashable).
+    with pytest.raises(GoldenCaseError, match=f"{field} must be one of"):
+        load_case(_write(tmp_path, _valid(**{field: bad})))
+
+
 def test_duplicate_keys_are_rejected(tmp_path: Path) -> None:
     path = tmp_path / "S999-example.json"
     path.write_text('{"id": "S999-example", "id": "S999-example"}', encoding="utf-8")

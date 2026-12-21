@@ -589,6 +589,38 @@ def test_registry_rejects_duplicates_and_unknown_schemas() -> None:
     assert reason(exc) == {"reason": "invalid_schema"}
 
 
+@pytest.mark.parametrize(
+    ("schema", "version", "why"),
+    [
+        ("qeq.test.Trade", True, "invalid_version"),  # True == 1 must not match version 1
+        ("qeq.test.Trade", False, "invalid_version"),
+        ("qeq.test.Trade", "1", "invalid_version"),
+        ("qeq.test.Trade", 0, "invalid_version"),
+        ("Trade", 1, "invalid_schema"),
+        (7, 1, "invalid_schema"),
+    ],
+)
+def test_registry_lookups_validate_schema_and_version(
+    schema: object, version: object, why: str
+) -> None:
+    calls: list[object] = []
+
+    def encoder(obj: object) -> dict[str, object]:
+        calls.append(obj)
+        return {}
+
+    registry = SchemaRegistry()
+    registry.register("qeq.test.Trade", 1, encoder, _decode_trade)
+    with pytest.raises(DomainValidationError) as exc:
+        registry.is_registered(schema, version)  # type: ignore[arg-type]
+    assert reason(exc) == {"reason": why}
+    with pytest.raises(DomainValidationError) as exc:
+        registry.encode(schema, version, object())  # type: ignore[arg-type]
+    assert reason(exc) == {"reason": why}
+    assert calls == [], "the encoder must not run for an invalid schema or version"
+    assert registry.is_registered("qeq.test.Trade", 1)
+
+
 def test_two_registries_are_independent() -> None:
     first, second = _registry(), SchemaRegistry()
     assert first.is_registered("qeq.test.Trade", 1)

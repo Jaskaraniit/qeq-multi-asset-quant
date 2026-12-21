@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I06 |
-| Version | 0.4.0 (2026-12-20): §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Version | 0.4.1 (2026-12-21): §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -332,7 +332,7 @@ data = registry.encode("qeq.example.Trade", 1, trade).to_bytes()
 trade_again = registry.decode(data)
 ```
 
-A schema name is a dotted ASCII qualified name, and its version is an `int` of at least 1. Registering a `(schema, version)` twice is an error.
+A schema name is a dotted ASCII qualified name, and its version is an `int` of at least 1. Every registry operation (`register`, `is_registered`, `encode`, `decode`) rejects any other schema or version, including a `bool` version, which would otherwise equal `1`. Registering a `(schema, version)` twice is an error.
 
 ### 7.3 Decoding
 
@@ -351,6 +351,7 @@ Golden cases are JSON files under `tests/golden/cases/<area>/` (P1-D10). `tests/
 
 | Version | Change |
 |---|---|
+| 0.4.1 (2026-12-21) | §7.2: every registry operation validates the schema and version (P1-I06 review finding 2) |
 | 0.4.0 (2026-12-20) | §4.5: configuration hash switched to the canonical scheme `qeq-canonical-json-v1` (P1-D19, P1-D25). §7 added by P1-I06: canonical encoding, envelopes, registry, decoding, golden cases |
 | 0.3.1 (2026-12-20) | §6: the WALL-CLOCK exemption covers only methods defined directly in `SystemClock`; nested classes, functions, lambdas, the class body, decorators and defaults are checked (P1-I05 independent review) |
 | 0.3.0 (2026-12-20) | §5 and §6 added by P1-I05: instants, session dates, clocks, exchange and calendar references; static check WALL-CLOCK |

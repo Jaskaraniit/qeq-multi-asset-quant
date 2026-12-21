@@ -464,7 +464,8 @@ class SchemaRegistry:
 
     Create one where it is needed and register explicitly; QEQ has no global registry
     and nothing registers at import. Registering a ``(schema, version)`` twice is
-    rejected.
+    rejected. Every operation validates the schema name and version first, so a
+    ``bool`` version never matches version ``1``.
     """
 
     __slots__ = ("_codecs",)
@@ -487,9 +488,13 @@ class SchemaRegistry:
         self._codecs[(schema, version)] = _Codec(encode, decode)
 
     def is_registered(self, schema: str, version: int) -> bool:
+        """Whether ``(schema, version)`` is registered. An invalid schema name or
+        version (including a ``bool``, which would otherwise equal ``1``) is rejected."""
+        _check_schema(schema, version)
         return (schema, version) in self._codecs
 
     def _codec(self, schema: str, version: int) -> _Codec:
+        _check_schema(schema, version)
         codec = self._codecs.get((schema, version))
         if codec is None:
             raise _fail("schema", f"{schema} version {version} is not registered", "unknown_schema")

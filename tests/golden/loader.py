@@ -106,11 +106,13 @@ def load_case(path: Path) -> GoldenCase:
             f"{where}: id {case_id!r} must look like 'S001-name' and match the file name"
         )
     provenance = _text(raw, "provenance", where)
+    # Check the type before membership: an array or object is unhashable and would
+    # otherwise escape as a raw TypeError.
     tier = raw["tolerance_tier"]
-    if tier not in TOLERANCE_TIERS:
+    if not isinstance(tier, str) or tier not in TOLERANCE_TIERS:
         raise GoldenCaseError(f"{where}: tolerance_tier must be one of {sorted(TOLERANCE_TIERS)}")
     status = raw["status"]
-    if status not in STATUSES:
+    if not isinstance(status, str) or status not in STATUSES:
         raise GoldenCaseError(f"{where}: status must be one of {sorted(STATUSES)}")
 
     verified_by: str | None = None
