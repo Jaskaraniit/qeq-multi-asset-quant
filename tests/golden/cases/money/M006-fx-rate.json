@@ -1,0 +1,19 @@
+{
+  "id": "M006-fx-rate",
+  "description": "An FX rate with its source and UTC observation time",
+  "inputs": {
+    "type": "fx_rate",
+    "base": "USD",
+    "quote": "INR",
+    "rate": "83.2145",
+    "source": "test-feed",
+    "as_of": "2026-12-18T16:00:00+05:30"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"as_of\":\"2026-12-18T10:30:00.000000Z\",\"base\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2},\"quote\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"rate\":\"83.2145\",\"source\":\"test-feed\"},\"schema\":\"qeq.core.fx_rate\",\"schema_version\":1}",
+    "sha256": "af0679c5c4a2582265e5ae3bb092448eca44a197e7c99ddbf49bb8b0eb9c429e"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 canonical rules and the qeq.core.money v1 field layout (envelope keys data, schema, schema_version; currency keys code, kind, precision; Decimal as str(value) with its exponent). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum, not with qeq code. The observation time 16:00 at +05:30 is 10:30 UTC.",
+  "status": "proposed"
+}

@@ -11,4 +11,5 @@ It runs in the `typing_negative` nox session, on Windows and Linux CI, and is a 
 
 | File | Checks |
 |---|---|
+| `money_misuse.py` | `Money` cannot be built from a float, mixed with plain numbers, summed with `sum()`, multiplied by a float or by money, compared with a number, turned into a float, or quantized or converted without a rounding mode (AC-P1-10) |
 | `ids_type_confusion.py` | The ten identifier types of `qeq.core.ids`, a plain `UUID` and `ContentId` cannot be used for one another (AC-P1-09) |

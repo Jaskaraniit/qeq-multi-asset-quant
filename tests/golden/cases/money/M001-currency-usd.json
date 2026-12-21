@@ -1,0 +1,15 @@
+{
+  "id": "M001-currency-usd",
+  "description": "Built-in USD encodes code, kind and precision",
+  "inputs": {
+    "type": "currency",
+    "code": "USD"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2},\"schema\":\"qeq.core.currency\",\"schema_version\":1}",
+    "sha256": "230d102f843ed1bc8e7ac5b75b7eb92771d06f77492ef4a5641899ec22aa39f6"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 canonical rules and the qeq.core.money v1 field layout (envelope keys data, schema, schema_version; currency keys code, kind, precision; Decimal as str(value) with its exponent). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum, not with qeq code.",
+  "status": "proposed"
+}

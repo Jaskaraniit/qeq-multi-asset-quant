@@ -1,0 +1,21 @@
+{
+  "id": "M008-convert-round-up",
+  "description": "0.10 USD at 83.2145 is exactly 8.321450 INR; ROUND_UP (away from zero) to 2 places gives 8.33",
+  "inputs": {
+    "type": "convert",
+    "base": "USD",
+    "quote": "INR",
+    "rate": "83.2145",
+    "source": "test-feed",
+    "as_of": "2026-12-18T10:30:00+00:00",
+    "amount": "0.10",
+    "rounding": "ROUND_UP"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"amount\":\"8.33\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2}},\"schema\":\"qeq.core.money\",\"schema_version\":1}",
+    "sha256": "ae2f78f3e8d9e2212e9c7543960b3630e51930605cf625d56c718fe453d02650"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 canonical rules and the qeq.core.money v1 field layout (envelope keys data, schema, schema_version; currency keys code, kind, precision; Decimal as str(value) with its exponent). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum, not with qeq code. The product 0.10 x 83.2145 = 8.321450 was computed with GNU bc; rounding away from zero (ROUND_UP) to 2 places gives 8.33.",
+  "status": "proposed"
+}

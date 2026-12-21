@@ -1,0 +1,16 @@
+{
+  "id": "M004-money-signed-zero",
+  "description": "Money -0.00 USD is stored and encoded as positive zero 0.00 (P1-D04)",
+  "inputs": {
+    "type": "money",
+    "amount": "-0.00",
+    "currency": "USD"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"amount\":\"0.00\",\"currency\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2}},\"schema\":\"qeq.core.money\",\"schema_version\":1}",
+    "sha256": "a31d23c1f9c3578ca6444bc4683dc239614a5703d96647d24c4ea19f24850e1f"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 canonical rules and the qeq.core.money v1 field layout (envelope keys data, schema, schema_version; currency keys code, kind, precision; Decimal as str(value) with its exponent). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum, not with qeq code.",
+  "status": "proposed"
+}
