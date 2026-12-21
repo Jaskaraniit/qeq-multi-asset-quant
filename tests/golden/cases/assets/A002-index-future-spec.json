@@ -1,0 +1,14 @@
+{
+  "id": "A002-index-future-spec",
+  "description": "Synthetic index future: 50 x index points, daily variation margin, expiry, margin-model id",
+  "inputs": {
+    "fixture": "index_future"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"effective_from\":\"2026-01-01\",\"effective_to\":\"2026-03-27\",\"exercise_style\":null,\"expiry\":\"2026-03-26\",\"exposure_basis\":\"notional\",\"fractional\":false,\"lot_size\":\"1\",\"margin_model_id\":\"span.synthetic\",\"multiplier\":\"50\",\"option_right\":null,\"price_convention\":\"index_points\",\"quantity_increment\":\"1\",\"quantity_unit\":\"contracts\",\"quote_currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"settlement\":{\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"cycle_days\":1,\"type\":\"daily_variation_margin\"},\"strike\":null,\"tick_table\":[{\"lower\":null,\"tick\":\"0.05\"}]},\"schema\":\"qeq.assets.contract_spec\",\"schema_version\":1}",
+    "sha256": "ad1356a5d0710731bb2668be216682457db804da80a37370e2f8c16e6cf045f2"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from tests/fixtures/specs/synthetic_specs.py and the qeq.assets.contract_spec v1 layout; bytes produced by Python's standard json module (sort_keys=True, compact separators), which is independent of qeq, and checked against the ADR-0019 rules. Python writes Decimal('0.00000001') as 1E-8. SHA-256 from hashlib over those bytes, not from qeq code.",
+  "status": "proposed"
+}

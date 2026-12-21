@@ -1,0 +1,14 @@
+{
+  "id": "A003-fx-pair-spec",
+  "description": "Synthetic spot FX pair: base-currency quantity in lots of 1000, quote per base, T+2 physical",
+  "inputs": {
+    "fixture": "fx_pair"
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"effective_from\":\"2026-01-01\",\"effective_to\":null,\"exercise_style\":null,\"expiry\":null,\"exposure_basis\":\"base_notional\",\"fractional\":false,\"lot_size\":\"1000\",\"margin_model_id\":null,\"multiplier\":\"1\",\"option_right\":null,\"price_convention\":\"quote_per_base\",\"quantity_increment\":\"1\",\"quantity_unit\":\"base_currency\",\"quote_currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"settlement\":{\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"cycle_days\":2,\"type\":\"physical\"},\"strike\":null,\"tick_table\":[{\"lower\":null,\"tick\":\"0.0001\"}]},\"schema\":\"qeq.assets.contract_spec\",\"schema_version\":1}",
+    "sha256": "c5928fa468092d9e13445cd5d3ff9e649a1b88e7ae8fd7b1d83a74cb089ff0aa"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from tests/fixtures/specs/synthetic_specs.py and the qeq.assets.contract_spec v1 layout; bytes produced by Python's standard json module (sort_keys=True, compact separators), which is independent of qeq, and checked against the ADR-0019 rules. Python writes Decimal('0.00000001') as 1E-8. SHA-256 from hashlib over those bytes, not from qeq code.",
+  "status": "proposed"
+}

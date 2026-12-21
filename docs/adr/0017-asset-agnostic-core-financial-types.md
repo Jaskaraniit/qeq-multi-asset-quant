@@ -28,3 +28,15 @@ QEQ starts with equities and ETFs but must later support futures, FX, digital as
 + Later asset classes are additions behind existing interfaces, not rewrites.
 + No phase is moved forward.
 − Slightly more abstraction in P1 than equities alone require.
+
+## Amendment (2026-12-21): interface split, decision P1-D12
+
+Decision P1-D12 was **decided by the implementer under the owner's delegation** of 2026-12-21; the owner has not reviewed it. It splits the single asset-class module interface of SYSTEM_ARCHITECTURE section 8.1 into small protocols.
+- **Defined in Phase 1** (`qeq.assets.base`, P1-I10):
+  - `ExposureModel`: `exposure`, `quantity_for_exposure` and `order_notional`;
+  - `ContractValidation`: `check_quantity` and `check_price`;
+  - `ShortSaleRule`: `may_short`, where unknown borrow availability means "no".
+- **Defined later, by the phases that need them:** `LedgerPosting`, `LifecycleEvents`, `MarginModel` and `RiskFactorModel`.
+- **Margin.** `ContractSpec` carries only a `margin_model_id`.
+
+No method or capability of SYSTEM_ARCHITECTURE section 8.1 is removed; the later ones are deferred to the phases that own their types.

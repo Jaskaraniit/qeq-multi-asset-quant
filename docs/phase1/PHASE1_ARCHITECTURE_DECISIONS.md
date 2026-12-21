@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.10 (2026-12-21) — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.11 (2026-12-21) — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -29,7 +29,8 @@
 | P1-D03, P1-D26 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I07 (§3.3, §3.20). Not an owner approval: the owner delegated the decision |
 | P1-D04 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I08 (§3.21), recorded in ADR-0020. Stricter than the §3.4 recommendation: every lossy signal is trapped. Not an owner approval |
 | P1-D27 | **Decided under delegated authority** (2026-12-21) by the implementer: details P1-I09 needed (§3.22). Not an owner approval |
-| P1-D06, P1-D07, P1-D11, P1-D12 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
+| P1-D07, P1-D12, P1-D28 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I10 (§3.23). P1-D07 and P1-D12 as recommended in §3.7 and §3.12; P1-D12 recorded as an amendment to ADR-0017. Not owner approvals |
+| P1-D06, P1-D11 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
 
 ## 2a. Summary
 
@@ -272,6 +273,28 @@ The P1-I09 task left these details open. The implementer decided them under the 
 - **Static rule FLOAT-BOUNDARY (AC-P1-11).** The rule is syntactic and stricter than the criterion. It rejects every float conversion in `src/qeq` outside the two boundary functions, because it cannot know argument types.
 - **Implementation.** `qeq.core.quantity` reuses the P1-D04 helpers of `qeq.core.money`, so the policy is implemented once.
 
+### 3.23 P1-D07, P1-D12 and P1-D28 — Asset classes, the module interface and contract-spec details (decided under delegated authority, 2026-12-21)
+
+The owner delegated P1-D07 and P1-D12 on 2026-12-21. The implementer decided them for P1-I10, together with the details P1-I10 needed (P1-D28). None of these is owner-approved.
+
+- **P1-D07: as recommended in §3.7.** `AssetClass` has six members with stable values: `equity`, `etf`, `future`, `option`, `fx`, `digital_asset` (`qeq/core/enums.py`). There was no concrete problem with the recommendation. Bonds and commodities wait for OD-002.
+- **P1-D12: as recommended in §3.12, recorded in ADR-0017.** Phase 1 defines only three protocols:
+  - `ExposureModel`: `exposure`, `quantity_for_exposure`, `order_notional`;
+  - `ContractValidation`: `check_quantity`, `check_price`;
+  - `ShortSaleRule`: `may_short`, where `borrow_available=None` means "no".
+
+  `ContractSpec` keeps a `margin_model_id` only. The other protocols are defined by the phases that need them.
+- **P1-D28: contract-spec details.**
+  - **No defaults.** Every unit, convention, currency, settlement and exposure basis is stated. Only the optional fields default to `None`: validity end, margin-model ID, expiry and option attributes.
+  - **Quantities.** Increment, lot size and multiplier are positive `Decimal`s. A non-fractional contract has a whole-number increment, and the lot size is an exact multiple of the increment, checked by integer arithmetic.
+  - **Tick rule.** A `TickTable` of `TickBand(lower, tick)`. The first band has `lower=None` and covers all lower prices; later lower bounds increase strictly, so every price, including a negative one, has exactly one tick. A single tick is a one-band table.
+  - **Settlement.** `SettlementSpec(type, cycle_days, currency)`, with `cycle_days` an integer from 0 to 30 and the settlement currency required.
+  - **Validity.** `effective_from` (inclusive) to `effective_to` (exclusive, or `None`). The same convention applies to `Listing` and `InstrumentIdentifier` validity.
+  - **Options.** `exercise_style` (European or American), `option_right` (call or put) and `strike` (a `Price`) come together, and an option needs an `expiry`. A future may have an `expiry` alone.
+  - **Identifiers.** `IdentifierScheme` is `isin`, `figi`, `ticker` or `provider`. Names, symbols and identifier values are 1–128 printable ASCII characters.
+  - **Schemas.** Four schemas, each at v1 with a fixed field set: `qeq.assets.contract_spec`, `qeq.assets.instrument`, `qeq.assets.listing` and `qeq.assets.instrument_identifier`.
+  - **Kernel check.** The "no asset-class names in kernel logic" check is a test, `tests/static/test_no_asset_class_names.py`, over `qeq.core` (except `enums.py`) and the two asset-agnostic `qeq.assets` modules.
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -286,6 +309,7 @@ The P1-I09 task left these details open. The implementer decided them under the 
 
 | Version | Change |
 |---|---|
+| 0.1.11 (2026-12-21) | §2 and §3.23: P1-D07, P1-D12 and P1-D28 decided under delegation for P1-I10; ADR-0017 amended. No earlier decision changed |
 | 0.1.10 (2026-12-21) | §2 and §3.22: P1-D27 (P1-I09 details) decided under delegation. No earlier decision changed |
 | 0.1.9 (2026-12-21) | §2 and §3.21: P1-D04 decided under delegation for P1-I08, stricter than the §3.4 recommendation (every lossy signal trapped); ADR-0020 added. No earlier decision changed |
 | 0.1.8 (2026-12-21) | §2: the owner delegated P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 to the implementer. §3.20 added: P1-D03 and P1-D26 decided under that delegation for P1-I07. No earlier decision changed |

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I09 |
-| Version | 0.7.0 (2026-12-21): §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I10 |
+| Version | 0.8.0 (2026-12-21): §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -442,10 +442,36 @@ Conversion raises for NaN and infinities, for values beyond the double range, an
 
 Static rule FLOAT-BOUNDARY rejects every other `float(...)` call, `float` passed as a converter (`map(float, ...)`), NumPy float-type call, float `dtype=` or `.astype(...)`, and `.__float__()` call in `src/qeq`. Annotations and `isinstance(x, float)` are allowed.
 
+## 11. Contract specifications and instruments (`qeq.assets`)
+
+### 11.1 Rules
+
+- **Put class-specific behaviour in data.** A `ContractSpec` states the quantity unit and increment, lot size, fractional flag, multiplier, price convention, tick table, quote currency, settlement (type, T+n cycle and currency), exposure basis and validity, plus optional margin-model ID, expiry and option attributes. Nothing defaults to "shares" or to a currency.
+- **Never branch on an asset class in kernel code.** `tests/static/test_no_asset_class_names.py` fails if `qeq.core` (except `enums.py`) or `qeq.assets.base` and `qeq.assets.instrument` mention an `AssetClass` member or its value (AC-P1-12). Asset-class behaviour goes in an asset-class module that implements the protocols below.
+- **Use `spec.quantity(...)` and `spec.price(...)`** to build values in a contract's unit, currency and convention. `spec.tick_for(price)` gives the tick at a price.
+
+### 11.2 Protocols (P1-D12)
+
+Phase 1 defines three protocols in `qeq.assets.base`:
+- `ExposureModel`: `exposure`, `quantity_for_exposure` and `order_notional`;
+- `ContractValidation`: `check_quantity` and `check_price`;
+- `ShortSaleRule`: `may_short`, where unknown borrow availability means "no".
+
+`MarginModel`, `LedgerPosting`, `LifecycleEvents` and `RiskFactorModel` arrive with the phases that need them.
+
+### 11.3 Instruments
+
+`Instrument` (internal `InstrumentId`, `AssetClass`, name), `Listing` (venue, symbol, contract spec, validity) and `InstrumentIdentifier` (scheme, value, validity) are value types (ADR-0014). Validity runs from `valid_from` (inclusive) to `valid_to` (exclusive, or `None`). Resolving a symbol as of a date is reference-data logic (P2).
+
+### 11.4 Synthetic specifications
+
+`tests/fixtures/specs/synthetic_specs.py` holds an equity, an index future, a spot FX pair, a European option and a fractional digital asset. They are invented and stand for no real instrument. The readiness suite checks each against a golden case (`tests/golden/cases/assets/`).
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.8.0 (2026-12-21) | §11 added by P1-I10: contract specifications, protocols, instruments, synthetic specifications |
 | 0.7.0 (2026-12-21) | §6: rule FLOAT-BOUNDARY. §10 added by P1-I09: quantities, prices and the float boundary |
 | 0.6.0 (2026-12-21) | §9 added by P1-I08: money, currencies, FX and the Decimal policy (P1-D04) |
 | 0.5.0 (2026-12-21) | §6: rules RANDOMNESS and UUID-GEN. §8 added by P1-I07: typed identifiers, ID generation, randomness, negative typing tests |
