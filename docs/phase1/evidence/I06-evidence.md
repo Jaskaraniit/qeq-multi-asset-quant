@@ -3,20 +3,20 @@
 | Field | Value |
 |---|---|
 | Increment | P1-I06: canonical serialization core and golden-test conventions |
-| Produced | 2026-12-20, by the implementer (author role, PHASE1_ACCEPTANCE_CRITERIA §1), from a **local Linux x86-64 run** (CPython 3.13.18, `uv run --locked nox`) on a clean checkout of commit **`8bf97cd424ea33cc5afaa1ce8791c0912d43960f`** (branch `phase-1/P1-I06`, based on `main` at `f3cefb3`, P1-I05 merged) |
-| Commits | `8bf97cd424ea33cc5afaa1ce8791c0912d43960f` is the implementation. The next commit adds only this evidence file. Pull request #6 records that final head and its Windows and Linux CI runs |
-| Status | **Prepared for independent review. Not accepted.** Owner-side Windows evidence (IG-3) is pending |
+| Produced | 2026-12-20, by the implementer (author role, PHASE1_ACCEPTANCE_CRITERIA §1), from a **local Linux x86-64 run** (CPython 3.13.18, `uv run --locked nox`) on a clean checkout of commit **`ba0d2c6e279bb21fab9b25d532d8749251378c2c`** (branch `phase-1/P1-I06`, based on `main` at `f3cefb3`, P1-I05 merged) |
+| Commits | `8bf97cd` implementation; `340121c` first evidence; `ba0d2c6e279bb21fab9b25d532d8749251378c2c` corrections for the four review findings (§1.2). The next commit adds only this evidence file. Pull request #6 records that final head and its Windows and Linux CI runs |
+| Status | **Corrected after review (four findings, §1.2). Prepared for re-review. Not accepted.** Owner-side Windows evidence (IG-3) is pending for the final head. Earlier IG-3 runs, if any, do not cover this correction |
 | `uv.lock` | SHA-256 `2e868b7b00593fac694f82770edc4c87ad7a1c966e958495eb5dd228b1bd86a5`, unchanged from `main`. No dependency added or changed |
 | `pyproject.toml` | Test paths only: `tests/golden` added to pytest `pythonpath` and mypy `mypy_path`, so the tests can import `loader.py` |
 | Owner decisions applied | P1-D08 (canonical JSON, SHA-256; ADR-0019), P1-D10 (JSON golden cases), P1-D24 (clarifications 1–14), P1-D25 (configuration hash over an envelope, `content_hash`, scheme `qeq-canonical-json-v1`), P1-D19 (transition completed), P1-D02, P1-D16 |
 
 ## 1. Test results
 
-`813` tests: **813 passed, 0 failed, 0 skipped, 0 xfailed**. The P1-D19 strict xfail from P1-I04 is removed: `test_config_hash_uses_the_p1_i06_canonical_encoding` now passes normally. No xfail remains in the suite.
+`829` tests: **829 passed, 0 failed, 0 skipped, 0 xfailed**. The P1-D19 strict xfail from P1-I04 is removed: `test_config_hash_uses_the_p1_i06_canonical_encoding` now passes normally. No xfail remains in the suite.
 
 | Test file | Tests |
 |---|---|
-| `tests/golden/test_loader.py` | 29 |
+| `tests/golden/test_loader.py` | 39 |
 | `tests/static/test_wall_clock.py` | 23 |
 | `tests/test_smoke.py` | 3 |
 | `tests/tools/test_check_coverage.py` | 21 |
@@ -26,7 +26,7 @@
 | `tests/unit/cli/test_main.py` | 9 |
 | `tests/unit/core/test_calendar.py` | 62 |
 | `tests/unit/core/test_errors.py` | 98 |
-| `tests/unit/core/test_serialization.py` | 188 |
+| `tests/unit/core/test_serialization.py` | 194 |
 | `tests/unit/core/test_time.py` | 95 |
 | `tests/unit/infra/test_config.py` | 61 |
 | `tests/unit/infra/test_logging.py` | 66 |
@@ -48,9 +48,19 @@ New in P1-I06: `tests/unit/core/test_serialization.py`, `tests/golden/test_loade
 | Envelope and registry | Validation (9 cases), round trip, duplicate and unknown schemas, independent registries, 7 malformed envelopes |
 | Round trips (property) | Every canonical value parses back with a stable hash; `Decimal` keeps its exact text; instants, dates, text and integers round-trip; analytics floats round-trip through `repr` |
 | Deterministic output | `test_output_is_deterministic_across_repeated_runs`, the property tests, and the golden cases on two operating systems |
-| Golden loader | 29 tests: missing provenance and every other field rule, duplicate keys, invalid UTF-8, verified-case fields, an empty area |
+| Golden loader | 39 tests: missing provenance and every other field rule, duplicate keys, invalid UTF-8, verified-case fields, an empty area |
 | Altered expectations fail | `test_altered_expected_bytes_fail` (all 10 cases) and `test_altered_expected_hash_fails` (all 9 hashed cases): changing one character of an expected value makes the comparison raise `AssertionError` |
 | Configuration hash migration | §3 |
+| Registry lookup validation | `test_registry_lookups_validate_schema_and_version` (6 cases: `True`, `False`, `"1"`, `0`, `"Trade"`, `7`); the encoder must not run |
+
+### 1.2 Corrections after review (`ba0d2c6e279bb21fab9b25d532d8749251378c2c`)
+
+| # | Finding | Fix | Regression tests |
+|---|---|---|---|
+| 1 | The golden loader tested `tolerance_tier` and `status` for set membership before checking their type, so an array or object raised a raw `TypeError` (unhashable) | The type is checked first; anything that is not one of the allowed strings raises `GoldenCaseError` | `test_non_string_tier_or_status_is_a_golden_case_error`: 10 cases (array, object, number, null, bool for each field). The array and object cases fail on `340121c` |
+| 2 | `SchemaRegistry.is_registered` and the lookup used by `encode` did not validate their arguments: `is_registered(schema, True)` returned `True` because `True == 1`, and `encode` reached the codec before the envelope rejected the version | `is_registered` and every lookup call `_check_schema` first; an invalid schema or version raises `DomainValidationError` before any encoder runs | `test_registry_lookups_validate_schema_and_version`: 6 cases; all fail on `340121c` |
+| 3 | The S010 provenance described Python's float exponent range loosely | Reworded: exponent notation when the decimal exponent is below −4 or at least 16. **Expected bytes unchanged** | Golden S010 still passes with the same bytes |
+| 4 | `src/qeq/infra/config.py` still had a comment describing the interim hash | Comment removed | — |
 
 ## 2. Golden cases (`tests/golden/cases/serialization`)
 
@@ -91,7 +101,7 @@ S001 (an envelope with every type) and S009 (the configuration defaults) are the
 
 | File | Statements | Missed | Branches | Missed branches | Line | Branch | Floor (line / branch) |
 |---|---|---|---|---|---|---|---|
-| `src/qeq/core/serialization.py` | 275 | 0 | 102 | 0 | **100.0 %** | **100.0 %** | `qeq.core.serialization`: 95 % / 90 % |
+| `src/qeq/core/serialization.py` | 277 | 0 | 102 | 0 | **100.0 %** | **100.0 %** | `qeq.core.serialization`: 95 % / 90 % |
 | `src/qeq/infra/config.py` | 179 | 2 | 48 | 0 | **98.9 %** | **100.0 %** | `qeq.infra.*`: 85 % / 75 % |
 
 ## 5. Nox sessions
