@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
-| Version | 0.3.5 (2026-12-20) — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.3.6 (2026-12-21) — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -50,7 +50,7 @@ qeq/
 │   ├── compose/                 # docker-compose files (postgres-only, full-stack)
 │   └── scripts/                 # ops scripts, each in .ps1 and .sh variants
 ├── frontend/                    # React + TypeScript app (created in P8)
-└── tools/                       # dev utilities: docs consistency checker, coverage floors, static checks (check_static.py), schema exporters
+└── tools/                       # dev utilities: docs consistency checker, coverage floors, static checks (check_static.py), negative typing (check_negative_typing.py), schema exporters
 ```
 
 Runtime data lives **outside** the repository at a configured `QEQ_DATA_ROOT` (DATA §3).
@@ -63,7 +63,7 @@ src/qeq/
 ├── bootstrap.py                 # composition root and `qeq` console-script entry point (P1-D17, contract C10)
 ├── py.typed
 ├── core/                        # domain kernel — depends on nothing in qeq
-│   ├── ids.py                   # InstrumentId, ListingId, AccountId, RunId ...
+│   ├── ids.py                   # ten typed UUIDv7 IDs, Uuid7Generator, DeterministicIdGenerator, ContentId (P1-I07)
 │   ├── enums.py                 # AssetClass, Side, OrderType, TimeInForce ...
 │   ├── money.py                 # Currency (with precision), Money (Decimal), FxRate
 │   ├── quantity.py              # Quantity, QuantityUnit, Price, PriceConvention (SYSTEM_ARCHITECTURE §8.1)
@@ -72,7 +72,7 @@ src/qeq/
 │   ├── errors.py                # QeqError hierarchy
 │   ├── analytics.py             # float analytics boundary (P1-D15)
 │   ├── serialization.py         # canonical encoding, envelope, schema registry, content hashing (P1-D15; P1-I06, ADR-0019)
-│   └── ports.py                 # shared Protocols (Clock since P1-I05; RandomSource, IdGenerator later)
+│   └── ports.py                 # shared Protocols (Clock since P1-I05; RandomSource, IdGenerator since P1-I07)
 ├── assets/                      # asset-class domain modules (SYSTEM_ARCHITECTURE §8)
 │   ├── instrument.py            # instrument value types (P1-D15)
 │   ├── base.py                  # AssetClassModule protocol, ContractSpec, SettlementSpec, ExposureBasis, MarginModel port
@@ -216,7 +216,8 @@ tests/
 ├── api/                         # P8
 ├── e2e/                         # full flows: ingest → backtest → report; paper trading (P9)
 ├── security/                    # authz matrix tests, secret-leak tests
-├── static/                      # static architecture checks and their negative tests (WALL-CLOCK since P1-I05)
+├── static/                      # static architecture checks and their negative tests (WALL-CLOCK since P1-I05; RANDOMNESS, UUID-GEN since P1-I07)
+├── typing/                      # negative typing tests: code that must fail mypy (P1-I07)
 ├── tools/                       # tests of tools/ (docs checker, coverage floors, static checks)
 └── fixtures/                    # small synthetic datasets (generated, deterministic)
 ```
@@ -246,6 +247,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.3.6 (2026-12-21) | P1-I07: §3 describes `core/ids.py`, the new ports and `tools/check_negative_typing.py`; §6 adds `tests/typing/`. No contract changed |
 | 0.3.5 (2026-12-20) | P1-I06: §3 describes `core/serialization.py`; §6 describes `tests/golden/` (README, loader, JSON cases, P1-D10). No contract changed |
 | 0.3.4 (2026-12-20) | P1-I05: §3 lists the contents of `core/time.py`, `core/calendar.py` and `core/ports.py`, and `tools/check_static.py`; §6 adds `tests/static/` and `tests/tools/` (PHASE1_TEST_STRATEGY §2). No contract changed |
 | 0.3.3 (2026-12-20) | §4: C10 extended to the root package `qeq` (contract `C10-root`), after independent review of P1-I04. The meaning of C1–C9 is unchanged |

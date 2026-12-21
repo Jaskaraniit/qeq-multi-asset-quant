@@ -27,6 +27,7 @@ nox.options.sessions = [
     "types",
     "contracts",
     "static",
+    "typing_negative",
     "docs_check",
     "tests",
     "coverage",
@@ -70,7 +71,7 @@ def contracts(session: nox.Session) -> None:
 def static(session: nox.Session) -> None:
     """Static architecture checks (tools/check_static.py, P1-I05).
 
-    Rule WALL-CLOCK (AC-P1-07): only qeq.core.time.SystemClock reads the wall clock.
+    Rules WALL-CLOCK (AC-P1-07; P1-I05), RANDOMNESS and UUID-GEN (IG-7; P1-I07).
     Mandatory gate from P1-I05 onward; its negative tests are in tests/static/.
     """
     session.run(
@@ -78,6 +79,24 @@ def static(session: nox.Session) -> None:
         str(ROOT / "tools" / "check_static.py"),
         "--root",
         str(ROOT / "src" / "qeq"),
+        external=True,
+    )
+
+
+@nox.session(python=False)
+def typing_negative(session: nox.Session) -> None:
+    """Negative typing tests (tools/check_negative_typing.py, P1-I07).
+
+    Code in tests/typing/ must fail mypy --strict exactly where it is marked
+    '# expect[code]'. Mandatory gate from P1-I07 (PHASE1_ACCEPTANCE_CRITERIA §2.1).
+    """
+    session.run(
+        sys.executable,
+        str(ROOT / "tools" / "check_negative_typing.py"),
+        "--dir",
+        str(ROOT / "tests" / "typing"),
+        "--config",
+        str(ROOT / "pyproject.toml"),
         external=True,
     )
 

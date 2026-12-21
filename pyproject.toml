@@ -104,6 +104,9 @@ files = ["src", "tests", "tools", "noxfile.py"]
 mypy_path = "src:tools:tests/golden"
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+# tests/typing/ holds code that must NOT type-check (negative typing tests, P1-I07).
+# It is checked by tools/check_negative_typing.py (nox session typing_negative).
+exclude = ["^tests/typing/"]
 
 # --------------------------------------------------------------------------- pytest
 [tool.pytest.ini_options]

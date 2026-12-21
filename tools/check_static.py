@@ -1,4 +1,15 @@
-"""QEQ static architecture checks (P1-I05): rules no runtime test can catch.
+"""QEQ static architecture checks (P1-I05, P1-I07): rules no runtime test can catch.
+
+Rule ``RANDOMNESS`` (P1-I07; PHASE1_TEST_STRATEGY §3, IG-7): randomness only through an
+injected :class:`qeq.core.ports.RandomSource`. Forbidden in ``src/qeq``: the ``random``
+module and ``numpy.random`` (any use, including the import), ``secrets.*``,
+``os.urandom`` and ``os.getrandom``. Only the directly defined methods of
+``qeq.core.ids.SystemRandomSource`` may use ``secrets``.
+
+Rule ``UUID-GEN`` (P1-I07): UUIDs only through :class:`qeq.core.ports.IdGenerator`.
+``uuid.uuid1``, ``uuid3``, ``uuid4``, ``uuid5``, ``uuid6``, ``uuid7``, ``uuid8`` and
+``uuid.getnode`` are forbidden everywhere in ``src/qeq``; the QEQ generator builds the
+UUIDv7 bits itself.
 
 Rule ``WALL-CLOCK`` (AC-P1-07; PHASE1_TEST_STRATEGY §3): only
 ``qeq.core.time.SystemClock`` may read the wall clock. Everywhere else in
@@ -44,7 +55,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 DEFAULT_ROOT = Path("src/qeq")
-RULES = ("WALL-CLOCK",)
+RULES = ("WALL-CLOCK", "RANDOMNESS", "UUID-GEN")
 
 #: Fully qualified names that read the wall clock.
 FORBIDDEN: frozenset[str] = frozenset(
@@ -57,12 +68,55 @@ FORBIDDEN: frozenset[str] = frozenset(
         "time.time_ns",
     }
 )
-#: Modules whose names the resolver tracks.
-TRACKED_MODULES: frozenset[str] = frozenset({"datetime", "time"})
+#: ``uuid`` functions that generate UUIDs (rule UUID-GEN).
+UUID_GENERATORS: frozenset[str] = frozenset(
+    {f"uuid.uuid{n}" for n in (1, 3, 4, 5, 6, 7, 8)} | {"uuid.getnode"}
+)
+#: Modules whose names the resolver tracks (top-level package names).
+TRACKED_MODULES: frozenset[str] = frozenset(
+    {"datetime", "time", "random", "secrets", "os", "numpy", "uuid"}
+)
 #: The one place allowed to read the wall clock: (path relative to the root's
 #: parent, i.e. ``qeq/...``, and the top-level class whose directly defined
 #: methods may read it).
 ALLOWED: tuple[PurePosixPath, str] = (PurePosixPath("qeq/core/time.py"), "SystemClock")
+#: The one place allowed to draw operating-system randomness.
+ALLOWED_RANDOMNESS: tuple[PurePosixPath, str] = (
+    PurePosixPath("qeq/core/ids.py"),
+    "SystemRandomSource",
+)
+_MESSAGES: dict[str, str] = {
+    "WALL-CLOCK": "reads the wall clock; only SystemClock may (inject a Clock)",
+    "RANDOMNESS": "draws randomness; only SystemRandomSource may (inject a RandomSource)",
+    "UUID-GEN": "generates a UUID; use an IdGenerator",
+}
+_STAR_RULES: dict[str, str] = {
+    "datetime": "WALL-CLOCK",
+    "time": "WALL-CLOCK",
+    "random": "RANDOMNESS",
+    "secrets": "RANDOMNESS",
+    "os": "RANDOMNESS",
+    "numpy": "RANDOMNESS",
+    "uuid": "UUID-GEN",
+}
+
+
+def rule_of(qualified: str | None) -> str | None:
+    """The rule a fully qualified name breaks, or ``None``."""
+    if qualified is None:
+        return None
+    if qualified in FORBIDDEN:
+        return "WALL-CLOCK"
+    if qualified in {
+        "random",
+        "numpy.random",
+        "os.urandom",
+        "os.getrandom",
+    } or qualified.startswith(("random.", "numpy.random.", "secrets.")):
+        return "RANDOMNESS"
+    if qualified in UUID_GENERATORS:
+        return "UUID-GEN"
+    return None
 
 
 @dataclass(frozen=True, order=True)
@@ -77,10 +131,10 @@ class Problem:
         return f"{self.path}:{self.line}:{self.col}: {self.rule} {self.message}"
 
 
-class _WallClockVisitor(ast.NodeVisitor):
-    def __init__(self, display_path: str, allowed_class: str | None) -> None:
+class _StaticVisitor(ast.NodeVisitor):
+    def __init__(self, display_path: str, allowed_classes: dict[str, str]) -> None:
         self.display_path = display_path
-        self.allowed_class = allowed_class
+        self.allowed_classes = allowed_classes
         self.names: dict[str, str] = {}
         # Lexical scopes from the module down: ("class", name), ("def", name) or
         # ("lambda", "<lambda>").
@@ -96,25 +150,26 @@ class _WallClockVisitor(ast.NodeVisitor):
             return None if base is None else f"{base}.{node.attr}"
         return None
 
-    def _allowed(self) -> bool:
-        """True only in the body of a method defined directly in the allowed class."""
+    def _allowed(self, rule: str) -> bool:
+        """True only in the body of a method defined directly in the rule's allowed class."""
+        allowed_class = self.allowed_classes.get(rule)
         return (
-            self.allowed_class is not None
+            allowed_class is not None
             and len(self.scopes) == 2
-            and self.scopes[0] == ("class", self.allowed_class)
+            and self.scopes[0] == ("class", allowed_class)
             and self.scopes[1][0] == "def"
         )
 
-    def _report(self, node: ast.AST, what: str) -> None:
-        if self._allowed():
+    def _report(self, node: ast.AST, what: str, rule: str) -> None:
+        if self._allowed(rule):
             return
         self.problems.append(
             Problem(
                 self.display_path,
                 getattr(node, "lineno", 0),
                 getattr(node, "col_offset", 0) + 1,
-                "WALL-CLOCK",
-                f"{what} reads the wall clock; only SystemClock may (inject a Clock)",
+                rule,
+                f"{what} {_MESSAGES[rule]}",
             )
         )
 
@@ -127,19 +182,23 @@ class _WallClockVisitor(ast.NodeVisitor):
                     self.names[alias.asname] = alias.name
                 else:
                     self.names[top] = top
+            rule = rule_of(alias.name)
+            if rule is not None:
+                self._report(node, f"importing {alias.name}", rule)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         module = node.module
-        if node.level != 0 or module not in TRACKED_MODULES:
+        if node.level != 0 or module is None or module.split(".")[0] not in TRACKED_MODULES:
             return
         for alias in node.names:
             if alias.name == "*":
-                self._report(node, f"'from {module} import *'")
+                self._report(node, f"'from {module} import *'", _STAR_RULES[module.split(".")[0]])
                 continue
             qualified = f"{module}.{alias.name}"
             self.names[alias.asname or alias.name] = qualified
-            if qualified in FORBIDDEN:
-                self._report(node, f"importing {qualified}")
+            rule = rule_of(qualified) or rule_of(module)
+            if rule is not None:
+                self._report(node, f"importing {qualified}", rule)
 
     # -- scopes ----------------------------------------------------------------
     def _visit_in_scope(self, kind: str, name: str, body: list[ast.stmt] | ast.expr) -> None:
@@ -177,15 +236,17 @@ class _WallClockVisitor(ast.NodeVisitor):
     # -- references ------------------------------------------------------------
     def visit_Attribute(self, node: ast.Attribute) -> None:
         qualified = self._qualify(node)
-        if qualified in FORBIDDEN:
-            self._report(node, qualified)
+        rule = rule_of(qualified)
+        if rule is not None:
+            self._report(node, str(qualified), rule)
             return
         self.generic_visit(node)
 
     def visit_Name(self, node: ast.Name) -> None:
         qualified = self.names.get(node.id)
-        if isinstance(node.ctx, ast.Load) and qualified in FORBIDDEN:
-            self._report(node, f"{qualified} (as {node.id!r})")
+        rule = rule_of(qualified)
+        if isinstance(node.ctx, ast.Load) and rule is not None:
+            self._report(node, f"{qualified} (as {node.id!r})", rule)
 
     def visit_Call(self, node: ast.Call) -> None:
         func = node.func
@@ -197,8 +258,10 @@ class _WallClockVisitor(ast.NodeVisitor):
             and isinstance(node.args[1].value, str)
         ):
             base = self._qualify(node.args[0])
-            if base is not None and f"{base}.{node.args[1].value}" in FORBIDDEN:
-                self._report(node, f"getattr {base}.{node.args[1].value}")
+            target = None if base is None else f"{base}.{node.args[1].value}"
+            rule = rule_of(target)
+            if rule is not None:
+                self._report(node, f"getattr {target}", rule)
         self.generic_visit(node)
 
 
@@ -206,15 +269,19 @@ def _python_files(root: Path) -> Iterator[Path]:
     yield from sorted(p for p in root.rglob("*.py") if "__pycache__" not in p.parts)
 
 
-def check_wall_clock(root: Path) -> tuple[list[Problem], int]:
-    """Check every file under ``root`` (a ``qeq`` package directory)."""
+def check_tree(root: Path) -> tuple[list[Problem], int]:
+    """Check every file under ``root`` (a ``qeq`` package directory) against every rule."""
     problems: list[Problem] = []
     files = 0
     for path in _python_files(root):
         files += 1
         relative = PurePosixPath(root.name, *path.relative_to(root).parts)
         display = relative.as_posix()
-        allowed_class = ALLOWED[1] if relative == ALLOWED[0] else None
+        allowed: dict[str, str] = {}
+        if relative == ALLOWED[0]:
+            allowed["WALL-CLOCK"] = ALLOWED[1]
+        if relative == ALLOWED_RANDOMNESS[0]:
+            allowed["RANDOMNESS"] = ALLOWED_RANDOMNESS[1]
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=display)
         except SyntaxError as exc:
@@ -222,10 +289,16 @@ def check_wall_clock(root: Path) -> tuple[list[Problem], int]:
                 Problem(display, exc.lineno or 0, (exc.offset or 0), "SYNTAX", str(exc.msg))
             )
             continue
-        visitor = _WallClockVisitor(display, allowed_class)
+        visitor = _StaticVisitor(display, allowed)
         visitor.visit(tree)
         problems.extend(visitor.problems)
     return sorted(problems), files
+
+
+def check_wall_clock(root: Path) -> tuple[list[Problem], int]:
+    """Only the WALL-CLOCK (and SYNTAX) problems of :func:`check_tree`."""
+    problems, files = check_tree(root)
+    return [p for p in problems if p.rule in {"WALL-CLOCK", "SYNTAX"}], files
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -236,7 +309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not root.is_dir():
         print(f"error: {root} is not a directory", file=sys.stderr)
         return 2
-    problems, files = check_wall_clock(root)
+    problems, files = check_tree(root)
     for problem in problems:
         print(problem)
     print(f"{len(problems)} problem(s) in {files} file(s); rules: {', '.join(RULES)}")
