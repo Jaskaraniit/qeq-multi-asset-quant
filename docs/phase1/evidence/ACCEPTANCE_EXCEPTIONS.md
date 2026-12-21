@@ -1,0 +1,37 @@
+# Phase 1 — acceptance exceptions and merge status
+
+| Field | Value |
+|---|---|
+| Status | Live record, updated by every increment from P1-I07 onward |
+| Version | 0.1.0 (2026-12-21) |
+| Source | The owner's written authorisation of 2026-12-21 ("full autonomous Phase 1 completion"). It delegated the pending decisions P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12. It also allowed each increment to proceed on GitHub Windows and Linux CI evidence when the owner's local PowerShell run (IG-3) cannot be obtained, provided the missing run is recorded here and never presented as performed |
+
+## 1. IG-3 exceptions
+
+IG-3 is "the owner's local evidence run (PowerShell) passes, with the same commit as CI" (PHASE1_ACCEPTANCE_CRITERIA §2). For the increments below, **no owner-local PowerShell run was performed**. In its place there is the GitHub Actions `windows-latest` job, which runs the same `uv run --locked nox` sessions on a GitHub-hosted Windows runner. That job is CI evidence (IG-2). It is not owner evidence, and nothing in this repository claims that the owner ran these commands.
+
+| Increment | Final PR head | Windows CI evidence (GitHub-hosted) | Owner-local IG-3 |
+|---|---|---|---|
+| P1-I06 | `2a854cfc4318f46f5c92e60ce145e0e47a1c02c9` | [Run 50884572348](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/50884572348), `windows-latest`: success | **Not performed** (owner-authorised exception) |
+| P1-I07 | recorded in PR #7 | recorded in PR #7 | **Not performed** (owner-authorised exception) |
+
+## 2. Merges and stacked branches
+
+The owner also authorised the implementer to merge each verified increment. On 2026-12-21 this environment's safety check blocked the implementer's squash merge of PR #6, as it had blocked the PR #2 and PR #4 merges earlier. The implementer did not attempt any other route.
+
+To continue the sequence without merging, each later increment is built on a branch **stacked** on the previous increment's verified head:
+- its pull request targets the previous increment's branch, not `main`, so its diff shows only its own changes;
+- CI runs on every pull request, whatever its base.
+
+| Increment | Branch | Based on | PR base | Merged |
+|---|---|---|---|---|
+| P1-I06 | `phase-1/P1-I06` | `main` @ `f3cefb3` | `main` | **No**: the merge was blocked; it waits for the owner |
+| P1-I07 | `phase-1/P1-I07` | `phase-1/P1-I06` @ `2a854cf` | `phase-1/P1-I06` | No |
+
+**Owner action.** Merge the PRs in order: #6, then each stacked PR, pinned to its recorded head. After a squash merge of the base PR, change the next PR's base to `main` (GitHub offers this). Its diff then still shows only its own changes, because the squashed content is already on `main`.
+
+## Change log
+
+| Version | Change |
+|---|---|
+| 0.1.0 (2026-12-21) | Created by P1-I07: IG-3 exceptions for P1-I06 and P1-I07; the blocked P1-I06 merge and the stacked-branch procedure |

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I06 |
-| Version | 0.4.1 (2026-12-21): §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I07 |
+| Version | 0.5.0 (2026-12-21): §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -289,6 +289,7 @@ Code that needs the current time takes a `qeq.core.ports.Clock` and calls `clock
 
 The `static` nox session is a mandatory gate on Windows and Linux from P1-I05 onwards.
 
+- **Rules RANDOMNESS and UUID-GEN (P1-I07).** See §8.3 and §8.2.
 - **Rule WALL-CLOCK.** In `src/qeq`, only `qeq.core.time.SystemClock` may use `datetime.now`, `datetime.utcnow`, `datetime.today`, `date.today`, `time.time` or `time.time_ns`. The exemption covers only the bodies of methods defined directly in that top-level class. It does not cover the class body itself, a nested class, a nested function or lambda, or a method's decorators, default values or annotations, which run at import.
 - **What the rule sees.** It reads the syntax tree, so it follows import aliases. It reports references as well as calls, for example `default_factory=time.time`. It also reports `getattr(datetime, "now")` with a literal name and `from time import *`.
 - **What it cannot see.** An import made through `importlib`.
@@ -347,10 +348,42 @@ Golden cases are JSON files under `tests/golden/cases/<area>/` (P1-D10). `tests/
 - **Expected values:** written by hand, never taken from the code under test, and hashes are computed with an independent tool.
 - **Status:** a new case is `proposed`. It becomes `verified`, with `verified_by` and `verified_on`, only after someone other than its implementer, or an independent method, has confirmed it.
 
+## 8. Identifiers and randomness (`qeq.core.ids`)
+
+### 8.1 Typed identifiers
+
+There are ten identifier types: `InstrumentId`, `ListingId`, `AccountId`, `PortfolioId`, `OrderId`, `ClientOrderId`, `ExecutionId`, `CorporateActionId`, `RunId` and `ExperimentId`. Each wraps exactly one RFC 9562 UUIDv7. They never mix:
+- an `OrderId` is never equal to an `InstrumentId` holding the same UUID;
+- `mypy --strict` rejects passing one where the other is required (`tests/typing/`);
+- a constructor given another ID type, a string or a UUID of another version raises `DomainValidationError`.
+
+```python
+order_id = OrderId.new(id_generator)  # a new ID from the injected IdGenerator
+same = OrderId.from_str(str(order_id))  # only the lowercase hyphenated UUIDv7 text
+content = ContentId.of(value)  # SHA-256 of the canonical bytes (§7)
+```
+
+### 8.2 Generating IDs
+
+Code that creates IDs takes a `qeq.core.ports.IdGenerator`, never `uuid.uuid4()` or another `uuid` function (static rule UUID-GEN). In production that is `Uuid7Generator(clock, SystemRandomSource())`:
+- values are strictly increasing within a process, and thread-safe;
+- when the clock goes backwards, the generator keeps its last timestamp and logs a warning (owner-delegated decision P1-D03).
+
+Tests use `DeterministicIdGenerator(seed)`: the same seed gives the same sequence on every platform.
+
+### 8.3 Randomness
+
+Code that needs randomness takes a `qeq.core.ports.RandomSource` (`getrandbits(k)`). Only `SystemRandomSource` reads the operating system's CSPRNG. Rule RANDOMNESS forbids the `random` module, `numpy.random`, `secrets` and `os.urandom` everywhere else in `src/`. Tests use `SeededRandomSource(seed)`: SHA-256 in counter mode, deterministic and never for secrets.
+
+### 8.4 Negative typing tests (`tests/typing/`)
+
+A file in `tests/typing/` holds code that must not type-check, with `# expect[<mypy error code>]` on each line that must fail. `nox -s typing_negative` fails if an expected error disappears or an unmarked one appears. Use it whenever a type is meant to prevent a mix-up.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.5.0 (2026-12-21) | §6: rules RANDOMNESS and UUID-GEN. §8 added by P1-I07: typed identifiers, ID generation, randomness, negative typing tests |
 | 0.4.1 (2026-12-21) | §7.2: every registry operation validates the schema and version (P1-I06 review finding 2) |
 | 0.4.0 (2026-12-20) | §4.5: configuration hash switched to the canonical scheme `qeq-canonical-json-v1` (P1-D19, P1-D25). §7 added by P1-I06: canonical encoding, envelopes, registry, decoding, golden cases |
 | 0.3.1 (2026-12-20) | §6: the WALL-CLOCK exemption covers only methods defined directly in `SystemClock`; nested classes, functions, lambdas, the class body, decorators and defaults are checked (P1-I05 independent review) |

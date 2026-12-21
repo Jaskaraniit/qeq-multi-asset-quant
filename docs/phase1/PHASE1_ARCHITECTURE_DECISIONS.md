@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.7 (2026-12-20) — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.8 (2026-12-21) — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -26,7 +26,8 @@
 | P1-D21 to P1-D23 | **Approved** (2026-12-20) — raised during P1-I05 (§3.18) |
 | P1-D08, P1-D10 | **Approved** (2026-12-20) — as recommended in §3.8 and §3.10, with the clarifications P1-D24 and P1-D25 (§3.19); P1-D08 is recorded in ADR-0019 |
 | P1-D24, P1-D25 | **Approved** (2026-12-20) — raised during P1-I06 (§3.19) |
-| P1-D03, P1-D04, P1-D06, P1-D07, P1-D11, P1-D12 | Pending |
+| P1-D03, P1-D26 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I07 (§3.3, §3.20). Not an owner approval: the owner delegated the decision |
+| P1-D04, P1-D06, P1-D07, P1-D11, P1-D12 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
 
 ## 2a. Summary
 
@@ -203,6 +204,27 @@ P1-D08 and P1-D10 left behaviour undefined that P1-I06 must fix. The accepted P1
   - The scheme identifier is `qeq-canonical-json-v1`.
   - Together these complete the transition P1-D19 required.
 
+
+### 3.20 P1-D03 and P1-D26 — Identifiers (decided under delegated authority, 2026-12-21)
+
+The owner delegated P1-D03 on 2026-12-21. The implementer decided it, and the details P1-I07 needed (P1-D26), as follows. The record says "decided under delegation", not "owner-approved".
+
+- **P1-D03 UUIDv7 source: option (a), as recommended in §3.3.** An in-house RFC 9562 section 5.7 generator behind the `IdGenerator` port, with no new dependency.
+  - **Monotonicity:** RFC 9562 section 6.2 "Method 1". The 12-bit `rand_a` field is a counter, started at a random value below 2^11 for each new millisecond and incremented within a millisecond. On rollover past 4095, the timestamp moves one millisecond ahead of the clock.
+  - **Clock going backwards:** the last timestamp is kept (the counter keeps increasing), a WARNING is logged, and `clock_regressions` is incremented. This is the P1-I07 risk row.
+  - **Concurrency:** a lock serialises generation within a process, so values are unique and strictly increasing.
+  - **Uniqueness:** 62 fresh random bits per value, from the injected `RandomSource`. In production that is the operating system's CSPRNG (`secrets`).
+  - **Failure handling:** an instant before 1970, or a random source returning a value outside its range, raises `DomainValidationError`. The 48-bit timestamp lasts until the year 10889, beyond the last `datetime`.
+- **P1-D26 Identifier details.**
+  - **Typed IDs:** the ten ID types wrap only RFC 9562 UUIDv7 values. Another UUID version, a string, an `int` or another ID type is rejected at run time; mypy rejects mixing them statically. Text form: lowercase, hyphenated.
+  - **Randomness port:** `RandomSource.getrandbits(k)` is the randomness port.
+  - **Deterministic test generator:** `DeterministicIdGenerator(seed)` combines a `SteppingClock` with `SeededRandomSource`, which is SHA-256 in counter mode over `"qeq-seeded-random-v1:<seed>:<block>"`. It does not use `random.Random`, because the `random` module is forbidden in `src/` (PHASE1_TEST_STRATEGY §3). Its output is identical on every platform and checkable with `sha256sum`.
+  - **Static rules:** `RANDOMNESS` allows `random`, `numpy.random`, `secrets` and `os.urandom` only in `SystemRandomSource`. `UUID-GEN` forbids the `uuid` generator functions everywhere.
+  - **Negative typing gate:** `tests/typing/`, checked by `tools/check_negative_typing.py` (nox session `typing_negative`), as PHASE1_ACCEPTANCE_CRITERIA §2.1 schedules for P1-I07.
+  - **Alternatives considered:**
+    - a third-party UUIDv7 package (rejected: a dependency for about 60 lines);
+    - "Method 3" (a monotonic random increment; rejected: harder to verify by hand);
+    - `random.Random(seed)` for the test generator (rejected by the strategy's ban on the `random` module).
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -217,6 +239,7 @@ P1-D08 and P1-D10 left behaviour undefined that P1-I06 must fix. The accepted P1
 
 | Version | Change |
 |---|---|
+| 0.1.8 (2026-12-21) | §2: the owner delegated P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 to the implementer. §3.20 added: P1-D03 and P1-D26 decided under that delegation for P1-I07. No earlier decision changed |
 | 0.1.7 (2026-12-20) | §2: P1-D08 and P1-D10 approved by the owner for P1-I06 (P1-D08 recorded in ADR-0019). §3.19 added: P1-D24 and P1-D25, raised during P1-I06 and approved. No earlier decision changed |
 | 0.1.6 (2026-12-20) | §2: P1-D02, P1-D05 and P1-D16 approved by the owner for P1-I05 (P1-D02 recorded in ADR-0018). §3.18 added: P1-D21 to P1-D23, raised during P1-I05 and approved. §3.11 context: ADR count updated to 18. No earlier decision changed |
 | 0.1.5 (2026-12-20) | §3.17 added: decisions P1-D17 to P1-D20, raised during P1-I04 and approved by the owner. No earlier decision changed |
