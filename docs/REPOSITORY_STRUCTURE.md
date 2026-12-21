@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
-| Version | 0.3.6 (2026-12-21) — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.3.7 (2026-12-21) — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -65,7 +65,7 @@ src/qeq/
 ├── core/                        # domain kernel — depends on nothing in qeq
 │   ├── ids.py                   # ten typed UUIDv7 IDs, Uuid7Generator, DeterministicIdGenerator, ContentId (P1-I07)
 │   ├── enums.py                 # AssetClass, Side, OrderType, TimeInForce ...
-│   ├── money.py                 # Currency (with precision), Money (Decimal), FxRate
+│   ├── money.py                 # Currency (with precision), Money (exact Decimal), FxRate, Rounding, decimal_context (P1-I08; P1-D04, ADR-0020)
 │   ├── quantity.py              # Quantity, QuantityUnit, Price, PriceConvention (SYSTEM_ARCHITECTURE §8.1)
 │   ├── time.py                  # utc_instant, SessionDate, SystemClock/FixedClock/SteppingClock (P1-I05); KnowledgeTime later
 │   ├── calendar.py              # ExchangeRef (MIC), CalendarRef, Calendar port (P1-I05; implementation in data, P2)
@@ -208,8 +208,8 @@ Third-party restrictions: `qeq.quant` may not import pandas (keeps kernels dataf
 tests/
 ├── unit/                        # mirrors src/qeq/<module>/ (incl. core multi-asset readiness tests with synthetic specs, P1)
 ├── golden/                      # hand-verified cases (QUANT §8); README.md and loader.py (P1-I06)
-│   └── cases/                   # JSON case files with provenance and status (P1-D10)
-├── property/                    # Hypothesis-based tests
+│   └── cases/                   # JSON case files with provenance and status (P1-D10): serialization/ (P1-I06), money/ (P1-I08)
+├── property/                    # Hypothesis-based tests, mirroring src/qeq/ (core/test_money_props.py since P1-I08)
 ├── integration/                 # Postgres, Parquet store, provider adapters (file-based)
 ├── backtest_invariants/         # bias canaries, accounting identities (TESTING_STRATEGY §6)
 ├── regression/                  # stored baseline outputs with hashes
@@ -247,6 +247,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.3.7 (2026-12-21) | P1-I08: §3 describes `core/money.py`; §6 adds `tests/property/core/` and the golden `money` area. No contract changed |
 | 0.3.6 (2026-12-21) | P1-I07: §3 describes `core/ids.py`, the new ports and `tools/check_negative_typing.py`; §6 adds `tests/typing/`. No contract changed |
 | 0.3.5 (2026-12-20) | P1-I06: §3 describes `core/serialization.py`; §6 describes `tests/golden/` (README, loader, JSON cases, P1-D10). No contract changed |
 | 0.3.4 (2026-12-20) | P1-I05: §3 lists the contents of `core/time.py`, `core/calendar.py` and `core/ports.py`, and `tools/check_static.py`; §6 adds `tests/static/` and `tests/tools/` (PHASE1_TEST_STRATEGY §2). No contract changed |

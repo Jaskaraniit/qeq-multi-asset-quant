@@ -10,7 +10,8 @@ tests/golden/
 ├── loader.py                  # load_case(), load_cases(area)
 ├── test_loader.py
 └── cases/
-    └── serialization/         # P1-I06: canonical encoding and hashes (S001-S010)
+    ├── serialization/         # P1-I06: canonical encoding and hashes (S001-S010)
+    └── money/                 # P1-I08: currencies, money, FX rates, conversion (M001-M008)
 ```
 
 One case is one UTF-8 JSON file, `cases/<area>/<id>.json`. The `id` must equal the file name and look like `S001-short-name`.
@@ -53,3 +54,16 @@ Values are plain JSON, except for single-key objects that stand for types JSON c
 `expected.canonical_utf8` holds the expected canonical text. Its UTF-8 bytes must equal the output exactly. `expected.sha256` holds the lowercase hex SHA-256 of those bytes; it is absent for analytics bytes, which are never hashed.
 
 Every expected text was written by hand from the rules in ADR-0019. Every hash was computed from that hand-written text with GNU coreutils `sha256sum`, never with QEQ code. The tests run on Windows and Linux, so S001 and S009 prove that the hashes are identical on both.
+
+## Area `money` (P1-I08)
+
+`inputs.type` names what is built:
+
+| `type` | Inputs | Built value and schema |
+|---|---|---|
+| `currency` | `code` (built-in) | the built-in `Currency`; `qeq.core.currency` v1 |
+| `money` | `amount` (text), `currency` (built-in code) | `Money(amount, currency)`; `qeq.core.money` v1 |
+| `fx_rate` | `base`, `quote`, `rate` (text), `source`, `as_of` (ISO 8601 with offset) | `FxRate(...)`; `qeq.core.fx_rate` v1 |
+| `convert` | the `fx_rate` inputs plus `amount` and `rounding` (a `decimal` rounding-mode name such as `ROUND_HALF_EVEN`) | `fx_rate.convert(Money(amount, base), rounding=...)`; `qeq.core.money` v1 |
+
+`expected.canonical_utf8` and `expected.sha256` are as in the `serialization` area: the expected envelope text written by hand, and its SHA-256 from GNU coreutils `sha256sum`. The products in M007 and M008 were computed with GNU `bc`, never with QEQ code. The test also checks that each value decodes back to an equal value.

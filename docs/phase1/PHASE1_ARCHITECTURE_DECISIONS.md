@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.8 (2026-12-21) — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.9 (2026-12-21) — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -27,7 +27,8 @@
 | P1-D08, P1-D10 | **Approved** (2026-12-20) — as recommended in §3.8 and §3.10, with the clarifications P1-D24 and P1-D25 (§3.19); P1-D08 is recorded in ADR-0019 |
 | P1-D24, P1-D25 | **Approved** (2026-12-20) — raised during P1-I06 (§3.19) |
 | P1-D03, P1-D26 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I07 (§3.3, §3.20). Not an owner approval: the owner delegated the decision |
-| P1-D04, P1-D06, P1-D07, P1-D11, P1-D12 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
+| P1-D04 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I08 (§3.21), recorded in ADR-0020. Stricter than the §3.4 recommendation: every lossy signal is trapped. Not an owner approval |
+| P1-D06, P1-D07, P1-D11, P1-D12 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
 
 ## 2a. Summary
 
@@ -123,7 +124,7 @@ Decisions needed **before P1-I01**: P1-D01, P1-D09, P1-D13, P1-D14.
 - **Recommendation.** JSON files under `tests/golden/cases/`. They are read by the standard library, decimals are kept as exact strings, and there is no extra dependency. Each case carries `provenance` and `status` fields (`proposed` or `verified`). TESTING §4.1 allows YAML or JSON; this chooses JSON.
 
 ### 3.11 P1-D11 — ADR statuses
-- **Context.** All 19 ADRs are **Proposed** (ADR-0018 and ADR-0019, added by P1-I05 and P1-I06, record the approved decisions P1-D02 and P1-D08). The owner's acceptance of Phase 0 did not explicitly change their status (`PHASE0_OWNER_DECISIONS.md` §7).
+- **Context.** All 20 ADRs are **Proposed** (ADR-0018 and ADR-0019, added by P1-I05 and P1-I06, record the approved decisions P1-D02 and P1-D08; ADR-0020, added by P1-I08, records P1-D04, decided under delegation). The owner's acceptance of Phase 0 did not explicitly change their status (`PHASE0_OWNER_DECISIONS.md` §7).
 - **Options.**
   - (a) Mark all ADRs Accepted now, as part of Phase 0.
   - (b) Accept each ADR when the phase that implements it is accepted.
@@ -225,6 +226,32 @@ The owner delegated P1-D03 on 2026-12-21. The implementer decided it, and the de
     - a third-party UUIDv7 package (rejected: a dependency for about 60 lines);
     - "Method 3" (a monotonic random increment; rejected: harder to verify by hand);
     - `random.Random(seed)` for the test generator (rejected by the strategy's ban on the `random` module).
+### 3.21 P1-D04 — Decimal policy (decided under delegated authority, 2026-12-21)
+
+The owner delegated P1-D04 on 2026-12-21 and asked for "a conservative, explicit and mathematically defensible policy" with no silent rounding. The implementer decided it for P1-I08 and recorded it in ADR-0020, which refines ADR-0008. The record says "decided under delegation", not "owner-approved".
+
+- **Changed from the §3.4 recommendation.** §3.4 proposed trapping only invalid operations, with half-even internal rounding. Under that rule, adding amounts of very different magnitude, or multiplying by a long factor, would round silently to 34 digits. The decision instead **traps every lossy signal** (`Inexact`, `Rounded`, `InvalidOperation`, `DivisionByZero`, `Overflow`, `Underflow`, `Subnormal`, `Clamped`, `FloatOperation`). Money arithmetic is therefore exact or raises. Half-even remains the declared mode of the context, but it is never applied silently.
+- **Contexts.**
+  - `decimal_context()` returns a new context each call: 34 digits, exponents ±999999.
+  - Operations pass contexts as arguments; the thread-local context is never used.
+- **Rounding.**
+  - Only `Money.quantize`, `Money.scaled`, `FxRate.convert` and `FxRate.invert` round. Each needs a `Rounding` member, with no default, and rounds the exact intermediate once.
+  - A rounded result longer than 34 digits raises `too_many_digits`.
+  - Quantization defaults to the currency's minor unit (decimal places 0 to 18).
+- **Input.** `int`, `Decimal` and ASCII decimal text are accepted. `float`, `bool`, NaN, infinities, other text, more than 34 significant digits and out-of-range exponents are rejected. Signed zero is normalised to positive zero, keeping the exponent.
+- **Currency details, for P1-I08.**
+  - `Currency(code, kind, precision)`: `kind` is `iso4217` (three letters) or `digital` (2–10 characters A–Z or 0–9, starting with a letter).
+  - Two currencies are the same only if code, kind and precision all match.
+  - The built-in set is `INR`, `USD` and the synthetic digital asset `QEQT` (8 places), as the task breakdown asks.
+- **Coercion.**
+  - Arithmetic and ordering across currencies raise `CurrencyMismatchError`; `==` across currencies is `False`.
+  - `Money` has no `__radd__`, so `sum()` raises (and mypy rejects it); `Money.total` is the explicit form. `float()`, `int()`, `round()`, division and `bool()` raise.
+- **Schemas.** `register_money_types(registry)` registers version 1 of three schemas, each with a fixed field set:
+  - `qeq.core.currency`: `code`, `kind`, `precision`;
+  - `qeq.core.money`: `amount`, `currency`;
+  - `qeq.core.fx_rate`: `as_of`, `base`, `quote`, `rate`, `source`.
+- **Alternatives considered.** The original §3.4 wording, the default or thread-local context, integer minor units, unlimited precision, and a default rounding mode; see ADR-0020.
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -239,6 +266,7 @@ The owner delegated P1-D03 on 2026-12-21. The implementer decided it, and the de
 
 | Version | Change |
 |---|---|
+| 0.1.9 (2026-12-21) | §2 and §3.21: P1-D04 decided under delegation for P1-I08, stricter than the §3.4 recommendation (every lossy signal trapped); ADR-0020 added. No earlier decision changed |
 | 0.1.8 (2026-12-21) | §2: the owner delegated P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 to the implementer. §3.20 added: P1-D03 and P1-D26 decided under that delegation for P1-I07. No earlier decision changed |
 | 0.1.7 (2026-12-20) | §2: P1-D08 and P1-D10 approved by the owner for P1-I06 (P1-D08 recorded in ADR-0019). §3.19 added: P1-D24 and P1-D25, raised during P1-I06 and approved. No earlier decision changed |
 | 0.1.6 (2026-12-20) | §2: P1-D02, P1-D05 and P1-D16 approved by the owner for P1-I05 (P1-D02 recorded in ADR-0018). §3.18 added: P1-D21 to P1-D23, raised during P1-I05 and approved. §3.11 context: ADR count updated to 18. No earlier decision changed |

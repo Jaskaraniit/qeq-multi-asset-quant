@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I07 |
-| Version | 0.5.0 (2026-12-21): §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I08 |
+| Version | 0.6.0 (2026-12-21): §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -379,10 +379,45 @@ Code that needs randomness takes a `qeq.core.ports.RandomSource` (`getrandbits(k
 
 A file in `tests/typing/` holds code that must not type-check, with `# expect[<mypy error code>]` on each line that must fail. `nox -s typing_negative` fails if an expected error disappears or an unmarked one appears. Use it whenever a type is meant to prevent a mix-up.
 
+## 9. Money, currencies and FX (`qeq.core.money`)
+
+The Decimal policy is decision P1-D04 (ADR-0020), decided under the owner's delegation.
+
+### 9.1 Rules
+
+- **Never use `float` for money.** Build `Money` from an `int`, a `Decimal` or decimal text: `Money("12.50", USD)`. Floats, `bool`, NaN and infinities are rejected.
+- **Arithmetic is exact or it fails.** `+`, `-`, unary `-`, `abs()` and `*` by an `int` or `Decimal` never round. If the exact result needs more than 34 significant digits, they raise `DomainValidationError` (reason `inexact`).
+- **Round explicitly, once.** Use `quantize(rounding=Rounding.HALF_EVEN)`, `scaled(factor, rounding=...)` or `FxRate.convert(money, rounding=...)`. The rounding mode has no default; choose the one your broker, exchange or tax rule uses. `places` defaults to the currency's minor unit.
+- **Never touch the global decimal context.** Pass contexts explicitly; use `decimal_context()` if you need the exact calculation context.
+- **One currency at a time.** Mixing currencies in arithmetic or ordering raises `CurrencyMismatchError`. Convert with `FxRate.convert` (base → quote), and use `FxRate.invert(rounding=...)` for the other direction.
+- **Use `Money.total(items, currency=USD)` instead of `sum(items)`.** `sum` starts at the `int` 0 and is rejected at run time and by mypy.
+
+### 9.2 Example
+
+```python
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from qeq.core.money import INR, USD, FxRate, Money, Rounding
+
+as_of = datetime(2026, 12, 18, 10, 30, tzinfo=UTC)
+
+price = Money("19.99", USD)
+tax = price.scaled(Decimal("0.075"), rounding=Rounding.HALF_EVEN)  # 1.49925 -> 1.50
+total = price + tax  # 21.49 USD, exact
+fx = FxRate(USD, INR, Decimal("83.2145"), "feed", as_of)
+in_inr = fx.convert(total, rounding=Rounding.HALF_EVEN)  # rounded once to 0.01 INR
+```
+
+### 9.3 Serialization
+
+`register_money_types(registry)` registers `qeq.core.currency`, `qeq.core.money` and `qeq.core.fx_rate`, all at version 1. Amounts keep their exponent, so `1.10` and `1.1` compare equal but encode differently. Golden cases are in `tests/golden/cases/money/`.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.6.0 (2026-12-21) | §9 added by P1-I08: money, currencies, FX and the Decimal policy (P1-D04) |
 | 0.5.0 (2026-12-21) | §6: rules RANDOMNESS and UUID-GEN. §8 added by P1-I07: typed identifiers, ID generation, randomness, negative typing tests |
 | 0.4.1 (2026-12-21) | §7.2: every registry operation validates the schema and version (P1-I06 review finding 2) |
 | 0.4.0 (2026-12-20) | §4.5: configuration hash switched to the canonical scheme `qeq-canonical-json-v1` (P1-D19, P1-D25). §7 added by P1-I06: canonical encoding, envelopes, registry, decoding, golden cases |

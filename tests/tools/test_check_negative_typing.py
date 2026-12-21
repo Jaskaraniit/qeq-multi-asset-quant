@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import check_negative_typing as cnt
@@ -24,7 +25,19 @@ def _dir(tmp_path: Path, body: str) -> Path:
 
 def test_the_repository_cases_pass(capsys: pytest.CaptureFixture[str]) -> None:
     assert cnt.main(["--dir", str(REPO_ROOT / "tests/typing"), "--config", str(CONFIG)]) == 0
-    assert capsys.readouterr().out.startswith("0 problem(s); 1 file(s), 9 expected error(s)")
+    # Counted from the files themselves, so adding a case file does not break this test.
+    files = sorted((REPO_ROOT / "tests/typing").glob("*.py"))
+    marker = re.compile(r"#\s*expect\[([a-z0-9, -]+)\]\s*$")
+    markers = sum(
+        len(found.group(1).split(","))
+        for path in files
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if (found := marker.search(line))
+    )
+    assert len(files) >= 2
+    assert markers >= 23
+    expected = f"0 problem(s); {len(files)} file(s), {markers} expected error(s)"
+    assert capsys.readouterr().out.startswith(expected)
 
 
 def test_expectations_parse_one_or_several_codes(tmp_path: Path) -> None:
