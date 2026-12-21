@@ -359,3 +359,15 @@ class NotSupportedError(QeqError):
     """A requested feature, asset class or option is declared unsupported."""
 
     code: ClassVar[str] = "NOT_SUPPORTED"
+
+
+class NotFoundError(QeqError):
+    """A required record does not exist (``get`` of a repository; P1-I15)."""
+
+    code: ClassVar[str] = "NOT_FOUND"
+
+
+class ConflictError(QeqError):
+    """A write would overwrite or contradict a stored record (P1-I15; DATA D1)."""
+
+    code: ClassVar[str] = "CONFLICT"

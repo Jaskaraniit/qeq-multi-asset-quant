@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I14 |
-| Version | 0.12.0 (2026-12-21): §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I15 |
+| Version | 0.13.0 (2026-12-21): §15 persistence ports and the contract suite (P1-I15); error codes NOT_FOUND and CONFLICT. 0.12.0: §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -21,9 +21,11 @@ Every error QEQ raises derives from `QeqError`. An error has:
 | Code | Class | Raised when |
 |---|---|---|
 | `CONFIGURATION` | `ConfigurationError` | Configuration is missing, malformed or inconsistent |
+| `CONFLICT` | `ConflictError` | A write would overwrite or contradict a stored record (P1-I15) |
 | `CURRENCY_MISMATCH` | `CurrencyMismatchError` | An operation combines amounts in different currencies (no implicit conversion) |
 | `DOMAIN_VALIDATION` | `DomainValidationError` | A value object rejects its input; `field_path` names the field |
 | `LOOK_AHEAD` | `LookAheadError` | Data from after the decision time is requested (raised from P2/P5 onwards) |
+| `NOT_FOUND` | `NotFoundError` | A required record does not exist; a repository's `get` raises it (P1-I15) |
 | `NOT_SUPPORTED` | `NotSupportedError` | A feature, asset class or option is declared unsupported |
 | `QEQ_ERROR` | `QeqError` | Base class; raise a subclass instead |
 
@@ -536,10 +538,24 @@ Phase 1 defines three protocols in `qeq.assets.base`:
   - `uv run python tools/export_schemas.py` regenerates `schemas/`.
   - `nox -s schema_drift`, a CI gate, fails when the committed files differ from the export. If it fails, decide the version first, then regenerate.
 
+## 15. Persistence ports and the contract suite (P1-I15)
+
+- **Program against the ports.** Use `qeq.core.ports.UnitOfWork` and the repositories of `qeq.data.ports`, never an adapter class. The semantics (`get` raises `NotFoundError`; `find` returns `None`; writes append; conflicts raise `ConflictError`; dates are explicit) are in `docs/phase1/PERSISTENCE_CONTRACT.md`.
+- **Use a unit of work.**
+
+  ```python
+  with store.unit_of_work() as unit:  # commits at the end, rolls back on an exception
+      revision = unit.instruments.put(instrument)
+      spec = unit.specs.get(listing_id, on=session_date)
+  ```
+- **A new adapter must pass `tests/contracts/persistence/`.** Add its factory to `FACTORIES`.
+- **A new repository needs contract tests in the same suite** before its first adapter is written.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.13.0 (2026-12-21) | §15 added by P1-I15: persistence ports and the contract suite; error codes `NOT_FOUND` and `CONFLICT` |
 | 0.12.0 (2026-12-21) | §14 added by P1-I14: schema registration, the schema-version rule, golden hashes and the drift gate |
 | 0.11.0 (2026-12-21) | §13 added by P1-I13: order, execution and position records |
 | 0.10.0 (2026-12-21) | §12 added by P1-I12: market-data and corporate-action records |
