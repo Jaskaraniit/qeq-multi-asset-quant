@@ -52,7 +52,7 @@
 | Ordered tick table | `test_tick_table_must_be_ordered`: empty, not a tuple, bounded first band, unbounded later band, equal or decreasing bounds, non-band entries. `test_tick_lookup` covers band edges and negative prices |
 | Readiness: each synthetic spec constructs, serializes, round-trips and yields typed `Quantity` and `Price` | `tests/unit/assets/test_multi_asset_readiness.py`. Each of the 5 specs equals its golden case A001–A005 byte for byte, decodes to an equal spec, and re-encodes identically. `spec.quantity`, `spec.price` and `spec.tick_for` give the expected unit, currency, convention and tick, and `price * quantity` still raises `TypeError` |
 | No asset-class names in kernel logic (static check) | `tests/static/test_no_asset_class_names.py`: an `ast` scan of `qeq.core` (except `enums.py`), `qeq.assets.base` and `qeq.assets.instrument` for `AssetClass.<MEMBER>` and for literals equal to an asset-class value, with docstrings excluded. Its own cases show that it reports what it should and ignores what it should |
-| No default units (risk row) | `ContractSpec` has no default for unit, convention, currencies, settlement or exposure basis. Only the optional fields default to `None` (§3.23) |
+| No default units (risk row) | `ContractSpec` has no default for unit, convention, currencies, settlement or exposure basis. Only the optional fields default to `None` (PHASE1_ARCHITECTURE_DECISIONS section 3.23) |
 
 ### 1.2 Decisions
 
