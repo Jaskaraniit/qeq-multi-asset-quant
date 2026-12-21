@@ -1,0 +1,15 @@
+{
+  "id": "H015-data-corporate-action",
+  "description": "Canonical instance of qeq.data.corporate_action v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.corporate_action",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"announcement_date\":null,\"batch_id\":\"ca-1\",\"ca_id\":\"019b76da-a800-7000-8000-000000000006\",\"cash_amount\":null,\"ex_date\":\"2026-12-20\",\"instrument_id\":\"019b76da-a800-7000-8000-000000000001\",\"new_instrument_id\":null,\"pay_date\":null,\"ratio_denominator\":1,\"ratio_numerator\":2,\"record_date\":null,\"recorded_at\":\"2026-12-18T10:00:00.000000Z\",\"revision\":0,\"type\":\"split\",\"withholding_tax_rate\":null},\"schema\":\"qeq.data.corporate_action\",\"schema_version\":1}",
+    "sha256": "dad23b69164179cdfa975fb859842475a44417e2155e0c82bec52bbce665f5bc"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

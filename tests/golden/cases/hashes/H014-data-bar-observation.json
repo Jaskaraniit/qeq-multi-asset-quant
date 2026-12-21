@@ -1,0 +1,15 @@
+{
+  "id": "H014-data-bar-observation",
+  "description": "Canonical instance of qeq.data.bar_observation v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.bar_observation",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"allows_non_positive_prices\":false,\"availability_class\":\"modelled\",\"available_at\":\"2026-12-18T10:30:00.000000Z\",\"batch_id\":\"batch-1\",\"close\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"2345.65\"},\"event_time\":\"2026-12-18T10:00:00.000000Z\",\"high\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"2350.00\"},\"listing_id\":\"019b76da-a800-7000-8000-000000000002\",\"low\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"2325.50\"},\"open\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"2330.00\"},\"open_interest\":null,\"revision\":0,\"session_date\":\"2026-12-18\",\"turnover\":null,\"volume\":{\"unit\":\"shares\",\"value\":\"120000\"},\"vwap\":null},\"schema\":\"qeq.data.bar_observation\",\"schema_version\":1}",
+    "sha256": "25aca7001f2b8f32e2a67886aaf6e2e04f11f5b2715e7f09b9ca4cca507ae6ac"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

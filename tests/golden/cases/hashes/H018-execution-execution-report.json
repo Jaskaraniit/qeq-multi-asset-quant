@@ -1,0 +1,15 @@
+{
+  "id": "H018-execution-execution-report",
+  "description": "Canonical instance of qeq.execution.execution_report v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.execution.execution_report",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"account_id\":\"019b76da-a800-7000-8000-000000000003\",\"broker\":\"synthetic-broker\",\"broker_exec_id\":\"X-1\",\"broker_order_id\":null,\"broker_sequence\":null,\"broker_timestamp\":null,\"client_order_id\":null,\"cumulative_quantity\":null,\"fees\":[],\"journal_sequence\":1,\"last_price\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"2345.65\"},\"last_quantity\":{\"unit\":\"shares\",\"value\":\"10\"},\"leaves_quantity\":null,\"payload_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"received_at\":\"2026-12-18T10:00:00.000000Z\",\"report_type\":\"fill\"},\"schema\":\"qeq.execution.execution_report\",\"schema_version\":1}",
+    "sha256": "6e0c7fa49f781f0b475eac924b5094ba98aa49c47e69b80bc29ba7de0b0a0a97"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

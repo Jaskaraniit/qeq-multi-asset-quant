@@ -1,0 +1,53 @@
+{
+  "$id": "qeq:qeq.accounting.position:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "instrument_id": {
+          "type": "string"
+        },
+        "portfolio_id": {
+          "type": "string"
+        },
+        "quantity": {
+          "additionalProperties": false,
+          "properties": {
+            "unit": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unit",
+            "value"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "instrument_id",
+        "portfolio_id",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.accounting.position"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.accounting.position v1",
+  "type": "object"
+}

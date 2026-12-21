@@ -1,0 +1,15 @@
+{
+  "id": "H002-accounting-cash-balance",
+  "description": "Canonical instance of qeq.accounting.cash_balance v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.accounting.cash_balance",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"account_id\":\"019b76da-a800-7000-8000-000000000003\",\"balance\":{\"amount\":\"100000.00\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2}}},\"schema\":\"qeq.accounting.cash_balance\",\"schema_version\":1}",
+    "sha256": "fd33ca4b7024bc3e8e0ee0931ab6f4c8840958b9aff05bd05e3c1dd16ec88445"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

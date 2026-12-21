@@ -1,0 +1,422 @@
+{
+  "$id": "qeq:qeq.execution.order_intent:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "type": "string"
+        },
+        "client_order_id": {
+          "type": "string"
+        },
+        "decision_time": {
+          "type": "string"
+        },
+        "instrument_id": {
+          "type": "string"
+        },
+        "limit_price": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": "object"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "order_type": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "parent_order_id": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "portfolio_id": {
+          "type": "string"
+        },
+        "quantity": {
+          "additionalProperties": false,
+          "properties": {
+            "unit": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unit",
+            "value"
+          ],
+          "type": "object"
+        },
+        "reference_price": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "side": {
+          "type": "string"
+        },
+        "spec": {
+          "additionalProperties": false,
+          "properties": {
+            "effective_from": {
+              "type": "string"
+            },
+            "effective_to": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "exercise_style": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "expiry": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "exposure_basis": {
+              "type": "string"
+            },
+            "fractional": {
+              "type": "boolean"
+            },
+            "lot_size": {
+              "type": "string"
+            },
+            "margin_model_id": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "multiplier": {
+              "type": "string"
+            },
+            "option_right": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "price_convention": {
+              "type": "string"
+            },
+            "quantity_increment": {
+              "type": "string"
+            },
+            "quantity_unit": {
+              "type": "string"
+            },
+            "quote_currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "settlement": {
+              "additionalProperties": false,
+              "properties": {
+                "currency": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "precision": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "kind",
+                    "precision"
+                  ],
+                  "type": "object"
+                },
+                "cycle_days": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "currency",
+                "cycle_days",
+                "type"
+              ],
+              "type": "object"
+            },
+            "strike": {
+              "additionalProperties": false,
+              "properties": {
+                "convention": {
+                  "type": "string"
+                },
+                "currency": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "precision": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "kind",
+                    "precision"
+                  ],
+                  "type": "object"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "convention",
+                "currency",
+                "value"
+              ],
+              "type": [
+                "null",
+                "object"
+              ]
+            },
+            "tick_table": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "lower": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "tick": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "lower",
+                  "tick"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "effective_from",
+            "effective_to",
+            "exercise_style",
+            "expiry",
+            "exposure_basis",
+            "fractional",
+            "lot_size",
+            "margin_model_id",
+            "multiplier",
+            "option_right",
+            "price_convention",
+            "quantity_increment",
+            "quantity_unit",
+            "quote_currency",
+            "settlement",
+            "strike",
+            "tick_table"
+          ],
+          "type": "object"
+        },
+        "stop_price": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "strategy_version_id": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "tif": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "client_order_id",
+        "decision_time",
+        "instrument_id",
+        "limit_price",
+        "mode",
+        "order_id",
+        "order_type",
+        "origin",
+        "parent_order_id",
+        "portfolio_id",
+        "quantity",
+        "reference_price",
+        "side",
+        "spec",
+        "stop_price",
+        "strategy_version_id",
+        "tif"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.execution.order_intent"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.execution.order_intent v1",
+  "type": "object"
+}

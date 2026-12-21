@@ -1,0 +1,15 @@
+{
+  "id": "H010-core-fx-rate",
+  "description": "Canonical instance of qeq.core.fx_rate v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.core.fx_rate",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"as_of\":\"2026-12-18T10:00:00.000000Z\",\"base\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2},\"quote\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"rate\":\"83.2145\",\"source\":\"test-feed\"},\"schema\":\"qeq.core.fx_rate\",\"schema_version\":1}",
+    "sha256": "f2b666d5c6e06734ff37c5830819482f6d9c81d3ba33fa5d7b2d6380f72d2029"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

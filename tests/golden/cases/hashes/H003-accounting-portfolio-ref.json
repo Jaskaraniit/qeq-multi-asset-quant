@@ -1,0 +1,15 @@
+{
+  "id": "H003-accounting-portfolio-ref",
+  "description": "Canonical instance of qeq.accounting.portfolio_ref v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.accounting.portfolio_ref",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"account_id\":\"019b76da-a800-7000-8000-000000000003\",\"name\":\"Core book\",\"portfolio_id\":\"019b76da-a800-7000-8000-000000000004\"},\"schema\":\"qeq.accounting.portfolio_ref\",\"schema_version\":1}",
+    "sha256": "fb6fcfc1ba034500fa0707fca76a9453b21edf0caa72d6cb5a33698c84efe41b"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

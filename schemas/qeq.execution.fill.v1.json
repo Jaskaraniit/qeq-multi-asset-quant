@@ -1,0 +1,148 @@
+{
+  "$id": "qeq:qeq.execution.fill:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "type": "string"
+        },
+        "broker_exec_id": {
+          "type": "string"
+        },
+        "executed_at": {
+          "type": "string"
+        },
+        "execution_id": {
+          "type": "string"
+        },
+        "fees": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "amount": {
+                "type": "string"
+              },
+              "currency": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "precision": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "code",
+                  "kind",
+                  "precision"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "instrument_id": {
+          "type": "string"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "price": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": "object"
+        },
+        "quantity": {
+          "additionalProperties": false,
+          "properties": {
+            "unit": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unit",
+            "value"
+          ],
+          "type": "object"
+        },
+        "side": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "broker_exec_id",
+        "executed_at",
+        "execution_id",
+        "fees",
+        "instrument_id",
+        "order_id",
+        "price",
+        "quantity",
+        "side"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.execution.fill"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.execution.fill v1",
+  "type": "object"
+}

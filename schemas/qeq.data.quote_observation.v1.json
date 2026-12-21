@@ -1,0 +1,158 @@
+{
+  "$id": "qeq:qeq.data.quote_observation:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "ask": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": "object"
+        },
+        "ask_size": {
+          "additionalProperties": false,
+          "properties": {
+            "unit": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unit",
+            "value"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "availability_class": {
+          "type": "string"
+        },
+        "available_at": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "bid": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "bid_size": {
+          "type": "null"
+        },
+        "event_time": {
+          "type": "string"
+        },
+        "listing_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ask",
+        "ask_size",
+        "availability_class",
+        "available_at",
+        "batch_id",
+        "bid",
+        "bid_size",
+        "event_time",
+        "listing_id",
+        "revision"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.quote_observation"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.quote_observation v1",
+  "type": "object"
+}

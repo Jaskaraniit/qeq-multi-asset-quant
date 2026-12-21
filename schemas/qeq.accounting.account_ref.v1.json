@@ -1,0 +1,61 @@
+{
+  "$id": "qeq:qeq.accounting.account_ref:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "type": "string"
+        },
+        "base_currency": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "precision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "code",
+            "kind",
+            "precision"
+          ],
+          "type": "object"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "base_currency",
+        "mode",
+        "name"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.accounting.account_ref"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.accounting.account_ref v1",
+  "type": "object"
+}

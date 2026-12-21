@@ -1,0 +1,15 @@
+{
+  "id": "H020-execution-order-intent",
+  "description": "Canonical instance of qeq.execution.order_intent v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.execution.order_intent",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"account_id\":\"019b76da-a800-7000-8000-000000000003\",\"client_order_id\":\"019b76da-a800-7000-8000-000000000008\",\"decision_time\":\"2026-12-18T10:00:00.000000Z\",\"instrument_id\":\"019b76da-a800-7000-8000-000000000001\",\"limit_price\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"2345.65\"},\"mode\":\"paper\",\"order_id\":\"019b76da-a800-7000-8000-000000000005\",\"order_type\":\"limit\",\"origin\":\"automated\",\"parent_order_id\":null,\"portfolio_id\":\"019b76da-a800-7000-8000-000000000004\",\"quantity\":{\"unit\":\"shares\",\"value\":\"10\"},\"reference_price\":null,\"side\":\"buy\",\"spec\":{\"effective_from\":\"2026-01-01\",\"effective_to\":null,\"exercise_style\":null,\"expiry\":null,\"exposure_basis\":\"market_value\",\"fractional\":false,\"lot_size\":\"1\",\"margin_model_id\":null,\"multiplier\":\"1\",\"option_right\":null,\"price_convention\":\"per_unit\",\"quantity_increment\":\"1\",\"quantity_unit\":\"shares\",\"quote_currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"settlement\":{\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"cycle_days\":1,\"type\":\"cash\"},\"strike\":null,\"tick_table\":[{\"lower\":null,\"tick\":\"0.01\"},{\"lower\":\"15\",\"tick\":\"0.05\"}]},\"stop_price\":null,\"strategy_version_id\":null,\"tif\":\"day\"},\"schema\":\"qeq.execution.order_intent\",\"schema_version\":1}",
+    "sha256": "f65f0c650e9715ce6d81e5c3cbcb2a00de460a7abeb56a644e1f0735ff032920"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

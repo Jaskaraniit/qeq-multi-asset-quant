@@ -1,0 +1,15 @@
+{
+  "id": "H011-core-money",
+  "description": "Canonical instance of qeq.core.money v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.core.money",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"amount\":\"1.10\",\"currency\":{\"code\":\"USD\",\"kind\":\"iso4217\",\"precision\":2}},\"schema\":\"qeq.core.money\",\"schema_version\":1}",
+    "sha256": "a3948ff1427a791d2d5b808e6b9fdbfbdcf2539aa09472615644794ca5ea1a1a"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

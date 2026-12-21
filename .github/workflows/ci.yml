@@ -77,6 +77,9 @@ jobs:
       - name: Negative typing tests (tools/check_negative_typing.py; tests/typing)
         run: uv run --locked nox -s typing_negative
 
+      - name: JSON Schema drift (tools/export_schemas.py --check; schemas/)
+        run: uv run --locked nox -s schema_drift
+
       - name: Documentation check (tools/check_docs.py)
         run: uv run --locked nox -s docs_check
 

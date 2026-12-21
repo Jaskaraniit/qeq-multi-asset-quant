@@ -1,0 +1,377 @@
+"""The catalogue of every persisted Phase 1 type (P1-I14).
+
+:func:`build_schema_registry` registers all of them in a new
+:class:`~qeq.core.serialization.SchemaRegistry`. :func:`canonical_instances` gives one
+fixed, valid instance of each schema: it is the input of the golden hashes
+(``tests/golden/cases/hashes``), the JSON Schema export (``tools/export_schemas.py``)
+and the cross-platform hash comparison. The values are synthetic.
+
+Schema-version rule: any change to the encoded form of a type bumps its schema
+version, and the decoder of every earlier version stays registered.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Final, cast
+from uuid import UUID
+
+from qeq.accounting.positions import (
+    AccountRef,
+    CashBalance,
+    PortfolioRef,
+    Position,
+    register_accounting_types,
+)
+from qeq.assets.base import (
+    ContractSpec,
+    ExerciseStyle,
+    ExposureBasis,
+    OptionRight,
+    SettlementSpec,
+    SettlementType,
+    TickBand,
+    TickTable,
+    register_contract_types,
+)
+from qeq.assets.instrument import (
+    IdentifierScheme,
+    Instrument,
+    InstrumentIdentifier,
+    Listing,
+    register_instrument_types,
+)
+from qeq.core.calendar import ExchangeRef
+from qeq.core.enums import (
+    AccountMode,
+    AssetClass,
+    AvailabilityClass,
+    CorporateActionType,
+    OrderMode,
+    OrderOrigin,
+    OrderType,
+    ReportType,
+    Side,
+    TimeInForce,
+)
+from qeq.core.ids import (
+    AccountId,
+    ClientOrderId,
+    CorporateActionId,
+    ExecutionId,
+    InstrumentId,
+    ListingId,
+    OrderId,
+    PortfolioId,
+)
+from qeq.core.money import INR, USD, FxRate, Money, register_money_types
+from qeq.core.quantity import (
+    Price,
+    PriceConvention,
+    Quantity,
+    QuantityUnit,
+    register_quantity_types,
+)
+from qeq.core.serialization import SchemaRegistry
+from qeq.data.model.corporate_actions import CorporateAction, register_corporate_action_types
+from qeq.data.model.market import (
+    AvailabilityReference,
+    BarObservation,
+    FieldAvailability,
+    FieldKind,
+    QuoteObservation,
+    register_market_types,
+)
+from qeq.execution.orders import ExecutionReportRecord, Fill, OrderIntent, register_order_types
+
+__all__ = ["P1_SCHEMAS", "build_schema_registry", "canonical_instances", "rich_instances"]
+
+#: Every schema Phase 1 persists, at its current version.
+P1_SCHEMAS: Final = (
+    ("qeq.accounting.account_ref", 1),
+    ("qeq.accounting.cash_balance", 1),
+    ("qeq.accounting.portfolio_ref", 1),
+    ("qeq.accounting.position", 1),
+    ("qeq.assets.contract_spec", 1),
+    ("qeq.assets.instrument", 1),
+    ("qeq.assets.instrument_identifier", 1),
+    ("qeq.assets.listing", 1),
+    ("qeq.core.currency", 1),
+    ("qeq.core.fx_rate", 1),
+    ("qeq.core.money", 1),
+    ("qeq.core.price", 1),
+    ("qeq.core.quantity", 1),
+    ("qeq.data.bar_observation", 1),
+    ("qeq.data.corporate_action", 1),
+    ("qeq.data.field_availability", 1),
+    ("qeq.data.quote_observation", 1),
+    ("qeq.execution.execution_report", 1),
+    ("qeq.execution.fill", 1),
+    ("qeq.execution.order_intent", 1),
+)
+
+
+def build_schema_registry() -> SchemaRegistry:
+    """A new registry with every Phase 1 schema registered."""
+    registry = SchemaRegistry()
+    register_money_types(registry)
+    register_quantity_types(registry)
+    register_contract_types(registry)
+    register_instrument_types(registry)
+    register_market_types(registry)
+    register_corporate_action_types(registry)
+    register_order_types(registry)
+    register_accounting_types(registry)
+    return registry
+
+
+def _uid(n: int) -> UUID:
+    return UUID(f"019b76da-a800-7000-8000-{n:012x}")
+
+
+def canonical_instances() -> dict[str, object]:
+    """One fixed instance of each schema in :data:`P1_SCHEMAS`, keyed by schema name."""
+    instrument_id = InstrumentId(_uid(1))
+    listing_id = ListingId(_uid(2))
+    account_id = AccountId(_uid(3))
+    portfolio_id = PortfolioId(_uid(4))
+    order_id = OrderId(_uid(5))
+    at = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
+    spec = ContractSpec(
+        quantity_unit=QuantityUnit.SHARES,
+        quantity_increment=Decimal(1),
+        lot_size=Decimal(1),
+        fractional=False,
+        multiplier=Decimal(1),
+        price_convention=PriceConvention.PER_UNIT,
+        tick_table=TickTable(
+            (TickBand(None, Decimal("0.01")), TickBand(Decimal(15), Decimal("0.05")))
+        ),
+        quote_currency=INR,
+        settlement=SettlementSpec(SettlementType.CASH, 1, INR),
+        exposure_basis=ExposureBasis.MARKET_VALUE,
+        effective_from=date(2026, 1, 1),
+    )
+    price = Price("2345.65", INR, PriceConvention.PER_UNIT)
+    shares = Quantity(10, QuantityUnit.SHARES)
+    return {
+        "qeq.accounting.account_ref": AccountRef(
+            account_id, "Synthetic account", INR, AccountMode.PAPER
+        ),
+        "qeq.accounting.cash_balance": CashBalance(account_id, Money("100000.00", INR)),
+        "qeq.accounting.portfolio_ref": PortfolioRef(portfolio_id, account_id, "Core book"),
+        "qeq.accounting.position": Position(
+            portfolio_id, instrument_id, Quantity(-25, QuantityUnit.SHARES)
+        ),
+        "qeq.assets.contract_spec": spec,
+        "qeq.assets.instrument": Instrument(instrument_id, AssetClass.EQUITY, "Synthetic Equity"),
+        "qeq.assets.instrument_identifier": InstrumentIdentifier(
+            instrument_id, IdentifierScheme.ISIN, "XX0000000001", date(2026, 1, 1)
+        ),
+        "qeq.assets.listing": Listing(
+            listing_id, instrument_id, ExchangeRef("XNSE"), "SYNEQ", spec, date(2026, 1, 1)
+        ),
+        "qeq.core.currency": USD,
+        "qeq.core.fx_rate": FxRate(USD, INR, Decimal("83.2145"), "test-feed", at),
+        "qeq.core.money": Money("1.10", USD),
+        "qeq.core.price": price,
+        "qeq.core.quantity": shares,
+        "qeq.data.bar_observation": BarObservation(
+            listing_id=listing_id,
+            session_date=date(2026, 12, 18),
+            open=Price("2330.00", INR, PriceConvention.PER_UNIT),
+            high=Price("2350.00", INR, PriceConvention.PER_UNIT),
+            low=Price("2325.50", INR, PriceConvention.PER_UNIT),
+            close=price,
+            volume=Quantity(120000, QuantityUnit.SHARES),
+            event_time=at,
+            available_at=at + timedelta(minutes=30),
+            availability_class=AvailabilityClass.MODELLED,
+            revision=0,
+            batch_id="batch-1",
+        ),
+        "qeq.data.corporate_action": CorporateAction(
+            ca_id=CorporateActionId(_uid(6)),
+            instrument_id=instrument_id,
+            type=CorporateActionType.SPLIT,
+            ex_date=date(2026, 12, 20),
+            recorded_at=at,
+            batch_id="ca-1",
+            revision=0,
+            ratio_numerator=2,
+            ratio_denominator=1,
+        ),
+        "qeq.data.field_availability": FieldAvailability(
+            "high", FieldKind.EX_POST_RANGE, AvailabilityReference.SESSION_CLOSE
+        ),
+        "qeq.data.quote_observation": QuoteObservation(
+            listing_id=listing_id,
+            event_time=at,
+            available_at=at,
+            availability_class=AvailabilityClass.OBSERVED,
+            revision=0,
+            batch_id="live-1",
+            bid=Price("2345.60", INR, PriceConvention.PER_UNIT),
+            ask=price,
+        ),
+        "qeq.execution.execution_report": ExecutionReportRecord(
+            journal_sequence=1,
+            account_id=account_id,
+            broker="synthetic-broker",
+            report_type=ReportType.FILL,
+            received_at=at,
+            payload_sha256="0" * 64,
+            broker_exec_id="X-1",
+            last_quantity=shares,
+            last_price=price,
+        ),
+        "qeq.execution.fill": Fill(
+            ExecutionId(_uid(7)),
+            order_id,
+            account_id,
+            instrument_id,
+            Side.BUY,
+            shares,
+            price,
+            at,
+            "X-1",
+        ),
+        "qeq.execution.order_intent": OrderIntent(
+            order_id=order_id,
+            client_order_id=ClientOrderId(_uid(8)),
+            account_id=account_id,
+            portfolio_id=portfolio_id,
+            instrument_id=instrument_id,
+            spec=spec,
+            side=Side.BUY,
+            quantity=shares,
+            order_type=OrderType.LIMIT,
+            tif=TimeInForce.DAY,
+            decision_time=at,
+            mode=OrderMode.PAPER,
+            origin=OrderOrigin.AUTOMATED,
+            limit_price=price,
+        ),
+    }
+
+
+def rich_instances() -> dict[str, object]:
+    """For each schema with optional fields, a second fixed instance in which every
+    optional field is present (an option contract, a bar with turnover and VWAP, a
+    corporate action with cash and dates ...). With :func:`canonical_instances` it
+    shows every field's possible JSON types to the JSON Schema export."""
+    base = canonical_instances()
+    instrument_id = InstrumentId(_uid(1))
+    account_id = AccountId(_uid(3))
+    at = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
+    usd_px = Price("2.35", USD, PriceConvention.PREMIUM_PER_UNDERLYING_UNIT)
+    option = ContractSpec(
+        quantity_unit=QuantityUnit.CONTRACTS,
+        quantity_increment=Decimal(1),
+        lot_size=Decimal(1),
+        fractional=False,
+        multiplier=Decimal(100),
+        price_convention=PriceConvention.PREMIUM_PER_UNDERLYING_UNIT,
+        tick_table=TickTable.single("0.01"),
+        quote_currency=USD,
+        settlement=SettlementSpec(SettlementType.CASH, 1, USD),
+        exposure_basis=ExposureBasis.DELTA_ADJUSTED_NOTIONAL,
+        effective_from=date(2026, 1, 1),
+        effective_to=date(2026, 6, 20),
+        margin_model_id="span.synthetic",
+        expiry=date(2026, 6, 19),
+        exercise_style=ExerciseStyle.EUROPEAN,
+        option_right=OptionRight.CALL,
+        strike=Price("150", USD, PriceConvention.PER_UNIT),
+    )
+    contracts = Quantity(3, QuantityUnit.CONTRACTS)
+    # canonical_instances() built these types above; cast only restates that.
+    bar = cast(BarObservation, base["qeq.data.bar_observation"])
+    quote = cast(QuoteObservation, base["qeq.data.quote_observation"])
+    fill = cast(Fill, base["qeq.execution.fill"])
+    return {
+        **base,
+        "qeq.assets.contract_spec": option,
+        "qeq.assets.instrument_identifier": InstrumentIdentifier(
+            instrument_id, IdentifierScheme.TICKER, "SYN", date(2026, 1, 1), date(2027, 1, 1)
+        ),
+        "qeq.assets.listing": Listing(
+            ListingId(_uid(2)),
+            instrument_id,
+            ExchangeRef("XNSE"),
+            "SYNOPT",
+            option,
+            date(2026, 1, 1),
+            date(2026, 6, 20),
+        ),
+        "qeq.data.bar_observation": replace(
+            bar,
+            turnover=Money("281478000.00", INR),
+            vwap=Price("2340.10", INR, PriceConvention.PER_UNIT),
+            open_interest=Quantity(0, QuantityUnit.SHARES),
+            availability_class=AvailabilityClass.UNKNOWN,
+            available_at=None,
+        ),
+        "qeq.data.corporate_action": CorporateAction(
+            ca_id=CorporateActionId(_uid(6)),
+            instrument_id=instrument_id,
+            type=CorporateActionType.MERGER_STOCK,
+            ex_date=date(2026, 12, 20),
+            recorded_at=at,
+            batch_id="ca-2",
+            revision=1,
+            announcement_date=date(2026, 12, 1),
+            record_date=date(2026, 12, 21),
+            pay_date=date(2027, 1, 5),
+            ratio_numerator=3,
+            ratio_denominator=2,
+            cash_amount=Money("12.50", INR),
+            new_instrument_id=InstrumentId(_uid(9)),
+            withholding_tax_rate=Decimal("0.10"),
+        ),
+        "qeq.data.quote_observation": replace(
+            quote,
+            bid=None,
+            ask_size=Quantity(300, QuantityUnit.SHARES),
+            availability_class=AvailabilityClass.UNKNOWN,
+            available_at=None,
+        ),
+        "qeq.execution.execution_report": ExecutionReportRecord(
+            journal_sequence=2,
+            account_id=account_id,
+            broker="synthetic-broker",
+            report_type=ReportType.STATUS,
+            received_at=at,
+            payload_sha256="1" * 64,
+            broker_order_id="B-1",
+            client_order_id=ClientOrderId(_uid(8)),
+            broker_sequence=7,
+            broker_timestamp=at,
+            cumulative_quantity=contracts,
+            leaves_quantity=contracts,
+            fees=(Money("-0.10", USD),),
+        ),
+        "qeq.execution.fill": replace(fill, fees=(Money("1.20", INR),)),
+        "qeq.execution.order_intent": OrderIntent(
+            order_id=OrderId(_uid(10)),
+            client_order_id=ClientOrderId(_uid(11)),
+            account_id=account_id,
+            portfolio_id=PortfolioId(_uid(4)),
+            instrument_id=instrument_id,
+            spec=option,
+            side=Side.SELL,
+            quantity=contracts,
+            order_type=OrderType.STOP_LIMIT,
+            tif=TimeInForce.GTC,
+            decision_time=at,
+            mode=OrderMode.LIVE,
+            origin=OrderOrigin.MANUAL,
+            limit_price=usd_px,
+            stop_price=usd_px,
+            reference_price=usd_px,
+            parent_order_id=OrderId(_uid(5)),
+            strategy_version_id="momentum-v3",
+        ),
+    }
