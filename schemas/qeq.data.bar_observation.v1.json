@@ -1,0 +1,330 @@
+{
+  "$id": "qeq:qeq.data.bar_observation:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "allows_non_positive_prices": {
+          "type": "boolean"
+        },
+        "availability_class": {
+          "type": "string"
+        },
+        "available_at": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "close": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": "object"
+        },
+        "event_time": {
+          "type": "string"
+        },
+        "high": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": "object"
+        },
+        "listing_id": {
+          "type": "string"
+        },
+        "low": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": "object"
+        },
+        "open": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": "object"
+        },
+        "open_interest": {
+          "additionalProperties": false,
+          "properties": {
+            "unit": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unit",
+            "value"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "session_date": {
+          "type": "string"
+        },
+        "turnover": {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "volume": {
+          "additionalProperties": false,
+          "properties": {
+            "unit": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unit",
+            "value"
+          ],
+          "type": "object"
+        },
+        "vwap": {
+          "additionalProperties": false,
+          "properties": {
+            "convention": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "convention",
+            "currency",
+            "value"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        }
+      },
+      "required": [
+        "allows_non_positive_prices",
+        "availability_class",
+        "available_at",
+        "batch_id",
+        "close",
+        "event_time",
+        "high",
+        "listing_id",
+        "low",
+        "open",
+        "open_interest",
+        "revision",
+        "session_date",
+        "turnover",
+        "volume",
+        "vwap"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.bar_observation"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.bar_observation v1",
+  "type": "object"
+}

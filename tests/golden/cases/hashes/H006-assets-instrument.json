@@ -1,0 +1,15 @@
+{
+  "id": "H006-assets-instrument",
+  "description": "Canonical instance of qeq.assets.instrument v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.assets.instrument",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"asset_class\":\"equity\",\"instrument_id\":\"019b76da-a800-7000-8000-000000000001\",\"name\":\"Synthetic Equity\"},\"schema\":\"qeq.assets.instrument\",\"schema_version\":1}",
+    "sha256": "354d3cbbf98aff11f6fad78005d16ddf7d8c6955d95b453ef67a1e578f4f9d9b"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

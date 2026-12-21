@@ -1,0 +1,15 @@
+{
+  "id": "H001-accounting-account-ref",
+  "description": "Canonical instance of qeq.accounting.account_ref v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.accounting.account_ref",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"account_id\":\"019b76da-a800-7000-8000-000000000003\",\"base_currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"mode\":\"paper\",\"name\":\"Synthetic account\"},\"schema\":\"qeq.accounting.account_ref\",\"schema_version\":1}",
+    "sha256": "1f8951454720cae6cb93dc6cece46c25c7f4418b01fda0badadcbf28dd70b688"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

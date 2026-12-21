@@ -28,6 +28,7 @@ nox.options.sessions = [
     "contracts",
     "static",
     "typing_negative",
+    "schema_drift",
     "docs_check",
     "tests",
     "coverage",
@@ -81,6 +82,22 @@ def static(session: nox.Session) -> None:
         "--root",
         str(ROOT / "src" / "qeq"),
         external=True,
+    )
+
+
+@nox.session(python=False)
+def schema_drift(session: nox.Session) -> None:
+    """JSON Schema drift gate (tools/export_schemas.py --check, P1-I14).
+
+    The committed schemas/ must equal the export of every registered P1 type, so a
+    change to an encoded form cannot land without a schema-version decision.
+    """
+    session.run(
+        sys.executable,
+        str(ROOT / "tools" / "export_schemas.py"),
+        "--check",
+        "--out",
+        str(ROOT / "schemas"),
     )
 
 

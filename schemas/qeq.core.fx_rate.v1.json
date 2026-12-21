@@ -1,0 +1,82 @@
+{
+  "$id": "qeq:qeq.core.fx_rate:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "type": "string"
+        },
+        "base": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "precision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "code",
+            "kind",
+            "precision"
+          ],
+          "type": "object"
+        },
+        "quote": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "precision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "code",
+            "kind",
+            "precision"
+          ],
+          "type": "object"
+        },
+        "rate": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "as_of",
+        "base",
+        "quote",
+        "rate",
+        "source"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.core.fx_rate"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.core.fx_rate v1",
+  "type": "object"
+}

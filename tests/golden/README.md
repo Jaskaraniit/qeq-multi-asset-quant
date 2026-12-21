@@ -12,7 +12,8 @@ tests/golden/
 └── cases/
     ├── serialization/         # P1-I06: canonical encoding and hashes (S001-S010)
     ├── money/                 # P1-I08: currencies, money, FX rates, conversion (M001-M008)
-    └── assets/                # P1-I10: synthetic contract specs (A001-A005); P1-I11: sizing and exposure (A006-A011)
+    ├── assets/                # P1-I10: synthetic contract specs (A001-A005); P1-I11: sizing and exposure (A006-A011)
+    └── hashes/                # P1-I14: canonical instance of every P1 schema (H001-H020)
 ```
 
 One case is one UTF-8 JSON file, `cases/<area>/<id>.json`. The `id` must equal the file name and look like `S001-short-name`.
@@ -76,3 +77,7 @@ Every expected text was written by hand from the rules in ADR-0019. Every hash w
 The field values were typed in by hand. The bytes were produced from them by Python's standard `json` module (`sort_keys=True`, compact separators), an encoder independent of QEQ, and checked against the ADR-0019 rules. The SHA-256 comes from `hashlib` over those bytes. The readiness suite (`tests/unit/assets/test_multi_asset_readiness.py`) checks each case.
 
 Cases A006–A011 (P1-I11) have `inputs.function` set to `quantity_for_exposure` or `exposure`, and take the synthetic equity specification with optional `overrides` (`lot_size`, `quote_currency`). `expected` holds the quantity and the exposure, with its currency, as text. They are the hand-computed worked examples of CONTRIBUTOR_GUIDE section 11.5, checked with GNU `bc`.
+
+## Area `hashes` (P1-I14)
+
+`inputs.schema` and `inputs.schema_version` name a schema. `expected.canonical_utf8` is the envelope of that schema's canonical instance (`qeq/schema_catalog.py`), and `expected.sha256` is its hash. The field values were typed in by hand. The bytes were produced by Python's standard `json` module, independent of QEQ, and the hashes by `hashlib`. The tests run on Windows and Linux, so equal results on both are the cross-platform hash check (AC-P1-08).

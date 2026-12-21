@@ -1,0 +1,15 @@
+{
+  "id": "H008-assets-listing",
+  "description": "Canonical instance of qeq.assets.listing v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.assets.listing",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"exchange\":\"XNSE\",\"instrument_id\":\"019b76da-a800-7000-8000-000000000001\",\"listing_id\":\"019b76da-a800-7000-8000-000000000002\",\"spec\":{\"effective_from\":\"2026-01-01\",\"effective_to\":null,\"exercise_style\":null,\"expiry\":null,\"exposure_basis\":\"market_value\",\"fractional\":false,\"lot_size\":\"1\",\"margin_model_id\":null,\"multiplier\":\"1\",\"option_right\":null,\"price_convention\":\"per_unit\",\"quantity_increment\":\"1\",\"quantity_unit\":\"shares\",\"quote_currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"settlement\":{\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"cycle_days\":1,\"type\":\"cash\"},\"strike\":null,\"tick_table\":[{\"lower\":null,\"tick\":\"0.01\"},{\"lower\":\"15\",\"tick\":\"0.05\"}]},\"symbol\":\"SYNEQ\",\"valid_from\":\"2026-01-01\",\"valid_to\":null},\"schema\":\"qeq.assets.listing\",\"schema_version\":1}",
+    "sha256": "887320d0842b67a37b6fe04cbcad95ea9a8f82dce0bf3b9b222830067a37d29d"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

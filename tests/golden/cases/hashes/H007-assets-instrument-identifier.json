@@ -1,0 +1,15 @@
+{
+  "id": "H007-assets-instrument-identifier",
+  "description": "Canonical instance of qeq.assets.instrument_identifier v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.assets.instrument_identifier",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"instrument_id\":\"019b76da-a800-7000-8000-000000000001\",\"scheme\":\"isin\",\"valid_from\":\"2026-01-01\",\"valid_to\":null,\"value\":\"XX0000000001\"},\"schema\":\"qeq.assets.instrument_identifier\",\"schema_version\":1}",
+    "sha256": "36f0fbc90eeb0518c5359bb013f6db5a974269d5e7a3106c8b36203d778bece1"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

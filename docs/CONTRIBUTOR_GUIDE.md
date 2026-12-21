@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I13 |
-| Version | 0.11.0 (2026-12-21): §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I14 |
+| Version | 0.12.0 (2026-12-21): §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -524,10 +524,23 @@ Phase 1 defines three protocols in `qeq.assets.base`:
   - Fees are a tuple of `Money` and may be negative (rebates).
 - **Shared layouts.** `qeq.core.codecs` writes `Price`, `Quantity`, `Money` and `Currency` the same way in every record schema.
 
+## 14. Schemas: registration, versions and drift (P1-I14)
+
+- **Register every persisted type.** Each module registers its types (`register_money_types`, `register_order_types` and so on). `qeq.schema_catalog.build_schema_registry()` registers all of them, and `P1_SCHEMAS` lists them. `tests/unit/test_schema_catalog.py` fails if a `*_SCHEMA` constant in `src/qeq` is not registered. The resolved-configuration envelope is the one exception, because it is hashed but never stored.
+- **Give it a canonical instance.** `canonical_instances()` holds one fixed instance per schema, and `rich_instances()` holds one with every optional field present. The golden hash of the canonical instance is in `tests/golden/cases/hashes/`, written from hand-typed field values. `tests/property/test_roundtrip_all.py` needs a strategy for the type, built from its constructor.
+- **The schema-version rule.**
+  - Any change to a type's encoded form (a field added, removed, renamed or retyped, or a value written differently) bumps its schema version.
+  - The decoder of every earlier version stays registered, so stored data can still be read.
+  - Golden hashes and committed schemas are never updated silently; the change needs a reason and a reviewer.
+- **Drift gate.**
+  - `uv run python tools/export_schemas.py` regenerates `schemas/`.
+  - `nox -s schema_drift`, a CI gate, fails when the committed files differ from the export. If it fails, decide the version first, then regenerate.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.12.0 (2026-12-21) | §14 added by P1-I14: schema registration, the schema-version rule, golden hashes and the drift gate |
 | 0.11.0 (2026-12-21) | §13 added by P1-I13: order, execution and position records |
 | 0.10.0 (2026-12-21) | §12 added by P1-I12: market-data and corporate-action records |
 | 0.9.0 (2026-12-21) | §11.5 added by P1-I11: equity and ETF modules, with hand-computed worked examples |

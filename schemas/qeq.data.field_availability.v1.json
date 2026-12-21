@@ -1,0 +1,44 @@
+{
+  "$id": "qeq:qeq.data.field_availability:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "offset_microseconds": {
+          "type": "integer"
+        },
+        "reference": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "offset_microseconds",
+        "reference"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.field_availability"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.field_availability v1",
+  "type": "object"
+}

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10); P1-D29 (P1-I11); P1-D30 (P1-I12); P1-D31 (P1-I13).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.14 (2026-12-21) — P1-D31 recorded (§3.26); 0.1.13 — P1-D30 recorded (§3.25); 0.1.12 — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10); P1-D29 (P1-I11); P1-D30 (P1-I12); P1-D31 (P1-I13); P1-D32 (P1-I14).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.15 (2026-12-21) — P1-D32 recorded (§3.27); 0.1.14 — P1-D31 recorded (§3.26); 0.1.13 — P1-D30 recorded (§3.25); 0.1.12 — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -33,6 +33,7 @@
 | P1-D29 | **Decided under delegated authority** (2026-12-21) by the implementer: equity and ETF module details for P1-I11 (§3.24). Not an owner approval |
 | P1-D30 | **Decided under delegated authority** (2026-12-21) by the implementer: data-record details for P1-I12 (§3.25). Not an owner approval |
 | P1-D31 | **Decided under delegated authority** (2026-12-21) by the implementer: order and position record details for P1-I13 (§3.26). Not an owner approval |
+| P1-D32 | **Decided under delegated authority** (2026-12-21) by the implementer: schema-registry and drift-gate details for P1-I14 (§3.27). Not an owner approval |
 | P1-D06, P1-D11 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
 
 ## 2a. Summary
@@ -360,6 +361,21 @@ The P1-I13 task left these details open. The implementer decided them under the 
   - `qeq.execution.order_intent`, `.execution_report` and `.fill`;
   - `qeq.accounting.position`, `.cash_balance`, `.account_ref` and `.portfolio_ref`.
 
+### 3.27 P1-D32 — Schema registry, golden hashes and JSON Schema drift (decided under delegated authority, 2026-12-21)
+
+The P1-I14 task left these details open. The implementer decided them under the owner's delegation; they are not owner-approved.
+
+- **Where the full registry lives.** The registry of all P1 types is built in a new top-level module, `qeq.schema_catalog`. `qeq.core` cannot import the other packages (contract C1), and no package imports the catalogue.
+  - `SchemaRegistry.registered()` lists the registered schemas.
+  - The resolved-configuration envelope (`qeq.infra.config.QeqSettings`) is hashed but never stored or decoded, so it is not registered.
+- **Golden hashes.** There is one golden hash per schema (H001–H020), for the canonical instance. The expected bytes come from hand-typed field values encoded by Python's standard `json` module, which is independent of QEQ, and are checked against ADR-0019.
+- **JSON Schemas.**
+  - **How they are built:** inferred from the canonical and rich instances (draft 2020-12). Every property is required, extras are rejected, and each value's types are those seen across the instances. Decimals, instants and IDs are strings.
+  - **Committed:** under `schemas/`.
+  - **Gate:** the new nox session `schema_drift`, a CI step, fails on a missing, extra or different file.
+  - **What they are for:** they describe the encoded form for drift detection; they are not validators of value ranges.
+- **Schema-version rule.** Any change to an encoded form bumps the version, and earlier decoders stay registered (CONTRIBUTOR_GUIDE section 14).
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -374,6 +390,7 @@ The P1-I13 task left these details open. The implementer decided them under the 
 
 | Version | Change |
 |---|---|
+| 0.1.15 (2026-12-21) | §2 and §3.27: P1-D32 (P1-I14 details) decided under delegation. No earlier decision changed |
 | 0.1.14 (2026-12-21) | §2 and §3.26: P1-D31 (P1-I13 details) decided under delegation. No earlier decision changed |
 | 0.1.13 (2026-12-21) | §2 and §3.25: P1-D30 (P1-I12 details) decided under delegation. No earlier decision changed |
 | 0.1.12 (2026-12-21) | §2 and §3.24: P1-D29 (P1-I11 details) decided under delegation. No earlier decision changed |

@@ -1,0 +1,40 @@
+{
+  "$id": "qeq:qeq.assets.instrument:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_class": {
+          "type": "string"
+        },
+        "instrument_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_class",
+        "instrument_id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.assets.instrument"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.assets.instrument v1",
+  "type": "object"
+}

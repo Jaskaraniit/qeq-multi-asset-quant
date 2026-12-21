@@ -1,0 +1,40 @@
+{
+  "$id": "qeq:qeq.accounting.portfolio_ref:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "portfolio_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "name",
+        "portfolio_id"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.accounting.portfolio_ref"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.accounting.portfolio_ref v1",
+  "type": "object"
+}

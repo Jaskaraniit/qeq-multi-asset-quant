@@ -1,0 +1,15 @@
+{
+  "id": "H017-data-quote-observation",
+  "description": "Canonical instance of qeq.data.quote_observation v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.quote_observation",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"ask\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"2345.65\"},\"ask_size\":null,\"availability_class\":\"observed\",\"available_at\":\"2026-12-18T10:00:00.000000Z\",\"batch_id\":\"live-1\",\"bid\":{\"convention\":\"per_unit\",\"currency\":{\"code\":\"INR\",\"kind\":\"iso4217\",\"precision\":2},\"value\":\"2345.60\"},\"bid_size\":null,\"event_time\":\"2026-12-18T10:00:00.000000Z\",\"listing_id\":\"019b76da-a800-7000-8000-000000000002\",\"revision\":0},\"schema\":\"qeq.data.quote_observation\",\"schema_version\":1}",
+    "sha256": "b3fad9e8c9112fb2ba29b271c68e9d75cddaee120503b857b4d38a2967468bc6"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

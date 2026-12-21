@@ -493,6 +493,10 @@ class SchemaRegistry:
         _check_schema(schema, version)
         return (schema, version) in self._codecs
 
+    def registered(self) -> tuple[tuple[str, int], ...]:
+        """Every registered ``(schema, version)``, sorted."""
+        return tuple(sorted(self._codecs))
+
     def _codec(self, schema: str, version: int) -> _Codec:
         _check_schema(schema, version)
         codec = self._codecs.get((schema, version))

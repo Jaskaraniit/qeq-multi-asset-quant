@@ -1,0 +1,15 @@
+{
+  "id": "H016-data-field-availability",
+  "description": "Canonical instance of qeq.data.field_availability v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.field_availability",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"kind\":\"ex_post_range\",\"name\":\"high\",\"offset_microseconds\":0,\"reference\":\"session_close\"},\"schema\":\"qeq.data.field_availability\",\"schema_version\":1}",
+    "sha256": "77bddc06251c30ad5c29b867e891d6e3143a910c1079ecfc995c6a421ae92c99"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the v1 field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq, and checked against the ADR-0019 rules; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}
