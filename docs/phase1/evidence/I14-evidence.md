@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Produced | 2026-12-21, by the implementer (author role, PHASE1_ACCEPTANCE_CRITERIA §1), from a **local Linux x86-64 run** (CPython 3.13.18, `uv run --locked nox`) on a clean checkout of commit **`d2d302b7c9de72f777f497b230a131d95862ffba`** (branch `phase-1/P1-I14`, stacked on the verified P1-I13 head `5b51751`; see ACCEPTANCE_EXCEPTIONS.md) |
+| Produced | 2026-12-21, by the implementer (author role, PHASE1_ACCEPTANCE_CRITERIA §1), from a **local Linux x86-64 run** (CPython 3.13.18, `uv run --locked nox`) on a clean checkout of commit **`d2d302b7c9de72f777f497b230a131d95862ffba`** (branch `phase-1/P1-I14`, stacked on the verified P1-I13 head `5b51717`; see ACCEPTANCE_EXCEPTIONS.md) |
 | Commits | `d2d302b7c9de72f777f497b230a131d95862ffba` is the implementation. The next commit adds only this evidence file. Pull request #14 records that final head and its Windows and Linux CI runs |
 | Status | **Self-reviewed; not independently reviewed. Not accepted by the owner.** Owner-local IG-3 not performed: owner-authorised exception, recorded in `ACCEPTANCE_EXCEPTIONS.md` |
 | `uv.lock` | SHA-256 `2e868b7b00593fac694f82770edc4c87ad7a1c966e958495eb5dd228b1bd86a5`, unchanged from `main`. No dependency added or changed |
