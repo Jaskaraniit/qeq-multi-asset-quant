@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.11 (2026-12-21) — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10); P1-D29 (P1-I11).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.12 (2026-12-21) — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -30,6 +30,7 @@
 | P1-D04 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I08 (§3.21), recorded in ADR-0020. Stricter than the §3.4 recommendation: every lossy signal is trapped. Not an owner approval |
 | P1-D27 | **Decided under delegated authority** (2026-12-21) by the implementer: details P1-I09 needed (§3.22). Not an owner approval |
 | P1-D07, P1-D12, P1-D28 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I10 (§3.23). P1-D07 and P1-D12 as recommended in §3.7 and §3.12; P1-D12 recorded as an amendment to ADR-0017. Not owner approvals |
+| P1-D29 | **Decided under delegated authority** (2026-12-21) by the implementer: equity and ETF module details for P1-I11 (§3.24). Not an owner approval |
 | P1-D06, P1-D11 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
 
 ## 2a. Summary
@@ -295,6 +296,21 @@ The owner delegated P1-D07 and P1-D12 on 2026-12-21. The implementer decided the
   - **Schemas.** Four schemas, each at v1 with a fixed field set: `qeq.assets.contract_spec`, `qeq.assets.instrument`, `qeq.assets.listing` and `qeq.assets.instrument_identifier`.
   - **Kernel check.** The "no asset-class names in kernel logic" check is a test, `tests/static/test_no_asset_class_names.py`, over `qeq.core` (except `enums.py`) and the two asset-agnostic `qeq.assets` modules.
 
+### 3.24 P1-D29 — Equity and ETF module details (decided under delegated authority, 2026-12-21)
+
+The P1-I11 task left these details open. The implementer decided them under the owner's delegation; they are not owner-approved.
+
+- **Protocol refinement.** The P1-I10 protocol is refined, still within P1-D12:
+  - `ExposureModel.exposure` and `order_notional` take a required `rounding`, used only for an FX conversion, so that no conversion rounds silently (ADR-0020).
+  - `quantity_for_exposure` returns a `Sizing` with the quantity, the rounding mode used (default `Rounding.DOWN`, as the task requires) and the exact exposure in the quote currency.
+- **FX.** The `FxRate` must convert the quote currency into the base currency. It is required when they differ and refused when they are equal.
+- **Sizing arithmetic.** Sizing uses exact rational arithmetic (`fractions.Fraction`) and rounds once to whole lots. It needs a positive price; a negative target gives a short (negative) quantity.
+- **Validation.**
+  - Quantities: positive, whole lots, in the contract's unit.
+  - Prices: positive, in the contract's currency and convention, and a multiple of the tick for that price.
+- **Short sales.** Allowed only when borrow availability is explicitly `True`.
+- **ETF.** `EtfModule` is `EquityModule` in Phase 1; distributions are P5.
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -309,6 +325,7 @@ The owner delegated P1-D07 and P1-D12 on 2026-12-21. The implementer decided the
 
 | Version | Change |
 |---|---|
+| 0.1.12 (2026-12-21) | §2 and §3.24: P1-D29 (P1-I11 details) decided under delegation. No earlier decision changed |
 | 0.1.11 (2026-12-21) | §2 and §3.23: P1-D07, P1-D12 and P1-D28 decided under delegation for P1-I10; ADR-0017 amended. No earlier decision changed |
 | 0.1.10 (2026-12-21) | §2 and §3.22: P1-D27 (P1-I09 details) decided under delegation. No earlier decision changed |
 | 0.1.9 (2026-12-21) | §2 and §3.21: P1-D04 decided under delegation for P1-I08, stricter than the §3.4 recommendation (every lossy signal trapped); ADR-0020 added. No earlier decision changed |

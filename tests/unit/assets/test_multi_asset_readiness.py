@@ -21,7 +21,8 @@ from qeq.core.money import INR, QEQT, USD
 from qeq.core.quantity import Price, PriceConvention, Quantity, QuantityUnit
 from qeq.core.serialization import SchemaRegistry
 
-CASES = load_cases("assets")
+# The assets area also holds the P1-I11 sizing cases; the readiness cases name a fixture.
+CASES = [case for case in load_cases("assets") if "fixture" in case.inputs]
 BY_FIXTURE = {str(case.inputs["fixture"]): case for case in CASES}
 
 

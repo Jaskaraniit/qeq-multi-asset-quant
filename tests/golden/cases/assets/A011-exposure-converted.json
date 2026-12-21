@@ -1,0 +1,23 @@
+{
+  "id": "A011-exposure-converted",
+  "description": "Exposure of 79 USD shares at 150.25 in INR at 83.2145: 11,869.75 x 83.2145 = 987,735.311375 -> 987,735.31 (half-even)",
+  "inputs": {
+    "function": "exposure",
+    "spec": "equity",
+    "overrides": {
+      "quote_currency": "USD"
+    },
+    "quantity": "79",
+    "price": "150.25",
+    "base": "INR",
+    "fx_rate": "83.2145",
+    "rounding": "ROUND_HALF_EVEN"
+  },
+  "expected": {
+    "exposure": "987735.31",
+    "exposure_currency": "INR"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Hand-computed (the onboarding worked examples): quantity = target / (price x multiplier x FX rate), rounded to whole lots with the stated mode; exposure = quantity x price x multiplier. Products and quotients checked with GNU bc. Not produced by qeq code.",
+  "status": "proposed"
+}

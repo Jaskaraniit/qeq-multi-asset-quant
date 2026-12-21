@@ -1,0 +1,24 @@
+{
+  "id": "A010-size-foreign-currency",
+  "description": "1,000,000 INR in a USD stock at 150.25 USD with USD/INR 83.2145: 79.98 -> 79 shares; exposure 11,869.75 USD (quote currency, exact)",
+  "inputs": {
+    "function": "quantity_for_exposure",
+    "spec": "equity",
+    "overrides": {
+      "quote_currency": "USD"
+    },
+    "target": "1000000",
+    "target_currency": "INR",
+    "price": "150.25",
+    "fx_rate": "83.2145",
+    "rounding": "ROUND_DOWN"
+  },
+  "expected": {
+    "quantity": "79",
+    "exposure": "11869.75",
+    "exposure_currency": "USD"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Hand-computed (the onboarding worked examples): quantity = target / (price x multiplier x FX rate), rounded to whole lots with the stated mode; exposure = quantity x price x multiplier. Products and quotients checked with GNU bc. Not produced by qeq code.",
+  "status": "proposed"
+}
