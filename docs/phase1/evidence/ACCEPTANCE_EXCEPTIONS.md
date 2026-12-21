@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Live record, updated by every increment from P1-I07 onward |
-| Version | 0.1.8 (2026-12-21) |
+| Version | 0.1.9 (2026-12-21) |
 | Source | The owner's written authorisation of 2026-12-21 ("full autonomous Phase 1 completion"). It delegated the pending decisions P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12. It also allowed each increment to proceed on GitHub Windows and Linux CI evidence when the owner's local PowerShell run (IG-3) cannot be obtained, provided the missing run is recorded here and never presented as performed |
 
 ## 1. IG-3 exceptions
@@ -20,8 +20,9 @@ IG-3 is "the owner's local evidence run (PowerShell) passes, with the same commi
 | P1-I11 | `bb3471cbe99804d79d3ca4a330b6a03d04d64234` | [Run 50896594795](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/50896594795), `windows-latest`: success | **Not performed** (owner-authorised exception) |
 | P1-I12 | `17ab9d62e26409310f36a63a7a9be57a7ed249cb` | [Run 50898270949](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/50898270949), `windows-latest`: success | **Not performed** (owner-authorised exception) |
 | P1-I13 | `5b517175601b55bed6963df0b66715ca98bd960e` | [Run 50900088428](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/50900088428), `windows-latest`: success | **Not performed** (owner-authorised exception) |
-| P1-I14 | `52c4b0634cff8580e1adee5439c4df8e1c117e9a` | recorded in PR #14 | **Not performed** (owner-authorised exception) |
-| P1-I15 | recorded in PR #15 | recorded in PR #15 | **Not performed** (owner-authorised exception) |
+| P1-I14 | `52c4b0634cff8580e1adee5439c4df8e1c117e9a` | [Run 50901762560](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/50901762560), `windows-latest`: success | **Not performed** (owner-authorised exception) |
+| P1-I15 | `d9d18c545f296fe7b8e521a20b5415f64d8cfef5` | recorded in PR #15 | **Not performed** (owner-authorised exception) |
+| P1-I16 | recorded in PR #16 | recorded in PR #16 | **Not performed** (owner-authorised exception) |
 
 ## 2. Merges and stacked branches
 
@@ -43,6 +44,7 @@ To continue the sequence without merging, each later increment is built on a bra
 | P1-I13 | `phase-1/P1-I13` | `phase-1/P1-I12` @ `17ab9d6` | `phase-1/P1-I12` | No |
 | P1-I14 | `phase-1/P1-I14` | `phase-1/P1-I13` @ `5b51751` | `phase-1/P1-I13` | No |
 | P1-I15 | `phase-1/P1-I15` | `phase-1/P1-I14` @ `52c4b06` | `phase-1/P1-I14` | No |
+| P1-I16 | `phase-1/P1-I16` | `phase-1/P1-I15` @ `d9d18c5` | `phase-1/P1-I15` | No |
 
 **Owner action.** Merge the PRs in order: #6, then each stacked PR, pinned to its recorded head. After a squash merge of the base PR, change the next PR's base to `main` (GitHub offers this). Its diff then still shows only its own changes, because the squashed content is already on `main`.
 
@@ -50,6 +52,7 @@ To continue the sequence without merging, each later increment is built on a bra
 
 | Version | Change |
 |---|---|
+| 0.1.9 (2026-12-21) | P1-I16: the P1-I14 run and the P1-I15 head recorded; rows for P1-I16 |
 | 0.1.8 (2026-12-21) | P1-I15: the P1-I14 head recorded; rows for P1-I15 |
 | 0.1.7 (2026-12-21) | P1-I14: the P1-I13 head and CI run recorded; rows for P1-I14 |
 | 0.1.6 (2026-12-21) | P1-I13: the P1-I12 head and CI run recorded; rows for P1-I13 |
