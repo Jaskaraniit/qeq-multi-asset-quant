@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I15 |
-| Version | 0.13.0 (2026-12-21): §15 persistence ports and the contract suite (P1-I15); error codes NOT_FOUND and CONFLICT. 0.12.0: §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment; complete for Phase 1 (P1-I16). Covers P1-I03 to P1-I16 |
+| Version | 0.14.0 (2026-12-21): §16 reproducibility and the evidence pack (P1-I16). 0.13.0: §15 persistence ports and the contract suite (P1-I15); error codes NOT_FOUND and CONFLICT. 0.12.0: §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -551,10 +551,18 @@ Phase 1 defines three protocols in `qeq.assets.base`:
 - **A new adapter must pass `tests/contracts/persistence/`.** Add its factory to `FACTORIES`.
 - **A new repository needs contract tests in the same suite** before its first adapter is written.
 
+## 16. Reproducibility and the evidence pack (P1-I16)
+
+- **`nox -s repro`.** It writes `tools/hash_report.py`'s report twice, in separate processes, and runs the golden suites each time. The two reports must be byte-identical and equal to `tests/golden/hash_report.json`. CI runs it on Windows and Linux against that one file and uploads each platform's report.
+- **`nox -s evidence`.** It writes `evidence/<UTC date>-<commit>/` with a summary, the JUnit XML, the coverage JSON and one log per step. It fails when the tree is not clean, when any step fails, or when a step cannot run (for example, gitleaks missing).
+- **Owner-local evidence.** An evidence pack the owner produces on Windows is the owner-local evidence for an increment (IG-3, AC-P1-17). CI's pack is CI evidence; the two are never confused.
+- **Starting out.** New contributors start with `docs/onboarding/QUICKSTART.md`, `CONTRIBUTING.md` and `ARCHITECTURE_MAP.md`.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.14.0 (2026-12-21) | §16 added by P1-I16: reproducibility gate, evidence pack, onboarding pointers |
 | 0.13.0 (2026-12-21) | §15 added by P1-I15: persistence ports and the contract suite; error codes `NOT_FOUND` and `CONFLICT` |
 | 0.12.0 (2026-12-21) | §14 added by P1-I14: schema registration, the schema-version rule, golden hashes and the drift gate |
 | 0.11.0 (2026-12-21) | §13 added by P1-I13: order, execution and position records |

@@ -7,6 +7,7 @@ so the tool versions are exactly those pinned in ``uv.lock``.
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import os
@@ -35,6 +36,7 @@ nox.options.sessions = [
     "lock_check",
     "audit",
     "build",
+    "repro",
     "evidence",
 ]
 
@@ -350,23 +352,157 @@ def _tzdata_version() -> str:
     return f"{package} (IANA {iana})"
 
 
+GOLDEN_SUITES = (
+    "tests/golden",
+    "tests/unit/test_schema_catalog.py",
+    "tests/unit/core/test_serialization.py",
+    "tests/unit/core/test_money.py",
+    "tests/unit/assets/test_multi_asset_readiness.py",
+    "tests/unit/assets/test_equity.py",
+)
+
+
 @nox.session(python=False)
-def evidence(session: nox.Session) -> None:
-    """Placeholder for the P1-I16 evidence pack: print the environment summary."""
-    lock_sha256 = hashlib.sha256((ROOT / "uv.lock").read_bytes()).hexdigest()
+def repro(session: nox.Session) -> None:
+    """Reproducibility gate (P1-I16; AC-P1-08, NFR-003).
+
+    Runs the hash report and the golden suites twice, each in its own process; the two
+    reports must be byte-identical and equal to the committed
+    tests/golden/hash_report.json. CI runs this on Windows and Linux against the same
+    committed file, which compares the platforms with each other.
+    """
+    reports = ROOT / "reports"
+    tool = str(ROOT / "tools" / "hash_report.py")
+    runs = [reports / "hashes-run1.json", reports / "hashes-run2.json"]
+    for path in runs:
+        session.run(sys.executable, tool, "--out", str(path))
+        session.run(sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *GOLDEN_SUITES)
+    session.run(sys.executable, tool, "--same", str(runs[0]), str(runs[1]))
+    session.run(
+        sys.executable, tool, "--check", str(ROOT / "tests" / "golden" / "hash_report.json")
+    )
+    platform_name = f"hashes-{sys.platform}.json"
+    shutil.copyfile(runs[0], reports / platform_name)
+    session.log(f"hash report for this platform: reports/{platform_name}")
+
+
+def _environment() -> list[tuple[str, str]]:
     uv_version = subprocess.run(
         ["uv", "--version"],  # noqa: S607 - uv resolved from PATH by design
         capture_output=True,
         encoding="utf-8",
         check=False,
     ).stdout.strip()
-    lines = [
-        f"commit        {_git_commit()}",
-        f"platform      {platform.platform()} ({platform.machine()})",
-        f"python        {sys.version.split()[0]} ({sys.executable})",
-        f"uv            {uv_version or 'not found'}",
-        f"uv.lock sha256 {lock_sha256}",
-        f"tzdata        {_tzdata_version()}",
-        f"CI            {os.environ.get('GITHUB_ACTIONS', 'false')}",
+    return [
+        ("commit", _git_commit()),
+        ("platform", f"{platform.platform()} ({platform.machine()})"),
+        ("python", f"{sys.version.split()[0]} ({sys.executable})"),
+        ("uv", uv_version or "not found"),
+        ("uv.lock sha256", hashlib.sha256((ROOT / "uv.lock").read_bytes()).hexdigest()),
+        ("tzdata", _tzdata_version()),
+        ("CI", os.environ.get("GITHUB_ACTIONS", "false")),
     ]
-    session.log("evidence summary (placeholder until P1-I16):\n" + "\n".join(lines))
+
+
+def _step(name: str, command: list[str], out: Path) -> tuple[str, int, str]:
+    """Run one evidence step, store its output, and return (name, exit code, last line)."""
+    # The commands are fixed lists built in this file, never user input.
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8", check=False)  # noqa: S603
+    text = result.stdout + result.stderr
+    (out / f"{name}.log").write_text(text, encoding="utf-8", newline="\n")
+    last = next((line for line in reversed(text.splitlines()) if line.strip()), "")
+    return name, result.returncode, last.strip()
+
+
+@nox.session(python=False)
+def evidence(session: nox.Session) -> None:
+    """The Phase 1 evidence pack (P1-I16): evidence/<date>-<commit>/ with a summary.
+
+    Checks that the working tree is clean, records the environment, and runs every
+    evidence step in its own process: all tests (JUnit XML), coverage floors, import
+    contracts, the docs check, the dependency audit, the hash report and the secret
+    scan. A step that cannot run (for example gitleaks not on PATH) is recorded as
+    NOT RUN, and the session fails: an incomplete pack is never reported as complete.
+    """
+    status = subprocess.run(
+        ["git", "status", "--porcelain"],  # noqa: S607 - git resolved from PATH by design
+        cwd=ROOT,
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    ).stdout
+    commit = _git_commit()
+    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
+    out = ROOT / "evidence" / f"{stamp}-{commit[:12]}"
+    out.mkdir(parents=True, exist_ok=True)
+    py = sys.executable
+    steps: list[tuple[str, int, str]] = [
+        ("clean-tree", 0 if not status.strip() else 1, status.strip() or "clean")
+    ]
+    steps.append(
+        _step(
+            "tests",
+            [
+                py,
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                f"--junitxml={out / 'junit.xml'}",
+                "--cov=qeq",
+                "--cov=tools",
+                "--cov-branch",
+                f"--cov-report=json:{out / 'coverage.json'}",
+            ],
+            out,
+        )
+    )
+    steps.append(
+        _step(
+            "coverage-floors",
+            [py, "tools/check_coverage.py", "--report", str(out / "coverage.json")],
+            out,
+        )
+    )
+    steps.append(_step("contracts", ["lint-imports"], out))
+    steps.append(_step("docs", [py, "tools/check_docs.py"], out))
+    steps.append(_step("audit", [py, "-m", "nox", "-s", "audit"], out))
+    steps.append(
+        _step(
+            "hash-report",
+            [py, "tools/hash_report.py", "--check", "tests/golden/hash_report.json"],
+            out,
+        )
+    )
+    gitleaks = shutil.which("gitleaks")
+    if gitleaks is None:
+        steps.append(("secret-scan", 127, "NOT RUN: gitleaks is not on PATH"))
+    else:
+        steps.append(
+            _step("secret-scan", [gitleaks, "git", "--redact", "--exit-code", "1", "."], out)
+        )
+    environment = _environment()
+    passed = sum(code == 0 for _, code, _ in steps)
+    complete = passed == len(steps)
+    lines = [
+        "# QEQ evidence pack",
+        "",
+        f"Result: **{'PASS' if complete else 'FAIL'}** ({passed} of {len(steps)} steps passed)",
+        "",
+        "| Item | Value |",
+        "|---|---|",
+        *[f"| {key} | {value} |" for key, value in environment],
+        "",
+        "| Step | Exit code | Last line of output |",
+        "|---|---|---|",
+        *[f"| {name} | {code} | {last.replace('|', '/')} |" for name, code, last in steps],
+        "",
+    ]
+    (out / "SUMMARY.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    (out / "environment.json").write_text(
+        json.dumps(dict(environment), indent=2) + "\n", encoding="utf-8"
+    )
+    session.log(f"evidence pack: {out.relative_to(ROOT)}\n" + "\n".join(lines))
+    if not complete:
+        session.error("the evidence pack is incomplete or a step failed; see SUMMARY.md")

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10); P1-D29 (P1-I11); P1-D30 (P1-I12); P1-D31 (P1-I13); P1-D32 (P1-I14); P1-D06 and P1-D33 (P1-I15).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.16 (2026-12-21) — P1-D06, P1-D33 decided under delegation (§3.28); 0.1.15 — P1-D32 recorded (§3.27); 0.1.14 — P1-D31 recorded (§3.26); 0.1.13 — P1-D30 recorded (§3.25); 0.1.12 — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10); P1-D29 (P1-I11); P1-D30 (P1-I12); P1-D31 (P1-I13); P1-D32 (P1-I14); P1-D06 and P1-D33 (P1-I15); P1-D11 and P1-D34 (P1-I16).** No delegated decision remains open All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.17 (2026-12-21) — P1-D11, P1-D34 decided under delegation (§3.29); 0.1.16 — P1-D06, P1-D33 decided under delegation (§3.28); 0.1.15 — P1-D32 recorded (§3.27); 0.1.14 — P1-D31 recorded (§3.26); 0.1.13 — P1-D30 recorded (§3.25); 0.1.12 — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -35,7 +35,7 @@
 | P1-D31 | **Decided under delegated authority** (2026-12-21) by the implementer: order and position record details for P1-I13 (§3.26). Not an owner approval |
 | P1-D32 | **Decided under delegated authority** (2026-12-21) by the implementer: schema-registry and drift-gate details for P1-I14 (§3.27). Not an owner approval |
 | P1-D06, P1-D33 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I15 (§3.28). P1-D06 as recommended in §3.6. Not owner approvals |
-| P1-D11 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
+| P1-D11, P1-D34 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I16 (§3.29). P1-D11 as option (b) of §3.11: no ADR is marked Accepted by the implementer. Not owner approvals |
 
 ## 2a. Summary
 
@@ -393,6 +393,20 @@ The owner delegated P1-D06 on 2026-12-21. The implementer decided it for P1-I15,
   - **Contract note.** The list of P2 adapters that must pass the suite is in `docs/phase1/PERSISTENCE_CONTRACT.md`.
   - **Port location.** Only the reference-data ports the task names are defined. Ports for market data and corporate actions are P2.
 
+### 3.29 P1-D11 and P1-D34 — ADR statuses, reproducibility and the evidence pack (decided under delegated authority, 2026-12-21)
+
+The owner delegated P1-D11 and wrote: "Do not mark an ADR accepted merely because its implementation was attempted". The implementer decided it, and the details P1-I16 needed (P1-D34), as follows. Neither is owner-approved.
+
+- **P1-D11: option (b) of §3.11.**
+  - An ADR becomes Accepted when the owner accepts the phase that implements it.
+  - Phase 1 has not been accepted by the owner, so all 20 ADRs remain **Proposed**. That includes ADR-0018 to ADR-0020 and the ADR-0017 amendment.
+  - The implementer never changes an ADR's status to Accepted.
+- **P1-D34: reproducibility and evidence details.**
+  - **Cross-OS comparison.** Each platform compares its hash report with one committed baseline (`tests/golden/hash_report.json`), rather than with the other platform's artifact in a second CI job. Two platforms equal to the same bytes are equal to each other, and this needs no further pinned third-party action.
+  - **Baseline content.** The 20 schema hashes (also H001–H020), the default configuration hash (also S009), the seed-42 UUIDs (hand-derived in P1-I07) and six float64 conversions (IEEE 754 values). Each entry is already backed by an independent golden or a hand derivation.
+  - **Evidence pack.** It runs in CI after the secret scan. `evidence/` is git-ignored and uploaded as an artifact. A missing tool makes the pack incomplete and fails the session.
+  - **Onboarding.** `docs/onboarding/QUICKSTART.md`, `CONTRIBUTING.md` (with "how to add a domain type") and `ARCHITECTURE_MAP.md`.
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -407,6 +421,7 @@ The owner delegated P1-D06 on 2026-12-21. The implementer decided it for P1-I15,
 
 | Version | Change |
 |---|---|
+| 0.1.17 (2026-12-21) | §2 and §3.29: P1-D11 (option b) and P1-D34 decided under delegation for P1-I16; no delegated decision remains open. No earlier decision changed |
 | 0.1.16 (2026-12-21) | §2 and §3.28: P1-D06 (as recommended) and P1-D33 decided under delegation for P1-I15. No earlier decision changed |
 | 0.1.15 (2026-12-21) | §2 and §3.27: P1-D32 (P1-I14 details) decided under delegation. No earlier decision changed |
 | 0.1.14 (2026-12-21) | §2 and §3.26: P1-D31 (P1-I13 details) decided under delegation. No earlier decision changed |

@@ -32,3 +32,6 @@ secrets/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Evidence packs written by nox -s evidence (P1-I16); attach them to PRs, do not commit
+/evidence/

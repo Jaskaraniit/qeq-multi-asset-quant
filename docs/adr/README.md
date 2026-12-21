@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-All ADRs are **Proposed** until the owner accepts them. Format: context → decision → alternatives → consequences. Accepted ADRs are immutable; changes are made by superseding ADRs.
+All ADRs are **Proposed** until the owner accepts them. By decision P1-D11 (decided under the owner's delegation, 2026-12-21), an ADR becomes Accepted when the owner accepts the phase that implements it; the implementer never marks one Accepted. Format: context → decision → alternatives → consequences. Accepted ADRs are immutable; changes are made by superseding ADRs.
 
 | ADR | Title | Status |
 |---|---|---|

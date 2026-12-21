@@ -98,8 +98,8 @@ jobs:
       - name: Build and wheel import (Hatchling)
         run: uv run --locked nox -s build
 
-      - name: Environment summary
-        run: uv run --locked nox -s evidence
+      - name: Reproducibility (tools/hash_report.py twice; compared with tests/golden/hash_report.json)
+        run: uv run --locked nox -s repro
 
       - name: Install gitleaks (Linux)
         if: runner.os == 'Linux'
@@ -131,11 +131,17 @@ jobs:
       - name: Secret scan (gitleaks, full history)
         run: gitleaks git --redact --verbose --exit-code 1 .
 
+      - name: Evidence pack (nox -s evidence; evidence/<date>-<commit>/)
+        run: uv run --locked nox -s evidence
+
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          # junit.xml and the per-platform audit evidence (audit-<platform>.*)
+          # junit.xml, the per-platform audit evidence (audit-<platform>.*), the
+          # platform's hash report (hashes-<platform>.json) and the evidence pack
           name: reports-${{ matrix.os }}
-          path: reports/
+          path: |
+            reports/
+            evidence/
           if-no-files-found: warn
