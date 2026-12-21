@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I11 |
-| Version | 0.9.0 (2026-12-21): §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I12 |
+| Version | 0.10.0 (2026-12-21): §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -491,10 +491,30 @@ Phase 1 defines three protocols in `qeq.assets.base`:
 | A010 | target 1,000,000 INR, price 150.25 USD, USD/INR 83.2145 | 1,000,000 / (150.25 × 83.2145) = 79.98… → **79 shares**; exposure 11,869.75 USD |
 | A011 | exposure of 79 shares at 150.25 USD in INR, half-even | 11,869.75 × 83.2145 = 987,735.311375 → **987,735.31 INR** |
 
+## 12. Market-data and corporate-action records (`qeq.data.model`)
+
+- **What records check.** `BarObservation`, `QuoteObservation` and `CorporateAction` check only their own invariants. Cross-record rules (duplicates, gaps, jumps) are P2 validation.
+- **Bar invariants (DATA §7).**
+  - V02 (OHLC consistency) and V03 (positivity) are checked when a bar is built.
+  - The four prices, and the VWAP if present, share one currency and convention.
+  - Volume, turnover and open interest are not negative.
+  - An instrument whose prices may be zero or negative needs `allows_non_positive_prices=True`, given explicitly.
+- **Availability is data.**
+  - `available_at` is required unless `availability_class` is `UNKNOWN`, and absent for `UNKNOWN` (DATA §5.2.1).
+  - Nothing in `qeq.data.model` compares `available_at` with anything; `tests/static/test_no_pit_logic.py` enforces this. Deciding what a view may see belongs to the views (P2, P5).
+- **Field availability.** `FieldAvailability(name, kind, reference, offset)` declares the BT §4.1 rule for a field (for example, `high` is an ex-post range available at the session close). It is metadata only.
+- **Corporate actions (DATA §4.8).** A corporate action is validated by type, and never applied:
+  - ratio types need positive integer ratios (a split increases the share count, a reverse split decreases it);
+  - cash types need positive cash;
+  - spin-offs and stock mergers name a new instrument;
+  - withholding needs cash and lies between 0 and 1.
+- **Enums.** `AvailabilityClass`, `RevisionBasis` and `CorporateActionType` are in `qeq.core.enums`.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.10.0 (2026-12-21) | §12 added by P1-I12: market-data and corporate-action records |
 | 0.9.0 (2026-12-21) | §11.5 added by P1-I11: equity and ETF modules, with hand-computed worked examples |
 | 0.8.0 (2026-12-21) | §11 added by P1-I10: contract specifications, protocols, instruments, synthetic specifications |
 | 0.7.0 (2026-12-21) | §6: rule FLOAT-BOUNDARY. §10 added by P1-I09: quantities, prices and the float boundary |
