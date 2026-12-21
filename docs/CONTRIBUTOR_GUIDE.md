@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I12 |
-| Version | 0.10.0 (2026-12-21): §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I13 |
+| Version | 0.11.0 (2026-12-21): §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -510,10 +510,25 @@ Phase 1 defines three protocols in `qeq.assets.base`:
   - withholding needs cash and lies between 0 and 1.
 - **Enums.** `AvailabilityClass`, `RevisionBasis` and `CorporateActionType` are in `qeq.core.enums`.
 
+## 13. Order, execution and position records (`qeq.execution.orders`, `qeq.accounting.positions`)
+
+- **Records only.**
+  - Orders: `OrderIntent`, `ExecutionReportRecord` and `Fill` are immutable records.
+  - Accounting: `Position`, `CashBalance`, `AccountRef` and `PortfolioRef` carry no cost basis, valuation or P&L (Phase 5).
+  - There is no order status: it is a projection of the journal (EXEC §5.3), built in P9. `tests/static/test_execution_has_no_state_logic.py` fails on any status, state or transition name, and on any `dataclasses.replace` or `object.__setattr__` outside `__post_init__`, in `qeq.execution`.
+- **No default mode.** `OrderIntent.mode` (`paper` or `live`) and `AccountRef.mode` (`backtest`, `paper` or `live`) have no defaults; leaving one out is a `TypeError`.
+- **Order invariants.** An order carries the `ContractSpec` it was checked against. Its quantity is positive, in the contract's unit and on its increment, and its prices use the contract's currency and convention. A limit or stop-limit order has a limit price, a stop or stop-limit order has a stop price, and other prices are absent.
+- **Journal records (EXEC §5.2).**
+  - A fill or trade bust has a broker execution ID, a positive last quantity and a last price; other report types have none of these.
+  - The payload hash is 64 lowercase hex characters.
+  - Fees are a tuple of `Money` and may be negative (rebates).
+- **Shared layouts.** `qeq.core.codecs` writes `Price`, `Quantity`, `Money` and `Currency` the same way in every record schema.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.11.0 (2026-12-21) | §13 added by P1-I13: order, execution and position records |
 | 0.10.0 (2026-12-21) | §12 added by P1-I12: market-data and corporate-action records |
 | 0.9.0 (2026-12-21) | §11.5 added by P1-I11: equity and ETF modules, with hand-computed worked examples |
 | 0.8.0 (2026-12-21) | §11 added by P1-I10: contract specifications, protocols, instruments, synthetic specifications |

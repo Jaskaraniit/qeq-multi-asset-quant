@@ -1,4 +1,4 @@
-"""Kernel enumerations shared across QEQ (P1-I10, P1-I12).
+"""Kernel enumerations shared across QEQ (P1-I10, P1-I12, P1-I13).
 
 :class:`AssetClass` has the six members of decision P1-D07 (decided under the owner's
 delegation). Values are stable strings: they are written into canonical encodings and
@@ -14,7 +14,19 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-__all__ = ["AssetClass", "AvailabilityClass", "CorporateActionType", "RevisionBasis"]
+__all__ = [
+    "AccountMode",
+    "AssetClass",
+    "AvailabilityClass",
+    "CorporateActionType",
+    "OrderMode",
+    "OrderOrigin",
+    "OrderType",
+    "ReportType",
+    "RevisionBasis",
+    "Side",
+    "TimeInForce",
+]
 
 
 class AssetClass(StrEnum):
@@ -65,3 +77,64 @@ class CorporateActionType(StrEnum):
     DELISTING = "delisting"
     SPECIAL_DIVIDEND = "special_dividend"
     RETURN_OF_CAPITAL = "return_of_capital"
+
+
+class Side(StrEnum):
+    """Order or fill direction."""
+
+    BUY = "buy"
+    SELL = "sell"
+
+
+class OrderType(StrEnum):
+    """Order types (EXECUTION_ENGINE_SPEC §5.1)."""
+
+    MARKET = "market"
+    LIMIT = "limit"
+    STOP = "stop"
+    STOP_LIMIT = "stop_limit"
+
+
+class TimeInForce(StrEnum):
+    """How long an order stays working."""
+
+    DAY = "day"
+    GTC = "gtc"
+    IOC = "ioc"
+    FOK = "fok"
+    AT_OPEN = "at_open"
+    AT_CLOSE = "at_close"
+
+
+class OrderMode(StrEnum):
+    """Where an order is routed (EXECUTION_ENGINE_SPEC §5.1). Never defaulted."""
+
+    PAPER = "paper"
+    LIVE = "live"
+
+
+class OrderOrigin(StrEnum):
+    AUTOMATED = "automated"
+    MANUAL = "manual"
+
+
+class AccountMode(StrEnum):
+    """An account's mode (DATA_ARCHITECTURE §4.9). Never defaulted."""
+
+    BACKTEST = "backtest"
+    PAPER = "paper"
+    LIVE = "live"
+
+
+class ReportType(StrEnum):
+    """Execution-report types of the journal (EXECUTION_ENGINE_SPEC §5.2)."""
+
+    ACK = "ack"
+    FILL = "fill"
+    CANCEL_ACK = "cancel_ack"
+    CANCEL_REJECT = "cancel_reject"
+    REPLACE_ACK = "replace_ack"
+    REJECT = "reject"
+    EXPIRE = "expire"
+    STATUS = "status"
+    TRADE_BUST = "trade_bust"

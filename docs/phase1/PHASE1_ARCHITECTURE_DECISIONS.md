@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10); P1-D29 (P1-I11); P1-D30 (P1-I12).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.13 (2026-12-21) — P1-D30 recorded (§3.25); 0.1.12 — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10); P1-D29 (P1-I11); P1-D30 (P1-I12); P1-D31 (P1-I13).** All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
+| Version | 0.1.14 (2026-12-21) — P1-D31 recorded (§3.26); 0.1.13 — P1-D30 recorded (§3.25); 0.1.12 — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -32,6 +32,7 @@
 | P1-D07, P1-D12, P1-D28 | **Decided under delegated authority** (2026-12-21) by the implementer, for P1-I10 (§3.23). P1-D07 and P1-D12 as recommended in §3.7 and §3.12; P1-D12 recorded as an amendment to ADR-0017. Not owner approvals |
 | P1-D29 | **Decided under delegated authority** (2026-12-21) by the implementer: equity and ETF module details for P1-I11 (§3.24). Not an owner approval |
 | P1-D30 | **Decided under delegated authority** (2026-12-21) by the implementer: data-record details for P1-I12 (§3.25). Not an owner approval |
+| P1-D31 | **Decided under delegated authority** (2026-12-21) by the implementer: order and position record details for P1-I13 (§3.26). Not an owner approval |
 | P1-D06, P1-D11 | **Delegated** to the implementer (2026-12-21); decided in the increment that needs each |
 
 ## 2a. Summary
@@ -333,6 +334,32 @@ The P1-I12 task left these details open. The implementer decided them under the 
   - **Dates:** the only date check is that the announcement is not after the ex-date.
 - **Schemas.** `qeq.data.bar_observation`, `qeq.data.quote_observation`, `qeq.data.field_availability` and `qeq.data.corporate_action` (all v1).
 
+### 3.26 P1-D31 — Order, execution and position record details (decided under delegated authority, 2026-12-21)
+
+The P1-I13 task left these details open. The implementer decided them under the owner's delegation; they are not owner-approved.
+
+- **Enums** (`qeq.core.enums`):
+  - `Side`: buy, sell;
+  - `OrderType`: market, limit, stop, stop_limit;
+  - `TimeInForce`: day, gtc, ioc, fok, at_open, at_close;
+  - `OrderMode`: paper, live;
+  - `OrderOrigin`: automated, manual;
+  - `AccountMode`: backtest, paper, live;
+  - `ReportType`: the nine EXEC §5.2 types.
+- **Orders.** `OrderIntent` embeds the `ContractSpec` it was validated against, so its increment, unit, currency and convention checks are self-contained. It has no `product_type` and no risk-decision ID; those arrive with P9 and P10.
+- **Journal records.**
+  - `ExecutionReportRecord` follows the EXEC §5.2 journal fields. Only fills and trade busts carry last quantity and price.
+  - The deduplication key and orphan handling are not built (P9).
+- **Fills.** `Fill` has a positive quantity and a price; the side gives the direction.
+- **Accounting records.**
+  - `Position` is portfolio, instrument and signed quantity. `CashBalance` is account and signed `Money`.
+  - `AccountRef` (base currency, mode) and `PortfolioRef` are references only.
+- **No-state-logic check.** The check on `qeq.execution` is a test, `tests/static/test_execution_has_no_state_logic.py`.
+- **Codecs.** `qeq.core.codecs` holds the shared field layouts; `qeq.data.model` re-exports them.
+- **Schemas.** All at v1, each with a fixed field set:
+  - `qeq.execution.order_intent`, `.execution_report` and `.fill`;
+  - `qeq.accounting.position`, `.cash_balance`, `.account_ref` and `.portfolio_ref`.
+
 ## 4. Existing open decisions and Phase 1
 
 | ID | Relevance to Phase 1 |
@@ -347,6 +374,7 @@ The P1-I12 task left these details open. The implementer decided them under the 
 
 | Version | Change |
 |---|---|
+| 0.1.14 (2026-12-21) | §2 and §3.26: P1-D31 (P1-I13 details) decided under delegation. No earlier decision changed |
 | 0.1.13 (2026-12-21) | §2 and §3.25: P1-D30 (P1-I12 details) decided under delegation. No earlier decision changed |
 | 0.1.12 (2026-12-21) | §2 and §3.24: P1-D29 (P1-I11 details) decided under delegation. No earlier decision changed |
 | 0.1.11 (2026-12-21) | §2 and §3.23: P1-D07, P1-D12 and P1-D28 decided under delegation for P1-I10; ADR-0017 amended. No earlier decision changed |

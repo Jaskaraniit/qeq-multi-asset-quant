@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
-| Version | 0.3.11 (2026-12-21) — P1-I12: §3 `data/model/`; 0.3.10 — P1-I11: §3 `assets/equity.py`, `assets/etf.py`; 0.3.9 — P1-I10: §3 `core/enums.py`, `assets/base.py`, `assets/instrument.py`; §6 `tests/fixtures/specs/`, golden `assets` cases; 0.3.8 — P1-I09: §3 `core/quantity.py`, `core/analytics.py`; §6 FLOAT-BOUNDARY; 0.3.7 — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.3.12 (2026-12-21) — P1-I13: §3 `core/codecs.py`, `core/enums.py`, `execution/orders.py`, `accounting/positions.py`; 0.3.11 — P1-I12: §3 `data/model/`; 0.3.10 — P1-I11: §3 `assets/equity.py`, `assets/etf.py`; 0.3.9 — P1-I10: §3 `core/enums.py`, `assets/base.py`, `assets/instrument.py`; §6 `tests/fixtures/specs/`, golden `assets` cases; 0.3.8 — P1-I09: §3 `core/quantity.py`, `core/analytics.py`; §6 FLOAT-BOUNDARY; 0.3.7 — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -64,7 +64,8 @@ src/qeq/
 ├── py.typed
 ├── core/                        # domain kernel — depends on nothing in qeq
 │   ├── ids.py                   # ten typed UUIDv7 IDs, Uuid7Generator, DeterministicIdGenerator, ContentId (P1-I07)
-│   ├── enums.py                 # AssetClass (six members, P1-D07; P1-I10); Side, OrderType, TimeInForce ... later
+│   ├── enums.py                 # AssetClass (P1-D07; P1-I10); AvailabilityClass, RevisionBasis, CorporateActionType (P1-I12); Side, OrderType, TimeInForce, OrderMode, OrderOrigin, AccountMode, ReportType (P1-I13)
+│   ├── codecs.py                # shared envelope field layouts for Price, Quantity, Money, Currency (P1-I13)
 │   ├── money.py                 # Currency (with precision), Money (exact Decimal), FxRate, Rounding, decimal_context (P1-I08; P1-D04, ADR-0020)
 │   ├── quantity.py              # Quantity, QuantityUnit, Price, PriceConvention (SYSTEM_ARCHITECTURE §8.1; P1-I09)
 │   ├── time.py                  # utc_instant, SessionDate, SystemClock/FixedClock/SteppingClock (P1-I05); KnowledgeTime later
@@ -115,7 +116,7 @@ src/qeq/
 │   └── result.py                # AllocationResult
 ├── accounting/
 │   ├── ledger.py
-│   ├── positions.py
+│   ├── positions.py             # Position, CashBalance, AccountRef, PortfolioRef: records only (P1-I13); cost basis and valuation in P5
 │   ├── valuation.py             # NAV
 │   └── pnl.py
 ├── risk/
@@ -126,7 +127,7 @@ src/qeq/
 │   ├── overlays.py              # volatility targeting
 │   └── pretrade.py
 ├── execution/
-│   ├── orders.py                # Order, OrderStateMachine
+│   ├── orders.py                # OrderIntent, ExecutionReportRecord, Fill: records only (P1-I13); the status projection is P9 (EXEC §5.3)
 │   ├── oms.py
 │   ├── ems.py
 │   ├── ports.py                 # BrokerAdapter, MarketDataAdapter
@@ -247,6 +248,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.3.12 (2026-12-21) | P1-I13: §3 describes `core/codecs.py`, the new enums, `execution/orders.py` (records only; the planned state machine is P9) and `accounting/positions.py`. No contract changed |
 | 0.3.11 (2026-12-21) | P1-I12: §3 describes `data/model/`. No contract changed |
 | 0.3.10 (2026-12-21) | P1-I11: §3 describes `assets/equity.py` and `assets/etf.py`. No contract changed |
 | 0.3.9 (2026-12-21) | P1-I10: §3 describes `core/enums.py` and the two `assets` modules (the protocol split of P1-D12); §6 adds `tests/fixtures/specs/` and the golden `assets` area. No contract changed |
