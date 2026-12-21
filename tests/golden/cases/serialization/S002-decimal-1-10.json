@@ -1,0 +1,17 @@
+{
+  "id": "S002-decimal-1-10",
+  "description": "Decimal('1.10') keeps its exponent",
+  "inputs": {
+    "function": "canonical_bytes",
+    "value": {
+      "$decimal": "1.10"
+    }
+  },
+  "expected": {
+    "canonical_utf8": "\"1.10\"",
+    "sha256": "2bba8bd227c5f31309369957d115a72950933ae5bc468ba714b2d807fcfd26fc"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

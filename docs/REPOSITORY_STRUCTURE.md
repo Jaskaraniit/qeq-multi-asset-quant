@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
-| Version | 0.3.4 (2026-12-20) — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.3.5 (2026-12-20) — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -71,7 +71,7 @@ src/qeq/
 │   ├── calendar.py              # ExchangeRef (MIC), CalendarRef, Calendar port (P1-I05; implementation in data, P2)
 │   ├── errors.py                # QeqError hierarchy
 │   ├── analytics.py             # float analytics boundary (P1-D15)
-│   ├── serialization.py         # canonical encoding, schema registry, hashing (P1-D15)
+│   ├── serialization.py         # canonical encoding, envelope, schema registry, content hashing (P1-D15; P1-I06, ADR-0019)
 │   └── ports.py                 # shared Protocols (Clock since P1-I05; RandomSource, IdGenerator later)
 ├── assets/                      # asset-class domain modules (SYSTEM_ARCHITECTURE §8)
 │   ├── instrument.py            # instrument value types (P1-D15)
@@ -207,8 +207,8 @@ Third-party restrictions: `qeq.quant` may not import pandas (keeps kernels dataf
 ```text
 tests/
 ├── unit/                        # mirrors src/qeq/<module>/ (incl. core multi-asset readiness tests with synthetic specs, P1)
-├── golden/                      # hand-verified numerical cases (QUANT §8)
-│   └── cases/                   # YAML/JSON case files with provenance notes
+├── golden/                      # hand-verified cases (QUANT §8); README.md and loader.py (P1-I06)
+│   └── cases/                   # JSON case files with provenance and status (P1-D10)
 ├── property/                    # Hypothesis-based tests
 ├── integration/                 # Postgres, Parquet store, provider adapters (file-based)
 ├── backtest_invariants/         # bias canaries, accounting identities (TESTING_STRATEGY §6)
@@ -246,6 +246,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.3.5 (2026-12-20) | P1-I06: §3 describes `core/serialization.py`; §6 describes `tests/golden/` (README, loader, JSON cases, P1-D10). No contract changed |
 | 0.3.4 (2026-12-20) | P1-I05: §3 lists the contents of `core/time.py`, `core/calendar.py` and `core/ports.py`, and `tools/check_static.py`; §6 adds `tests/static/` and `tests/tools/` (PHASE1_TEST_STRATEGY §2). No contract changed |
 | 0.3.3 (2026-12-20) | §4: C10 extended to the root package `qeq` (contract `C10-root`), after independent review of P1-I04. The meaning of C1–C9 is unchanged |
 | 0.3.2 (2026-12-20) | §3: `bootstrap.py` (composition root), `cli/main.py`; `configs/defaults/qeq.toml` noted; §4: contract C10 (owner decision P1-D17). No existing contract changed |

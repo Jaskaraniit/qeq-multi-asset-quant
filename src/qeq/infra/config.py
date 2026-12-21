@@ -37,7 +37,6 @@ and types, never values. Phase 1, increment P1-I04.
 from __future__ import annotations
 
 import contextvars
-import hashlib
 import json
 import tomllib
 import types
@@ -51,10 +50,13 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 from pydantic.fields import FieldInfo
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
+from qeq.core import serialization
 from qeq.core.errors import ConfigurationError, JsonValue
 
 __all__ = [
     "CONFIG_FILE_ENV_VAR",
+    "CONFIG_SCHEMA",
+    "CONFIG_SCHEMA_VERSION",
     "ENV_PREFIX",
     "FILE_ONLY",
     "HASH_SCHEME",
@@ -74,8 +76,10 @@ CONFIG_FILE_ENV_VAR: Final = "QEQ_CONFIG_FILE"
 # (owner decision P1-D20): the file path (this module), the live-trading environment gate
 # (EXEC §10 G2) and the runtime data root (REPOSITORY_STRUCTURE §2).
 NON_CONFIG_ENV_VARS: Final = frozenset({CONFIG_FILE_ENV_VAR, "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT"})
-# Interim hash until P1-I06 provides canonical encoding (owner decision P1-D19).
-HASH_SCHEME: Final = "qeq-config-json-v0"
+#: The configuration hash is the canonical content hash of an envelope (P1-D19, P1-D25).
+HASH_SCHEME: Final = serialization.HASH_SCHEME
+CONFIG_SCHEMA: Final = "qeq.infra.config.QeqSettings"
+CONFIG_SCHEMA_VERSION: Final = 1
 
 
 class _FileOnly:
@@ -332,9 +336,14 @@ def secret_values(settings: QeqSettings) -> list[str]:
 
 
 def config_hash(settings: QeqSettings) -> str:
-    """SHA-256 of the sorted, compact, ASCII JSON of :func:`public_values` (interim scheme)."""
-    text = json.dumps(public_values(settings), sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(text.encode("ascii")).hexdigest()
+    """Canonical content hash (scheme :data:`HASH_SCHEME`) of the configuration envelope.
+
+    The envelope is ``{"schema": CONFIG_SCHEMA, "schema_version": 1, "data":
+    public_values(settings)}`` (owner decisions P1-D19 and P1-D25); secrets are never in it.
+    """
+    return serialization.Envelope(
+        CONFIG_SCHEMA, CONFIG_SCHEMA_VERSION, public_values(settings)
+    ).content_hash()
 
 
 def _validation_problem(error: ValidationError) -> ConfigurationError:

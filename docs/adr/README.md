@@ -22,6 +22,7 @@ All ADRs are **Proposed** until the owner accepts them. Format: context → deci
 | [ADR-0016](0016-execution-report-journal-and-derived-order-status.md) | Execution-report journal with order status derived from it | Proposed (new 2026-12-19) |
 | [ADR-0017](0017-asset-agnostic-core-financial-types.md) | Asset-agnostic core financial types | Proposed (new 2026-12-19) |
 | [ADR-0018](0018-kernel-domain-types-frozen-slotted-dataclasses.md) | Kernel domain types as frozen, slotted dataclasses | Proposed (new 2026-12-20; decision P1-D02 approved) |
+| [ADR-0019](0019-canonical-json-and-content-hashing.md) | Canonical JSON encoding and SHA-256 content hashing | Proposed (new 2026-12-20; decisions P1-D08, P1-D24, P1-D25 approved) |
 
 ## Template
 

@@ -1,0 +1,23 @@
+{
+  "id": "S008-integers-and-literals",
+  "description": "Integers of any size within the limit are JSON integers; true, false and null",
+  "inputs": {
+    "function": "canonical_bytes",
+    "value": [
+      0,
+      -1,
+      9007199254740993,
+      123456789012345678901234567890,
+      true,
+      false,
+      null
+    ]
+  },
+  "expected": {
+    "canonical_utf8": "[0,-1,9007199254740993,123456789012345678901234567890,true,false,null]",
+    "sha256": "d64a08d3bff6b516f10e838c3fe3e65c9098804c99123360c1ee9b77631d59f2"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

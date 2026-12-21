@@ -1,0 +1,17 @@
+{
+  "id": "S003-decimal-1-1",
+  "description": "Decimal('1.1') differs from Decimal('1.10') in bytes and hash",
+  "inputs": {
+    "function": "canonical_bytes",
+    "value": {
+      "$decimal": "1.1"
+    }
+  },
+  "expected": {
+    "canonical_utf8": "\"1.1\"",
+    "sha256": "e7a84a5fb23ab1062a8cecdcb5091f936a77b9150f09c60b96f026349c09c9a6"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

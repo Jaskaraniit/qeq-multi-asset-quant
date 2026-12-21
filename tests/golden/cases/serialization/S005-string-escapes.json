@@ -1,0 +1,22 @@
+{
+  "id": "S005-string-escapes",
+  "description": "Only quote, backslash and U+0000-U+001F are escaped; non-ASCII is raw UTF-8",
+  "inputs": {
+    "function": "canonical_bytes",
+    "value": [
+      "quote\"",
+      "back\\slash",
+      "\b\t\n\f\r",
+      "\u0001\u001f",
+      "é😀",
+      "/"
+    ]
+  },
+  "expected": {
+    "canonical_utf8": "[\"quote\\\"\",\"back\\\\slash\",\"\\b\\t\\n\\f\\r\",\"\\u0001\\u001f\",\"é😀\",\"/\"]",
+    "sha256": "6176435a61c3dab71c33558a7a94d50868b4d9edc353eefcdbb1d3b154abccf1"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

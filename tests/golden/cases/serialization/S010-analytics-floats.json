@@ -1,0 +1,33 @@
+{
+  "id": "S010-analytics-floats",
+  "description": "The analytics path writes finite floats with Python's shortest round-trip repr; never hashed",
+  "inputs": {
+    "function": "analytics_bytes",
+    "value": [
+      {
+        "$float": "0.1"
+      },
+      {
+        "$float": "-0.0"
+      },
+      {
+        "$float": "1e16"
+      },
+      {
+        "$float": "1e-7"
+      },
+      {
+        "$float": "100"
+      },
+      {
+        "$float": "5e-324"
+      }
+    ]
+  },
+  "expected": {
+    "canonical_utf8": "[0.1,-0.0,1e+16,1e-07,100.0,5e-324]"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes); floats per Python repr: shortest round-trip digits, in exponent notation when the decimal exponent is below -4 or at least 16 (so 1e16 is written 1e+16 and 1e-7 is 1e-07). Analytics bytes are never hashed, so no SHA-256 is given.",
+  "status": "proposed"
+}

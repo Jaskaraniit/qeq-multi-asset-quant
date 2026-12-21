@@ -1,0 +1,23 @@
+{
+  "id": "S009-config-defaults",
+  "description": "The configuration envelope of the built-in defaults (P1-D19, P1-D25)",
+  "inputs": {
+    "function": "envelope",
+    "schema": "qeq.infra.config.QeqSettings",
+    "schema_version": 1,
+    "data": {
+      "execution": {
+        "live": {
+          "enabled": false
+        }
+      }
+    }
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"execution\":{\"live\":{\"enabled\":false}}},\"schema\":\"qeq.infra.config.QeqSettings\",\"schema_version\":1}",
+    "sha256": "a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "S007-instants-and-dates",
+  "description": "Aware instants are normalised to UTC with microseconds; years are four digits",
+  "inputs": {
+    "function": "canonical_bytes",
+    "value": [
+      {
+        "$instant": "2026-12-18T09:15:00+00:00"
+      },
+      {
+        "$instant": "2026-03-08T02:30:00-05:00"
+      },
+      {
+        "$instant": "0001-01-01T00:00:00.000001+00:00"
+      },
+      {
+        "$date": "0001-01-01"
+      }
+    ]
+  },
+  "expected": {
+    "canonical_utf8": "[\"2026-12-18T09:15:00.000000Z\",\"2026-03-08T07:30:00.000000Z\",\"0001-01-01T00:00:00.000001Z\",\"0001-01-01\"]",
+    "sha256": "7bdf910eb7ac5cbc5e466b157029f2caca331ee9842204274949da3744b3b995"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes); 02:30-05:00 is 07:30 UTC. The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

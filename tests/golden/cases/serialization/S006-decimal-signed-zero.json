@@ -1,0 +1,28 @@
+{
+  "id": "S006-decimal-signed-zero",
+  "description": "The sign and exponent of a zero Decimal are preserved",
+  "inputs": {
+    "function": "canonical_bytes",
+    "value": [
+      {
+        "$decimal": "0"
+      },
+      {
+        "$decimal": "-0"
+      },
+      {
+        "$decimal": "-0.00"
+      },
+      {
+        "$decimal": "0E+2"
+      }
+    ]
+  },
+  "expected": {
+    "canonical_utf8": "[\"0\",\"-0\",\"-0.00\",\"0E+2\"]",
+    "sha256": "7af44e1c4e209b9b4581a2ced0ee23d527b081f689476822d5b8673be7fa08a9"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

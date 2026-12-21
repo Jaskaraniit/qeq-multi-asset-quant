@@ -1,0 +1,49 @@
+{
+  "id": "S001-envelope-mixed",
+  "description": "A fixed envelope mixing every canonical type; its hash must be identical on Windows and Linux",
+  "inputs": {
+    "function": "envelope",
+    "schema": "qeq.test.GoldenExample",
+    "schema_version": 1,
+    "data": {
+      "name": "Ünïcode ✓",
+      "price": {
+        "$decimal": "1.10"
+      },
+      "quantity": 3,
+      "active": true,
+      "note": null,
+      "placed_at": {
+        "$instant": "2026-12-18T14:45:00.000250+05:30"
+      },
+      "session": {
+        "$date": "2026-12-18"
+      },
+      "side": {
+        "$enum": "buy"
+      },
+      "tags": [
+        "b",
+        "a"
+      ],
+      "nested": {
+        "z": {
+          "$decimal": "-0.00"
+        },
+        "a": [
+          1,
+          {
+            "$decimal": "1E+3"
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"active\":true,\"name\":\"Ünïcode ✓\",\"nested\":{\"a\":[1,\"1E+3\"],\"z\":\"-0.00\"},\"note\":null,\"placed_at\":\"2026-12-18T09:15:00.000250Z\",\"price\":\"1.10\",\"quantity\":3,\"session\":\"2026-12-18\",\"side\":\"buy\",\"tags\":[\"b\",\"a\"]},\"schema\":\"qeq.test.GoldenExample\",\"schema_version\":1}",
+    "sha256": "8a6df51b07112fd8445a9fd86805a0ca4f5c1c457efad769b92d74f1a5af8638"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes); 14:45:00.000250+05:30 is 09:15:00.000250 UTC. The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I05 |
-| Version | 0.3.1 (2026-12-20): §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Status | Living document, extended by each Phase 1 increment (completed in P1-I16). Covers P1-I03 to P1-I06 |
+| Version | 0.4.1 (2026-12-21): §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -229,7 +229,9 @@ Phase 1 defines no secret keys yet; the tests exercise the rules with a test-onl
 
 ### 4.5 Hash
 
-`config_hash` is the SHA-256 of the sorted, compact, ASCII JSON of the non-secret values. The scheme is `qeq-config-json-v0`, an interim scheme (owner decision P1-D19). P1-I06 replaces it with the canonical encoding. The test `test_config_hash_uses_the_p1_i06_canonical_encoding` is marked strict-xfail until then, and it fails once canonical encoding exists, until the hash is switched. The hash of the defaults is `944b9a89491bc53f28ed599adbd6cbc7f2163f34fbc89c1cd90e3da4bde2274a` on every platform.
+`config_hash` is the canonical content hash (§7) of the configuration envelope `{"schema": "qeq.infra.config.QeqSettings", "schema_version": 1, "data": <non-secret values>}`. The scheme is `qeq-canonical-json-v1` (owner decisions P1-D19 and P1-D25). It replaced the interim P1-I04 scheme `qeq-config-json-v0` in P1-I06; `test_config_hash_uses_the_p1_i06_canonical_encoding` now passes without a marker.
+
+The hash of the defaults is `a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96` on every platform. This is golden case S009, computed from hand-written bytes with coreutils `sha256sum`. A hash recorded under the interim scheme cannot be compared with a canonical one.
 
 ### 4.6 The `qeq` command
 
@@ -293,10 +295,64 @@ The `static` nox session is a mandatory gate on Windows and Linux from P1-I05 on
 - **If the rule fails.** Inject a `Clock` instead of reading the time.
 - **Tests.** `tests/static/test_wall_clock.py` checks that the real tree passes. It also adds a forbidden read to a copy of the tree, in ten different places and forms, and eight more in scopes nested inside `SystemClock`, and checks that each one is reported at its file and line.
 
+## 7. Canonical serialization (`qeq.core.serialization`)
+
+### 7.1 Encoding
+
+`canonical_bytes(value)` returns the one canonical byte string of `value`, and `content_hash(value)` its lowercase hex SHA-256 (ADR-0019; owner decisions P1-D08 and P1-D24).
+
+| Python value | Canonical JSON |
+|---|---|
+| `None`, `True`, `False` | `null`, `true`, `false` |
+| `int` (never `bool`) | integer, e.g. `-42` |
+| `str` | raw UTF-8 string; only `"`, `\` and U+0000–U+001F are escaped |
+| `Decimal("1.10")` | `"1.10"`: exponent and sign of zero kept, so `"1.1"`, `"-0"` and `"0"` all differ |
+| aware `datetime` | `"2026-12-18T09:15:00.000000Z"`: normalised to UTC |
+| `date` | `"2026-12-18"` |
+| `str`-valued `Enum` member | its value |
+| `list`, `tuple` | array, order kept |
+| `Mapping` with ASCII-identifier keys | object, keys sorted by code point |
+
+Everything else raises `DomainValidationError` with the field path, for example `value.legs[0].price`. That includes `float`, NaN or infinite decimals, naive datetimes, `set`, `bytes`, keys such as `"a-b"`, and lone surrogates. Nothing is converted silently.
+
+Floats belong to the analytics path only. `analytics_bytes(value)` also accepts finite floats, written with `repr`. Analytics bytes are never hashed. In domain data, use `Decimal`.
+
+### 7.2 Envelopes and the registry
+
+Persisted objects are wrapped in an envelope, and the envelope is what gets hashed:
+
+```python
+from qeq.core.serialization import Envelope, SchemaRegistry
+
+Envelope("qeq.example.Trade", 1, {"price": Decimal("101.50")}).content_hash()
+
+registry = SchemaRegistry()  # explicit; there is no global registry
+registry.register("qeq.example.Trade", 1, encode_trade, decode_trade)
+data = registry.encode("qeq.example.Trade", 1, trade).to_bytes()
+trade_again = registry.decode(data)
+```
+
+A schema name is a dotted ASCII qualified name, and its version is an `int` of at least 1. Every registry operation (`register`, `is_registered`, `encode`, `decode`) rejects any other schema or version, including a `bool` version, which would otherwise equal `1`. Registering a `(schema, version)` twice is an error.
+
+### 7.3 Decoding
+
+`parse_canonical(data)` accepts only bytes that are already canonical. Whitespace, key order, number form or escapes that differ are rejected, and so are duplicate keys and floats. Values are read through a `Reader`, which never guesses a type:
+- `as_str`, `as_int`, `as_bool`, `as_decimal`, `as_instant`, `as_date`, `as_enum(Type)`, `as_list`, `as_mapping`;
+- `fields(*names)`, which requires exactly those keys.
+
+### 7.4 Golden cases
+
+Golden cases are JSON files under `tests/golden/cases/<area>/` (P1-D10). `tests/golden/README.md` describes the fields and `tests/golden/loader.py` validates them.
+
+- **Expected values:** written by hand, never taken from the code under test, and hashes are computed with an independent tool.
+- **Status:** a new case is `proposed`. It becomes `verified`, with `verified_by` and `verified_on`, only after someone other than its implementer, or an independent method, has confirmed it.
+
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.4.1 (2026-12-21) | §7.2: every registry operation validates the schema and version (P1-I06 review finding 2) |
+| 0.4.0 (2026-12-20) | §4.5: configuration hash switched to the canonical scheme `qeq-canonical-json-v1` (P1-D19, P1-D25). §7 added by P1-I06: canonical encoding, envelopes, registry, decoding, golden cases |
 | 0.3.1 (2026-12-20) | §6: the WALL-CLOCK exemption covers only methods defined directly in `SystemClock`; nested classes, functions, lambdas, the class body, decorators and defaults are checked (P1-I05 independent review) |
 | 0.3.0 (2026-12-20) | §5 and §6 added by P1-I05: instants, session dates, clocks, exchange and calendar references; static check WALL-CLOCK |
 | 0.2.2 (2026-12-20) | §4.6: C10 covers the root package `qeq` as well as every package |
