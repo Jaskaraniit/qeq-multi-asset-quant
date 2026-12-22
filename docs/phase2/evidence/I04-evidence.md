@@ -17,6 +17,7 @@ All in `tests/integration/test_calendars.py`, each against the in-memory store a
 | A holiday announced late (15 January 2026, announced on 12 January) | `test_a_holiday_announced_late` |
 | Nothing is known before its announcement, and an unknown weekday raises instead of counting as a holiday | `test_only_announced_sessions_and_hours_are_known` |
 | An old version keeps its old answer | `test_an_old_version_keeps_its_old_answer` |
+| Properties: ranges join without gap or overlap, sessions never overlap, a later rule changes no earlier session | `tests/property/data/test_calendar_properties.py` |
 
 BSE has the same sessions as NSE in its seed. BSE is compared only with the library, not in a golden case.
 
