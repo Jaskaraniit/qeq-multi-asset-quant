@@ -8,6 +8,8 @@ from pathlib import Path
 import hash_report as hr
 import pytest
 
+from qeq.schema_catalog import SCHEMAS
+
 REPO = Path(__file__).resolve().parents[2]
 COMMITTED = REPO / "tests" / "golden" / "hash_report.json"
 
@@ -31,7 +33,7 @@ def test_the_baseline_agrees_with_the_independent_goldens() -> None:
     assert values["analytics:0.1"] == "3fb999999999999a"
     assert values["analytics:1.7976931348623157E+308"] == "7fefffffffffffff"
     assert values["analytics:5E-324"] == "0000000000000001"
-    assert len([k for k in values if k.startswith("schema:")]) == 20
+    assert len([k for k in values if k.startswith("schema:")]) == len(SCHEMAS)
 
 
 def test_write_same_and_differences(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

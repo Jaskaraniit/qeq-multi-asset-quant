@@ -32,11 +32,16 @@ __all__ = [
     "REDACTED",
     "ConfigurationError",
     "CurrencyMismatchError",
+    "DataError",
+    "DataIntegrityError",
+    "DataValidationError",
     "DomainValidationError",
     "JsonValue",
     "LookAheadError",
     "NotSupportedError",
+    "ProviderError",
     "QeqError",
+    "QuarantineError",
     "error_codes",
     "is_account_key",
     "is_secret_key",
@@ -371,3 +376,33 @@ class ConflictError(QeqError):
     """A write would overwrite or contradict a stored record (P1-I15; DATA D1)."""
 
     code: ClassVar[str] = "CONFLICT"
+
+
+class DataError(QeqError):
+    """Base of the errors about data that QEQ received or stored (P2-I02)."""
+
+    code: ClassVar[str] = "DATA"
+
+
+class ProviderError(DataError):
+    """A provider's file or response is not what its declaration says."""
+
+    code: ClassVar[str] = "DATA_PROVIDER"
+
+
+class DataValidationError(DataError):
+    """Data broke a blocking validation rule."""
+
+    code: ClassVar[str] = "DATA_VALIDATION"
+
+
+class DataIntegrityError(DataError):
+    """Stored data are missing, altered or contradict the catalog. Never repaired or skipped."""
+
+    code: ClassVar[str] = "DATA_INTEGRITY"
+
+
+class QuarantineError(DataError):
+    """A whole batch was set aside; nothing of it was stored."""
+
+    code: ClassVar[str] = "DATA_QUARANTINE"

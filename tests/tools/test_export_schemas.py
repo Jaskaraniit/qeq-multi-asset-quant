@@ -8,12 +8,16 @@ from pathlib import Path
 import export_schemas as es
 import pytest
 
+from qeq.schema_catalog import SCHEMAS
+
 REPO = Path(__file__).resolve().parents[2]
 
 
 def test_the_committed_schemas_are_in_step(capsys: pytest.CaptureFixture[str]) -> None:
     assert es.main(["--check", "--out", str(REPO / "schemas")]) == 0
-    assert capsys.readouterr().out.strip().endswith("0 problem(s); 20 schema(s) checked")
+    assert (
+        capsys.readouterr().out.strip().endswith(f"0 problem(s); {len(SCHEMAS)} schema(s) checked")
+    )
 
 
 def test_write_then_check_and_detect_drift(
@@ -37,7 +41,7 @@ def test_write_then_check_and_detect_drift(
     assert any(line.startswith("missing:") and "qeq.core.price.v1.json" in line for line in lines)
     assert any(line.startswith("extra:") and "extra.v1.json" in line for line in lines)
     assert any(line.startswith("differs:") and "qeq.core.money.v1.json" in line for line in lines)
-    assert lines[-1] == "3 problem(s); 20 schema(s) checked"
+    assert lines[-1] == f"3 problem(s); {len(SCHEMAS)} schema(s) checked"
 
 
 def test_check_needs_a_directory(tmp_path: Path) -> None:

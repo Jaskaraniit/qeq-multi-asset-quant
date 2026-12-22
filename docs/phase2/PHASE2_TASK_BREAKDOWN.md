@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 is in review; no other increment has started |
-| Version | 0.3.1 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 to P2-I16 are being implemented on stacked, unmerged branches, as the owner asked on 2026-12-22. None is accepted. Section "Implementation notes" records what an increment fixed or changed |
+| Version | 0.4.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
@@ -350,6 +350,12 @@ flowchart LR
 | Risks and failure conditions | Presenting synthetic results as real data is a failure |
 | Out of scope | Declaring the phase accepted |
 
+## Implementation notes
+
+| Increment | What was fixed or differs from the plan |
+|---|---|
+| P2-I02 | `CorporateAction` version 2 also carries `cancelled` and `cash_basis`, which P2-I11 and P2-I13 need; adding them later would have meant a version 3. `FactTimes` and its checks are in `qeq.data.model.knowledge`. The static rule against comparing `available_at` in `qeq.data.model` got two named exceptions, which compare the times of one record with each other |
+
 ## Requirement coverage
 
 | Requirement | Increments |
@@ -375,6 +381,7 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.4.0 (2026-12-22) | Status; section "Implementation notes" added |
 | 0.3.1 (2026-12-22) | Status: P2-I01 in review. No other change |
 | 0.3.0 (2026-12-22) | Merge-gate rows in P2-I07, I08, I10 and I16. P2-I05 follows P2-D15 as approved. Increments, order and dependencies unchanged |
 | 0.2.0 (2026-12-22) | Owner's review conditions on PR #17: three separate times (I02, I03), effective-dated market rules (I04), per-field declarations (I05), vintage selection (I10, I12), named methods without a total-return label (I13), batch-independent snapshot IDs and the approval gate (I16). Requirement coverage aligned with the acceptance criteria. No increment added, removed or reordered; no dependency changed |

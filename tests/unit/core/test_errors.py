@@ -18,11 +18,16 @@ from qeq.core.errors import (
     ConfigurationError,
     ConflictError,
     CurrencyMismatchError,
+    DataError,
+    DataIntegrityError,
+    DataValidationError,
     DomainValidationError,
     LookAheadError,
     NotFoundError,
     NotSupportedError,
+    ProviderError,
     QeqError,
+    QuarantineError,
 )
 
 EXPECTED_CODES: dict[str, type[QeqError]] = {
@@ -34,6 +39,11 @@ EXPECTED_CODES: dict[str, type[QeqError]] = {
     "NOT_SUPPORTED": NotSupportedError,
     "NOT_FOUND": NotFoundError,
     "CONFLICT": ConflictError,
+    "DATA": DataError,
+    "DATA_PROVIDER": ProviderError,
+    "DATA_VALIDATION": DataValidationError,
+    "DATA_INTEGRITY": DataIntegrityError,
+    "DATA_QUARANTINE": QuarantineError,
 }
 
 FAKE_AWS_KEY = "AKIA" + "ABCDEFGHIJKLMNOP"  # assembled so secret scanners see no literal

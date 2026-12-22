@@ -43,3 +43,14 @@ Every stored fact carries valid/event time and knowledge time (`available_at` fo
 *Owner decision (2026-12-19):* the revision-risk categories used by amendment 1 were provisionally accepted (OD-029); each provider and dataset must be assessed individually before P2. The ADR remains **Proposed**.
 
 *Owner decision (2026-12-22, P2-D15):* the assessment and the owner's approval are required before *authoritative use* of each dataset, no longer before P2. The ADR remains **Proposed**.
+
+## Amendment 2 (2026-12-22, proposed) — three times instead of two
+
+*Reason:* the decision above uses `recorded_at` as the knowledge time of reference data. A split of 2015 loaded in 2026 would then be invisible to every simulated decision before 2026, and unadjusted prices would be used without an error (P2-D04).
+
+*Decision changed:*
+- Every fact states separately when it happened or applies (`event`), when it was public (`available_at`, class, rule) and when QEQ stored it (`recorded_at`).
+- Only `available_at` decides visibility at K. `recorded_at` comes only from QEQ's clock and is for audit.
+- The start and the end of a validity range are separate revisions.
+
+*Consequences:* corporate actions get schema version 2 (P2-I02). Version 1 records decode with availability `UNKNOWN`, so they cannot support authoritative results. The ADR remains **Proposed**.

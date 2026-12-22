@@ -3,22 +3,43 @@
 A :class:`CorporateAction` is validated as one record: its ratio, cash amount and new
 instrument must fit its type. It is never applied: adjustment and processing are
 DATA §8 (Phase 2 and Phase 5).
+
+Version 2 of the schema (P2-I02; P2-D04) says when the action became publicly known, which
+is not when QEQ recorded it, and adds two facts that a price adjustment needs: whether the
+action was cancelled, and on which share basis a cash amount is stated. A version 1 record
+decodes with availability ``UNKNOWN``, because version 1 never stated it.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Final
+from enum import StrEnum
+from typing import Final, cast
 
-from qeq.core.enums import CorporateActionType
+from qeq.core.enums import AvailabilityClass, CorporateActionType
 from qeq.core.ids import CorporateActionId, InstrumentId
 from qeq.core.money import Money, _to_decimal
 from qeq.core.serialization import Reader, SchemaRegistry
-from qeq.data.model._common import batch_id, fail, instant, money_data, money_from, revision
+from qeq.data.model._common import (
+    availability,
+    batch_id,
+    fail,
+    instant,
+    money_data,
+    money_from,
+    revision,
+)
+from qeq.data.model.knowledge import rule_id
 
-__all__ = ["CORPORATE_ACTION_SCHEMA", "CorporateAction", "register_corporate_action_types"]
+__all__ = [
+    "CORPORATE_ACTION_SCHEMA",
+    "CashBasis",
+    "CorporateAction",
+    "register_corporate_action_types",
+]
 
 T = CorporateActionType
 #: Types that carry a ratio (new : old).
@@ -34,10 +55,19 @@ CASH_OPTIONAL: Final = frozenset({T.RIGHTS, T.MERGER_STOCK})
 NEW_INSTRUMENT: Final = frozenset({T.SPIN_OFF, T.MERGER_STOCK})
 
 
+class CashBasis(StrEnum):
+    """The share count that a cash amount per share refers to, when a split or bonus has
+    the same ex-date. Without such an action the two are equal."""
+
+    PRE_SPLIT = "pre_split"
+    POST_SPLIT = "post_split"
+
+
 @dataclass(frozen=True, slots=True)
 class CorporateAction:
-    """One corporate action on one instrument (DATA §4.8). ``recorded_at`` is when QEQ
-    recorded it; ``ratio_numerator : ratio_denominator`` is new : old."""
+    """One corporate action on one instrument (DATA §4.8). ``ratio_numerator :
+    ratio_denominator`` is new : old. ``available_at`` is when the public could know this
+    revision; ``recorded_at`` is when QEQ recorded it and never decides visibility."""
 
     ca_id: CorporateActionId
     instrument_id: InstrumentId
@@ -54,6 +84,11 @@ class CorporateAction:
     cash_amount: Money | None = None
     new_instrument_id: InstrumentId | None = None
     withholding_tax_rate: Decimal | None = None
+    available_at: datetime | None = None
+    availability_class: AvailabilityClass = AvailabilityClass.UNKNOWN
+    availability_rule: str | None = None
+    cancelled: bool = False
+    cash_basis: CashBasis | None = None
 
     def __post_init__(self) -> None:
         path = "corporate_action"
@@ -101,6 +136,25 @@ class CorporateAction:
         object.__setattr__(self, "recorded_at", instant(self.recorded_at, f"{path}.recorded_at"))
         batch_id(self.batch_id, path)
         revision(self.revision, path)
+        self._check_version_2(path)
+
+    def _check_version_2(self, path: str) -> None:
+        known = availability(self.available_at, self.availability_class, path)
+        object.__setattr__(self, "available_at", known)
+        if self.availability_class is AvailabilityClass.MODELLED:
+            rule_id(self.availability_rule, f"{path}.availability_rule")
+        elif self.availability_rule is not None:
+            raise fail(
+                f"{path}.availability_rule", "only a modelled time names a rule", "unexpected_rule"
+            )
+        flag: object = self.cancelled
+        if type(flag) is not bool:
+            raise fail(f"{path}.cancelled", "cancelled is a bool", "not_bool")
+        basis: object = self.cash_basis
+        if basis is not None and (not isinstance(basis, CashBasis) or self.cash_amount is None):
+            raise fail(
+                f"{path}.cash_basis", "a CashBasis, only with a cash amount", "invalid_cash_basis"
+            )
 
     def _check_ratio(self, kind: CorporateActionType, path: str) -> None:
         numerator: object = self.ratio_numerator
@@ -190,25 +244,75 @@ def _encode(obj: object) -> dict[str, object]:
     }
 
 
-def _decode(reader: Reader) -> CorporateAction:
+def _encode_v1(obj: object) -> dict[str, object]:
+    data = _encode(obj)
+    if isinstance(obj, CorporateAction) and (
+        obj.availability_class is not AvailabilityClass.UNKNOWN
+        or obj.cancelled
+        or obj.cash_basis is not None
+    ):
+        raise fail(
+            "corporate_action", "version 1 cannot hold these fields; use version 2", "needs_v2"
+        )
+    return data
+
+
+def _encode_v2(obj: object) -> dict[str, object]:
+    data = _encode(obj)
+    action = cast(CorporateAction, obj)  # _encode checked it
+    return data | {
+        "availability_class": action.availability_class,
+        "availability_rule": action.availability_rule,
+        "available_at": action.available_at,
+        "cancelled": action.cancelled,
+        "cash_basis": action.cash_basis,
+    }
+
+
+_V1_FIELDS: Final = (
+    "announcement_date",
+    "batch_id",
+    "ca_id",
+    "cash_amount",
+    "ex_date",
+    "instrument_id",
+    "new_instrument_id",
+    "pay_date",
+    "ratio_denominator",
+    "ratio_numerator",
+    "record_date",
+    "recorded_at",
+    "revision",
+    "type",
+    "withholding_tax_rate",
+)
+
+
+def _decode_v1(reader: Reader) -> CorporateAction:
+    return _action(reader.fields(*_V1_FIELDS))
+
+
+def _decode_v2(reader: Reader) -> CorporateAction:
     f = reader.fields(
-        "announcement_date",
-        "batch_id",
-        "ca_id",
-        "cash_amount",
-        "ex_date",
-        "instrument_id",
-        "new_instrument_id",
-        "pay_date",
-        "ratio_denominator",
-        "ratio_numerator",
-        "record_date",
-        "recorded_at",
-        "revision",
-        "type",
-        "withholding_tax_rate",
+        *_V1_FIELDS,
+        "availability_class",
+        "availability_rule",
+        "available_at",
+        "cancelled",
+        "cash_basis",
+    )
+    known, rule, basis = f["available_at"], f["availability_rule"], f["cash_basis"]
+    return replace(
+        _action(f),
+        available_at=None if known.is_null() else known.as_instant(),
+        availability_class=f["availability_class"].as_enum(AvailabilityClass),
+        availability_rule=None if rule.is_null() else rule.as_str(),
+        cancelled=f["cancelled"].as_bool(),
+        cash_basis=None if basis.is_null() else basis.as_enum(CashBasis),
     )
 
+
+def _action(f: Mapping[str, Reader]) -> CorporateAction:
     def optional_date(r: Reader) -> date | None:
         return None if r.is_null() else r.as_date()
 
@@ -237,5 +341,6 @@ def _decode(reader: Reader) -> CorporateAction:
 
 
 def register_corporate_action_types(registry: SchemaRegistry) -> None:
-    """Register ``qeq.data.corporate_action`` (version 1)."""
-    registry.register(CORPORATE_ACTION_SCHEMA, 1, _encode, _decode)
+    """Register ``qeq.data.corporate_action``, versions 1 and 2."""
+    registry.register(CORPORATE_ACTION_SCHEMA, 1, _encode_v1, _decode_v1)
+    registry.register(CORPORATE_ACTION_SCHEMA, 2, _encode_v2, _decode_v2)

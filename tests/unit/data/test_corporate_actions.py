@@ -9,12 +9,16 @@ from uuid import UUID
 
 import pytest
 
-from qeq.core.enums import CorporateActionType
+from qeq.core.enums import AvailabilityClass, CorporateActionType
 from qeq.core.errors import DomainValidationError
 from qeq.core.ids import CorporateActionId, InstrumentId
 from qeq.core.money import INR, Money
 from qeq.core.serialization import SchemaRegistry
-from qeq.data.model.corporate_actions import CorporateAction, register_corporate_action_types
+from qeq.data.model.corporate_actions import (
+    CashBasis,
+    CorporateAction,
+    register_corporate_action_types,
+)
 
 T = CorporateActionType
 CA = CorporateActionId(UUID("019b76da-a802-7000-8000-000000000001"))
@@ -154,3 +158,62 @@ def test_encoder_rejects_other_types() -> None:
     register_corporate_action_types(reg)
     with pytest.raises(DomainValidationError):
         reg.encode("qeq.data.corporate_action", 1, object())
+
+
+# ------------------------------------------------------------------ version 2 (P2-I02; P2-D04)
+
+
+def _known(**changes: object) -> CorporateAction:
+    from qeq.schema_catalog import instances
+
+    action = instances()[("qeq.data.corporate_action", 2)][0]
+    assert isinstance(action, CorporateAction)
+    return dataclasses.replace(action, **changes)  # type: ignore[arg-type]
+
+
+def test_version_1_bytes_still_decode_with_unknown_availability() -> None:
+    from qeq.schema_catalog import build_schema_registry, canonical_instances
+
+    registry = build_schema_registry()
+    old = canonical_instances()["qeq.data.corporate_action"]
+    decoded = registry.decode(registry.encode("qeq.data.corporate_action", 1, old).to_bytes())
+    assert isinstance(decoded, CorporateAction)
+    assert (decoded.available_at, decoded.availability_class) == (None, AvailabilityClass.UNKNOWN)
+    assert (decoded.cancelled, decoded.cash_basis) == (False, None)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {},
+        {
+            "available_at": None,
+            "availability_class": AvailabilityClass.UNKNOWN,
+            "availability_rule": None,
+            "cancelled": True,
+        },
+    ],
+)
+def test_version_1_refuses_to_drop_what_it_cannot_hold(changes: dict[str, object]) -> None:
+    from qeq.schema_catalog import build_schema_registry
+
+    with pytest.raises(DomainValidationError) as caught:
+        build_schema_registry().encode("qeq.data.corporate_action", 1, _known(**changes))
+    assert caught.value.details["reason"] == "needs_v2"
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"available_at": None}, "missing_available_at"),
+        ({"availability_class": AvailabilityClass.UNKNOWN}, "unexpected_available_at"),
+        ({"availability_rule": None}, "invalid_rule"),
+        ({"availability_class": AvailabilityClass.PROVIDER_REPORTED}, "unexpected_rule"),
+        ({"cancelled": 1}, "not_bool"),
+        ({"cash_basis": CashBasis.PRE_SPLIT}, "invalid_cash_basis"),
+    ],
+)
+def test_version_2_invariants(changes: dict[str, object], reason: str) -> None:
+    with pytest.raises(DomainValidationError) as caught:
+        _known(**changes)
+    assert caught.value.details["reason"] == reason

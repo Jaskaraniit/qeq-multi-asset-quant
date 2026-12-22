@@ -1,0 +1,162 @@
+{
+  "$id": "qeq:qeq.data.corporate_action:v2",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "announcement_date": {
+          "type": "string"
+        },
+        "availability_class": {
+          "type": "string"
+        },
+        "availability_rule": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "available_at": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "ca_id": {
+          "type": "string"
+        },
+        "cancelled": {
+          "type": "boolean"
+        },
+        "cash_amount": {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "type": "string"
+            },
+            "currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "cash_basis": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "ex_date": {
+          "type": "string"
+        },
+        "instrument_id": {
+          "type": "string"
+        },
+        "new_instrument_id": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "pay_date": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "ratio_denominator": {
+          "type": "integer"
+        },
+        "ratio_numerator": {
+          "type": "integer"
+        },
+        "record_date": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "recorded_at": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        },
+        "withholding_tax_rate": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "announcement_date",
+        "availability_class",
+        "availability_rule",
+        "available_at",
+        "batch_id",
+        "ca_id",
+        "cancelled",
+        "cash_amount",
+        "cash_basis",
+        "ex_date",
+        "instrument_id",
+        "new_instrument_id",
+        "pay_date",
+        "ratio_denominator",
+        "ratio_numerator",
+        "record_date",
+        "recorded_at",
+        "revision",
+        "type",
+        "withholding_tax_rate"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.corporate_action"
+    },
+    "schema_version": {
+      "const": 2
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.corporate_action v2",
+  "type": "object"
+}

@@ -75,7 +75,11 @@ from qeq.core.quantity import (
     register_quantity_types,
 )
 from qeq.core.serialization import SchemaRegistry
-from qeq.data.model.corporate_actions import CorporateAction, register_corporate_action_types
+from qeq.data.model.corporate_actions import (
+    CashBasis,
+    CorporateAction,
+    register_corporate_action_types,
+)
 from qeq.data.model.market import (
     AvailabilityReference,
     BarObservation,
@@ -86,7 +90,15 @@ from qeq.data.model.market import (
 )
 from qeq.execution.orders import ExecutionReportRecord, Fill, OrderIntent, register_order_types
 
-__all__ = ["P1_SCHEMAS", "build_schema_registry", "canonical_instances", "rich_instances"]
+__all__ = [
+    "P1_SCHEMAS",
+    "P2_SCHEMAS",
+    "SCHEMAS",
+    "build_schema_registry",
+    "canonical_instances",
+    "instances",
+    "rich_instances",
+]
 
 #: Every schema Phase 1 persists, at its current version.
 P1_SCHEMAS: Final = (
@@ -112,9 +124,13 @@ P1_SCHEMAS: Final = (
     ("qeq.execution.order_intent", 1),
 )
 
+#: Schemas and schema versions that Phase 2 adds. Phase 1's entries never change.
+P2_SCHEMAS: Final = (("qeq.data.corporate_action", 2),)
+SCHEMAS: Final = tuple(sorted(P1_SCHEMAS + P2_SCHEMAS))
+
 
 def build_schema_registry() -> SchemaRegistry:
-    """A new registry with every Phase 1 schema registered."""
+    """A new registry with every schema version registered."""
     registry = SchemaRegistry()
     register_money_types(registry)
     register_quantity_types(registry)
@@ -375,3 +391,38 @@ def rich_instances() -> dict[str, object]:
             strategy_version_id="momentum-v3",
         ),
     }
+
+
+def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
+    """The canonical and the rich instance of each entry of :data:`P2_SCHEMAS`."""
+    at = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)
+    split = CorporateAction(
+        ca_id=CorporateActionId(_uid(6)),
+        instrument_id=InstrumentId(_uid(1)),
+        type=CorporateActionType.SPLIT,
+        ex_date=date(2015, 6, 10),
+        recorded_at=at,
+        batch_id="ca-1",
+        revision=1,
+        announcement_date=date(2015, 5, 20),
+        ratio_numerator=2,
+        ratio_denominator=1,
+        available_at=datetime(2015, 5, 20, 18, 30, tzinfo=UTC),
+        availability_class=AvailabilityClass.MODELLED,
+        availability_rule="announcement-day-end/1",
+    )
+    dividend = replace(
+        cast(CorporateAction, rich_instances()["qeq.data.corporate_action"]),
+        type=CorporateActionType.MERGER_STOCK,
+        availability_class=AvailabilityClass.UNKNOWN,
+        cancelled=True,
+        cash_basis=CashBasis.POST_SPLIT,
+    )
+    return {("qeq.data.corporate_action", 2): (split, dividend)}
+
+
+def instances() -> dict[tuple[str, int], tuple[object, object]]:
+    """The canonical and the rich instance of every schema version, in order."""
+    canonical, rich = canonical_instances(), rich_instances()
+    first = {(name, version): (canonical[name], rich[name]) for name, version in P1_SCHEMAS}
+    return dict(sorted((first | _phase_2()).items(), key=lambda item: item[0]))

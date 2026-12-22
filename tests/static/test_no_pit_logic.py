@@ -4,6 +4,10 @@
 (``<``, ``<=``, ``>``, ``>=``, ``==``, ``!=``, ``in``): deciding what a view may see is
 the views' job (P2, P5). Presence checks (``is None`` / ``is not None``) are allowed,
 because the record must know whether the value is there (DATA §5.2.1).
+
+P2-I02 adds two named exceptions in ``knowledge.py``. They compare the times of *one* record
+with each other, which makes a record impossible, not invisible: an observed fact cannot be
+available after it was recorded, and a bar cannot be available before it happened.
 """
 
 from __future__ import annotations
@@ -27,9 +31,14 @@ def _mentions_available_at(node: ast.AST) -> bool:
     return False
 
 
-def comparisons(source: str) -> list[int]:
+ALLOWED = {"knowledge.py": {"_check_observed", "require_after_event"}}
+
+
+def comparisons(source: str, allowed: frozenset[str] | set[str] = frozenset()) -> list[int]:
     found: list[int] = []
-    for node in ast.walk(ast.parse(source)):
+    tree = ast.parse(source)
+    tree.body = [n for n in tree.body if not (isinstance(n, ast.FunctionDef) and n.name in allowed)]
+    for node in ast.walk(tree):
         if isinstance(node, ast.Compare) and any(isinstance(op, _ORDERING) for op in node.ops):
             if any(_mentions_available_at(part) for part in (node.left, *node.comparators)):
                 found.append(node.lineno)
@@ -49,7 +58,16 @@ def test_the_model_package_has_the_record_modules() -> None:
 
 @pytest.mark.parametrize("path", FILES, ids=[p.name for p in FILES])
 def test_no_code_compares_available_at(path: Path) -> None:
-    assert comparisons(path.read_text(encoding="utf-8")) == []
+    allowed = ALLOWED.get(path.name, set())
+    assert comparisons(path.read_text(encoding="utf-8"), allowed) == []
+
+
+def test_the_exceptions_take_one_record_and_no_knowledge_time() -> None:
+    tree = ast.parse((MODEL / "knowledge.py").read_text(encoding="utf-8"))
+    found = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    for name in ALLOWED["knowledge.py"]:
+        assert [a.arg for a in found[name].args.args] == ["times"]
+        assert not found[name].args.kwonlyargs
 
 
 @pytest.mark.parametrize(
