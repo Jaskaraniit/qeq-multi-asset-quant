@@ -13,6 +13,9 @@ float ``dtype`` and ``__float__`` call in ``src/qeq``.
   a non-zero value that would round to zero raises instead of vanishing.
 * :func:`to_analytics_array` converts a sequence of ``Decimal`` values to a new
   one-dimensional :data:`Float64Array`.
+* :func:`decimal_column_to_float64` converts a whole column of fixed-point numbers, given
+  as unscaled 128-bit integers. It returns the same bits as :func:`to_analytics_float`
+  (P2-D03). PyArrow's own cast does not, so it is never used.
 * :func:`require_finite` checks that an analytics array is ``float64`` and holds no
   NaN or infinity.
 
@@ -33,7 +36,13 @@ import numpy.typing as npt
 
 from qeq.core.errors import DomainValidationError
 
-__all__ = ["Float64Array", "require_finite", "to_analytics_array", "to_analytics_float"]
+__all__ = [
+    "Float64Array",
+    "decimal_column_to_float64",
+    "require_finite",
+    "to_analytics_array",
+    "to_analytics_float",
+]
 
 type Float64Array = npt.NDArray[np.float64]
 """A NumPy array of ``float64`` values, the only float container of analytics code."""
@@ -103,6 +112,42 @@ def to_analytics_array(values: Iterable[Decimal], *, purpose: str) -> Float64Arr
                 f"values[{index}]", error.message, details=error.details
             ) from None
     return np.array(converted, dtype=np.float64)
+
+
+#: Integers up to 2**53 and powers of ten up to 10**22 are exact in a float64, so their
+#: quotient is rounded once and therefore correctly (IEEE 754).
+_EXACT_INTEGER: Final = 2**53
+_MAX_SCALE: Final = 22
+
+
+def decimal_column_to_float64(
+    unscaled: npt.NDArray[np.int64],
+    scale: int,
+    *,
+    purpose: str,
+    valid: npt.NDArray[np.bool_] | None = None,
+) -> Float64Array:
+    """The nearest ``float64`` of each ``unscaled / 10**scale``; NaN where not ``valid``.
+
+    ``unscaled`` has one row per number: the low and the high 64 bits of a signed 128-bit
+    integer, as Arrow stores a ``decimal128`` in memory. Integers beyond 2**53 take the exact
+    path through ``Decimal``.
+    """
+    _check_purpose(purpose)
+    if unscaled.dtype != np.int64 or unscaled.ndim != 2 or unscaled.shape[1] != 2:
+        raise _fail("unscaled", "expected an int64 array of shape (n, 2)", "not_words")
+    if type(scale) is not int or not 0 <= scale <= _MAX_SCALE:
+        raise _fail("scale", f"scale is an int from 0 to {_MAX_SCALE}", "invalid_scale")
+    low, high = unscaled[:, 0], unscaled[:, 1]
+    fits = (high == low >> 63) & (low <= _EXACT_INTEGER) & (low >= -_EXACT_INTEGER)
+    result: Float64Array = low.astype(np.float64) / np.float64(10**scale)
+    result += 0.0  # one zero, as in to_analytics_float
+    present = np.ones(low.shape, np.bool_) if valid is None else valid
+    for index in np.flatnonzero(~fits & present):
+        number = (int(high[index]) << 64) | (int(low[index]) & (2**64 - 1))
+        result[index] = to_analytics_float(Decimal(number).scaleb(-scale), purpose=purpose)
+    result[~present] = np.nan
+    return result
 
 
 def require_finite(array: Float64Array, name: str) -> Float64Array:

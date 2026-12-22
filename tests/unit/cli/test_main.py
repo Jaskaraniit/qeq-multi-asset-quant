@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import ClassVar
 
 import pytest
 from typer.testing import CliRunner
@@ -19,6 +20,25 @@ VIEW = ConfigView(
 )
 
 
+class Data:
+    """Data commands without a database."""
+
+    problems: ClassVar[list[str]] = []
+
+    def __init__(self, path: str | None) -> None:
+        if path is not None:
+            raise ConfigurationError("no folder")
+
+    def __enter__(self) -> Data:
+        return self
+
+    def __exit__(self, *error: object) -> None:
+        return None
+
+    def verify(self) -> list[str]:
+        return self.problems
+
+
 def run(*args: str, loader: object = None) -> object:
     calls: list[str | None] = []
 
@@ -28,7 +48,7 @@ def run(*args: str, loader: object = None) -> object:
             raise loader
         return VIEW
 
-    result = CliRunner().invoke(build_app(load), list(args))
+    result = CliRunner().invoke(build_app(load, Data), list(args))
     result.calls = calls  # type: ignore[attr-defined]
     return result
 
@@ -73,3 +93,15 @@ def test_help_exits_0() -> None:
     result = run("--help")
     assert result.exit_code == 0  # type: ignore[attr-defined]
     assert "config" in result.output  # type: ignore[attr-defined]
+
+
+def test_data_verify(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = run("data", "verify")
+    assert (result.exit_code, result.output) == (0, "0 problem(s)\n")  # type: ignore[attr-defined]
+    monkeypatch.setattr(Data, "problems", ["x.parquet: changed"])
+    result = run("data", "verify")
+    assert result.exit_code == 1  # type: ignore[attr-defined]
+    assert result.output == "x.parquet: changed\n1 problem(s)\n"  # type: ignore[attr-defined]
+    result = run("data", "verify", "--config", "x")
+    assert result.exit_code == 2  # type: ignore[attr-defined]
+    assert "error: [CONFIGURATION] no folder" in result.output  # type: ignore[attr-defined]

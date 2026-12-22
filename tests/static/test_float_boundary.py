@@ -1,8 +1,8 @@
 """Static gate FLOAT-BOUNDARY (P1-I09; AC-P1-11; ADR-0008).
 
-Decimal-to-float conversion has exactly one place: ``to_analytics_float`` and
-``to_analytics_array`` in ``qeq.core.analytics``. Each negative case copies
-``src/qeq``, adds one float conversion and checks that the gate reports that file,
+Decimal-to-float conversion has exactly one place: ``to_analytics_float``,
+``to_analytics_array`` and ``decimal_column_to_float64`` in ``qeq.core.analytics``. Each negative
+case copies ``src/qeq``, adds one float conversion and checks that the gate reports that file,
 line and rule. The real tree is never changed.
 """
 
@@ -37,7 +37,7 @@ def _append(path: Path, code: str) -> int:
 def test_the_analytics_functions_are_the_allowed_location() -> None:
     assert (
         PurePosixPath("qeq/core/analytics.py"),
-        frozenset({"to_analytics_float", "to_analytics_array"}),
+        frozenset({"to_analytics_float", "to_analytics_array", "decimal_column_to_float64"}),
     ) == check_static.ALLOWED_FLOAT
 
 
@@ -116,6 +116,30 @@ CASES = [
         "def to_other(x: object) -> float:\n    return float(str(x))\n",
         [(1, "float(...)")],
         id="another-function-in-analytics",
+    ),
+    pytest.param(
+        "data/facts.py",
+        "import pyarrow as pa\n\n_A = pa.array([1]).cast(pa.float64())\n",
+        [(2, "pyarrow.float64()")],
+        id="arrow-cast",
+    ),
+    pytest.param(
+        "data/facts.py",
+        "import pyarrow as pa\n\n_A = pa.array([1]).cast('double')\n",
+        [(2, ".cast(<float type>)")],
+        id="arrow-cast-text",
+    ),
+    pytest.param(
+        "data/facts.py",
+        "import pyarrow.compute as pc\n\n_A = pc.cast([1], target_type='float32')\n",
+        [(2, "target_type=<float type>")],
+        id="arrow-target-type",
+    ),
+    pytest.param(
+        "data/facts.py",
+        "from pyarrow import float32 as f\n\n_A = f()\n",
+        [(2, "pyarrow.float32()")],
+        id="arrow-type-alias",
     ),
     pytest.param(
         "core/analytics.py",

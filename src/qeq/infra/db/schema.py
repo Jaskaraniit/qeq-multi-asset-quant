@@ -304,6 +304,20 @@ fact_table(
     _text("state"),
     schema="catalog",
 )
+_file = fact_table(
+    "curated_file",
+    ("path",),
+    _text("path"),
+    _text("dataset_id"),
+    _text("venue"),
+    Column("year", Integer, nullable=False),
+    _text("batch_id"),
+    Column("row_count", BigInteger, nullable=False),
+    _text("sha256"),
+    _text("logical_hash"),
+    schema="catalog",
+)
+Index(None, _file.c.dataset_id, _file.c.venue, _file.c.year)
 
 
 def table(name: str) -> Table:

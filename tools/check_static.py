@@ -1,8 +1,8 @@
 """QEQ static architecture checks (P1-I05, P1-I07, P1-I09): rules no runtime test can catch.
 
 Rule ``FLOAT-BOUNDARY`` (P1-I09; AC-P1-11, ADR-0008): conversion to binary floating
-point happens only in ``qeq.core.analytics.to_analytics_float`` and
-``to_analytics_array`` (the bodies of those two top-level functions). Everywhere else
+point happens only in ``qeq.core.analytics.to_analytics_float``, ``to_analytics_array``
+and ``decimal_column_to_float64`` (the bodies of those top-level functions). Everywhere else
 in ``src/qeq`` the checker reports:
 
 * a call ``float(...)``, and ``float`` passed as a positional argument (``map(float, xs)``)
@@ -11,7 +11,10 @@ in ``src/qeq`` the checker reports:
   ...);
 * a ``dtype=`` keyword, or the first argument of ``.astype(...)``, that names a float type
   (``float``, a NumPy float type, or a string such as ``"float64"`` or ``"f8"``);
-* a call of ``.__float__()``.
+* a call of ``.__float__()``;
+* any use of a PyArrow float type (``pyarrow.float64`` ...), and ``.cast(...)`` or
+  ``target_type=`` with the name of a float type, because PyArrow's conversion from decimal
+  is not correctly rounded (P2-D03).
 
 The rule is syntactic: it does not know argument types, so it is stricter than "no
 Decimal-to-float conversion" (any float conversion is reported). Float *annotations* and
@@ -92,7 +95,7 @@ UUID_GENERATORS: frozenset[str] = frozenset(
 )
 #: Modules whose names the resolver tracks (top-level package names).
 TRACKED_MODULES: frozenset[str] = frozenset(
-    {"datetime", "time", "random", "secrets", "os", "numpy", "uuid"}
+    {"datetime", "time", "random", "secrets", "os", "numpy", "uuid", "pyarrow"}
 )
 #: The one place allowed to read the wall clock: (path relative to the root's
 #: parent, i.e. ``qeq/...``, and the top-level class whose directly defined
@@ -103,10 +106,10 @@ ALLOWED_RANDOMNESS: tuple[PurePosixPath, str] = (
     PurePosixPath("qeq/core/ids.py"),
     "SystemRandomSource",
 )
-#: The two functions allowed to convert to float (rule FLOAT-BOUNDARY).
+#: The functions allowed to convert to float (rule FLOAT-BOUNDARY).
 ALLOWED_FLOAT: tuple[PurePosixPath, frozenset[str]] = (
     PurePosixPath("qeq/core/analytics.py"),
-    frozenset({"to_analytics_float", "to_analytics_array"}),
+    frozenset({"to_analytics_float", "to_analytics_array", "decimal_column_to_float64"}),
 )
 #: NumPy float types, fully qualified.
 NUMPY_FLOATS: frozenset[str] = frozenset(
@@ -122,6 +125,10 @@ NUMPY_FLOATS: frozenset[str] = frozenset(
         "longdouble",
         "float_",
     )
+)
+#: Arrow float types, fully qualified.
+ARROW_FLOATS: frozenset[str] = frozenset(
+    f"pyarrow.{name}" for name in ("float16", "float32", "float64")
 )
 _FLOAT_DTYPE_TEXT = re.compile(
     r"[<>=|]?(?:float(?:16|32|64|128)?|half|single|double|longdouble|f[248]?|d)"
@@ -140,6 +147,7 @@ _STAR_RULES: dict[str, str] = {
     "os": "RANDOMNESS",
     "numpy": "RANDOMNESS",
     "uuid": "UUID-GEN",
+    "pyarrow": "FLOAT-BOUNDARY",
 }
 
 
@@ -326,9 +334,17 @@ class _StaticVisitor(ast.NodeVisitor):
             and self._float_like(node.args[0])
         ):
             self._report(node, ".astype(<float type>)", "FLOAT-BOUNDARY")
+        elif self._qualify(func) in ARROW_FLOATS:
+            self._report(node, f"{self._qualify(func)}()", "FLOAT-BOUNDARY")
+        elif (
+            isinstance(func, ast.Attribute)
+            and func.attr == "cast"
+            and any(self._float_like(argument) for argument in node.args)
+        ):
+            self._report(node, ".cast(<float type>)", "FLOAT-BOUNDARY")
         for keyword in node.keywords:
-            if keyword.arg == "dtype" and self._float_like(keyword.value):
-                self._report(node, "dtype=<float type>", "FLOAT-BOUNDARY")
+            if keyword.arg in {"dtype", "type", "target_type"} and self._float_like(keyword.value):
+                self._report(node, f"{keyword.arg}=<float type>", "FLOAT-BOUNDARY")
         type_check = isinstance(func, ast.Name) and func.id in {"isinstance", "issubclass"}
         for argument in node.args:
             if not type_check and isinstance(argument, ast.Name) and argument.id == "float":

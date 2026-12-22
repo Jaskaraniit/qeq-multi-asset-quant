@@ -12,8 +12,15 @@ from decimal import Decimal
 
 import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
-from qeq.core.analytics import require_finite, to_analytics_array, to_analytics_float
+from qeq.core.analytics import (
+    decimal_column_to_float64,
+    require_finite,
+    to_analytics_array,
+    to_analytics_float,
+)
 from qeq.core.errors import DomainValidationError
 
 
@@ -157,3 +164,46 @@ def test_require_finite_checks_the_name(name: object) -> None:
     with pytest.raises(DomainValidationError) as info:
         require_finite(np.zeros(1), name)  # type: ignore[arg-type]
     assert reason(info) == "invalid_name"
+
+
+def words(numbers: list[int]) -> np.ndarray[tuple[int, int], np.dtype[np.int64]]:
+    """Signed 128-bit integers as Arrow stores them: low word, then high word."""
+    data = b"".join(n.to_bytes(16, "little", signed=True) for n in numbers)
+    return np.frombuffer(data, dtype="<i8").reshape(-1, 2).astype(np.int64)
+
+
+EDGES = [0, 1, -1, 2**53, 2**53 + 1, -(2**53), -(2**53) - 1, 2**63 - 1, 2**63, -(2**63), 10**37]
+
+
+@given(st.lists(st.integers(-(10**38) + 1, 10**38 - 1), max_size=30), st.integers(0, 22))
+def test_a_column_equals_the_conversion_of_each_value(numbers: list[int], scale: int) -> None:
+    numbers = [*numbers, *EDGES]
+    found = decimal_column_to_float64(words(numbers), scale, purpose="test")
+    expected = [to_analytics_float(Decimal(n).scaleb(-scale), purpose="test") for n in numbers]
+    assert found.tobytes() == np.array(expected).tobytes()  # bit for bit
+
+
+def test_a_column_marks_what_is_missing() -> None:
+    valid = np.array([True, False, True, False])
+    found = decimal_column_to_float64(
+        words([10_150, 0, 2**80, 2**80]), 2, purpose="test", valid=valid
+    )
+    assert found[0] == 101.5
+    assert np.isnan(found[[1, 3]]).all()
+    assert found[2] == 2**80 / 100
+
+
+@pytest.mark.parametrize(
+    ("column", "scale", "expected"),
+    [
+        (np.zeros((2, 2), dtype=np.int32), 2, "not_words"),
+        (np.zeros(2, dtype=np.int64), 2, "not_words"),
+        (np.zeros((2, 3), dtype=np.int64), 2, "not_words"),
+        (np.zeros((2, 2), dtype=np.int64), 23, "invalid_scale"),
+        (np.zeros((2, 2), dtype=np.int64), -1, "invalid_scale"),
+    ],
+)
+def test_a_column_checks_its_input(column: object, scale: int, expected: str) -> None:
+    with pytest.raises(DomainValidationError) as info:
+        decimal_column_to_float64(column, scale, purpose="test")  # type: ignore[arg-type]
+    assert reason(info) == expected

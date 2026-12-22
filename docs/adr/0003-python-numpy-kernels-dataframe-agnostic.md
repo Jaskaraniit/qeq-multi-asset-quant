@@ -27,3 +27,11 @@ Use Python for all backend and quantitative code. Engine kernels (`qeq.quant`, a
 + Dataframe library can change without touching formulas.
 − Conversion code at boundaries; must be tested.
 − Python performance limits for event loops; mitigated by benchmarks and targeted optimisation.
+
+## Amendment 1 (2026-12-22, proposed) — columnar data in Phase 2
+
+*Reason:* decisions P2-D03 and P2-D20.
+
+*Decision changed:* `qeq.data` and `qeq.infra.store` work with Arrow tables (PyArrow). No dataframe library is used in Phase 2. Kernels still receive NumPy `float64` arrays, which are now made from exact decimal columns by `qeq.core.analytics.decimal_column_to_float64`. PyArrow's own conversion from decimal to float is forbidden by the static rule FLOAT-BOUNDARY, because it is not correctly rounded.
+
+*Consequences:* contract `C11-arrow` keeps PyArrow out of every other package. The ADR remains **Proposed**.
