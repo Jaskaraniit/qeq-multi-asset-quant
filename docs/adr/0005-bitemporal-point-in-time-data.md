@@ -41,3 +41,5 @@ Every stored fact carries valid/event time and knowledge time (`available_at` fo
 *Consequences:* reports state honestly when point-in-time behaviour is modelled or restated. A per-row class column and profile accounting in the `PitReader` add a small storage and compute cost. Most R1 runs on free data will be labelled `PIT_MODELLED` or `PIT_RESTATED`.
 
 *Owner decision (2026-12-19):* the revision-risk categories used by amendment 1 were provisionally accepted (OD-029); each provider and dataset must be assessed individually before P2. The ADR remains **Proposed**.
+
+*Owner decision (2026-12-22, P2-D15):* the assessment and the owner's approval are required before *authoritative use* of each dataset, no longer before P2. The ADR remains **Proposed**.

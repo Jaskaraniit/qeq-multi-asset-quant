@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Awaiting the owner's review of the revised package.** No criterion has been evaluated |
-| Version | 0.2.0 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). No criterion has been evaluated |
+| Version | 0.3.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Tasks](PHASE2_TASK_BREAKDOWN.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) · `TESTING_STRATEGY.md` §12–§13 |
 
@@ -48,6 +48,17 @@ All fifteen Nox sessions of Phase 1 and the gitleaks scan remain mandatory. Phas
 
 Each runs on both platforms on every pull request and every push to `main` (P1-D09).
 
+### 2.2 Named merge gates
+
+These gates cover what planning could not show. **The pull request of the increment is not merged until its gate is met.** The design model in `tests/planning/` and the in-memory adapters never count as evidence for them. A gate that cannot be met is reported as a blocker; it is not waived, skipped or moved by the implementer.
+
+| Gate | Increment | Not merged until |
+|---|---|---|
+| NG-1 NSE field semantics | P2-I08 | Each field that the NSE decoder reads, in **both** file formats, has an entry with adjustment basis, unit, session scope and source of the value, citing an official exchange document by reference and date. This covers at least open, high, low, close, last price, previous close, volume and traded value. A field without such a source stays `unspecified`, and the decoder refuses to map it to `bar_daily`. If one of open, high, low, close or volume stays unverified, the NSE decoder is not merged |
+| NG-2 Real store: crash and altered file | P2-I07 | DC-08 and DC-09 pass on Windows and Linux with real PostgreSQL and real Parquet files |
+| NG-3 Real store: concurrency and interruption | P2-I10 | DC-07 passes with two operating-system processes, and points 1 to 8 of the failure matrix pass, on both platforms with the real store. Point 9 belongs to P2-I17 |
+| NG-4 Real store: snapshot proof | P2-I16 | AC-P2-18 passes on both platforms through PostgreSQL and Parquet, including a rebuild from raw files into an empty store and the wrong-and-incomplete control |
+
 ## 3. Phase-level acceptance criteria
 
 A criterion passes only when **every** sentence in it holds. Each names an objective check: a test, a command, a committed value or a named record. File names are planned; the increment that creates a test may rename it and then updates this table.
@@ -72,7 +83,7 @@ A criterion passes only when **every** sentence in it holds. Each names an objec
 | AC-P2-16 | The synthetic universe contains every instrument of the fixture that was later delisted, on every date before its delisting. Every universe read returns `complete`, `incomplete` or `unknown`. `complete` without evidence is refused. A future end date is hidden at K one microsecond before it is known and visible at that instant | FR-DATA-008 | P2-I12, I14 | DC-11, DC-14; `tests/integration/test_universe.py` |
 | AC-P2-17 | Each FX fixing and rate has a source, event time, `available_at` and `recorded_at`. Converting without naming a fixing fails. The static check finds zero currency conversions in bar readers and adjustment | FR-DATA-009 | P2-I15 | `tests/golden/cases/fx/`; `tests/static/test_no_implicit_conversion.py` |
 | AC-P2-18 | The snapshot ID of the end-to-end fixture equals one committed value on Windows and Linux; for any row order, file split and batch split; and after rebuilding from raw files and reference data into an empty store. Changing any one input changes it. The control snapshot with wrong prices and a missing year also rebuilds to a stable ID **and** is still labelled `incomplete` and `ASSESSMENT_PENDING`. The report states reproducibility, completeness, checks and approval separately | FR-DATA-013 | P2-I16 | `tests/golden/cases/snapshot/`; `tests/integration/test_snapshot_rebuild.py`; `tests/integration/test_snapshot_labels.py` |
-| AC-P2-19 | The owner has ingested at least one real Indian and one real US dataset. For each there is a batch in state `committed`, a quality report with counts, a completeness value equal to the one the software computed, and an assessment with the owner's recorded decision. Opening an unapproved dataset for authoritative use raises an error | FR-DATA-001, FR-DATA-014 | Owner's run (files from P2-I10; network only if P2-I18 is started) | The owner's evidence pack; register entries; `tests/integration/test_authoritative_gate.py` for the last part |
+| AC-P2-19 | The owner has ingested at least one real Indian and one real US dataset. For each there is a batch in state `committed`, a quality report with counts, a completeness value equal to the one the software computed, and an assessment with the owner's recorded, versioned approval naming the dataset, coverage and methodology. Opening a dataset for authoritative use raises an error when it is unapproved, when a material change has occurred, or when the approval covers other data | FR-DATA-001, FR-DATA-014 | Owner's run (files from P2-I10; network only if P2-I18 is started) | The owner's evidence pack; register entries; `tests/integration/test_authoritative_gate.py` for the last part |
 | AC-P2-20 | Reading 500 listings × 10 years of daily bars at K takes at most 2.0 s: the median of five runs, each in a new process, on both CI runners and on the owner's machine. The machine is named | TESTING §8 | P2-I12, I19 | `benchmarks/pit_read.py` output in the evidence pack |
 | AC-P2-21 | Each error class of P2-D22 leads to its stated action. After an interruption at every page, the stored rows equal an uninterrupted run. A search for the planted token in logs, errors, metadata, catalog and evidence finds zero matches | NFR-009 | P2-I17 | `tests/integration/test_fetch.py`; `tests/integration/test_secret_leaks.py` |
 | AC-P2-22 | After restoring a backup into an empty environment, `verify` reports zero errors, and every snapshot ID equals its original | NFR-013 | P2-I19 | Restore drill in CI on both platforms |
@@ -113,5 +124,6 @@ Phase 1 floors stay. A floor is not a goal: a module without its property, golde
 
 | Version | Change |
 |---|---|
+| 0.3.0 (2026-12-22) | Named merge gates NG-1 to NG-4 (section 2.2). AC-P2-19 follows P2-D15 as approved. Count of criteria unchanged |
 | 0.2.0 (2026-12-22) | Every criterion rewritten with measurable pass conditions and a named check (review condition 8). AC-P2-03 covers all three times, AC-P2-05 effective dates, AC-P2-10 mapping repairs, AC-P2-15 the total-return label, AC-P2-18 the difference between reproducible and correct. AC-P2-20 also needs the owner's machine. Count unchanged |
 | 0.1.0 (2026-12-22) | Initial planning version |

@@ -5,7 +5,7 @@
 | Project | QEQ — Independent Quantitative Research & Trading Platform |
 | Phase | 0 — Product Definition & Technical Architecture |
 | Document status | **Phase 0 accepted by the owner on 2026-12-19** (v0.3.4 on the independent reviewer's recommendation; wording cleanup completed in v0.3.5). Specifications only — nothing is implemented. Phase 1 (P1-I01 to P1-I16) is merged into `main` (2026-12-21) but not accepted. Phase 2 is in planning (2026-12-22) |
-| Version | 0.3.8 (2026-12-22): Phase 2 planning documents, phase status. 0.3.7 (2026-12-20): contributor guide added to the document list; Phase 1 status. 0.3.6: section-reference abbreviations (§4.1), Phase 1 status. 0.3.5: Phase 0 closeout |
+| Version | 0.3.9 (2026-12-22): Phase 2 planning approved in principle. 0.3.8 (2026-12-22): Phase 2 planning documents, phase status. 0.3.7 (2026-12-20): contributor guide added to the document list; Phase 1 status. 0.3.6: section-reference abbreviations (§4.1), Phase 1 status. 0.3.5: Phase 0 closeout |
 | Date | 2026-12-19 (closeout in v0.3.5; serialised event appends in v0.3.4 (finding 13); plan-freeze ordering fixed in v0.3.3 (finding 12); manifest provenance clarification in v0.3.2; final review finding 11 addressed in v0.3.1; owner decisions recorded in v0.3.0; v0.2.0 review revision and v0.1.0 of 2026-12-18 superseded) |
 | Owner / decision-maker | Jaskaran Singh |
 
@@ -47,7 +47,7 @@ QEQ is designed from first principles using the Phase 0 brief and general, publi
 | 22 | [PHASE0_CLOSEOUT_REPORT.md](PHASE0_CLOSEOUT_REPORT.md) | Phase 0 acceptance, closeout changes, final inventory and what remains open |
 | — | [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR_GUIDE.md) | How to work in the code: errors, logging, correlation IDs, secret redaction (grows with each Phase 1 increment) |
 | — | [phase1/](phase1/PHASE1_IMPLEMENTATION_PLAN.md) | Phase 1 planning documents, evidence and [closeout](phase1/PHASE1_CLOSEOUT.md) — merged, not accepted by the owner |
-| — | [phase2/](phase2/PHASE2_IMPLEMENTATION_PLAN.md) | Phase 2 (market data) planning documents — awaiting planning review; nothing implemented |
+| — | [phase2/](phase2/PHASE2_IMPLEMENTATION_PLAN.md) | Phase 2 (market data) planning documents — approved in principle by the owner (2026-12-22); nothing implemented |
 
 `RESEARCH_AND_VALIDATION_SPEC.md`, `PHASE0_REVIEW_CHECKLIST.md`, `PHASE0_REVIEW_RESPONSE.md`, `PHASE0_OWNER_DECISIONS.md`, `PHASE0_FINAL_STATUS.md`, `PHASE0_FINAL_REVIEW_RESPONSE.md` and `PHASE0_CLOSEOUT_REPORT.md` are additions beyond the fifteen required deliverables: the brief's modules F (Strategy Research) and G (Statistical Validation) needed a home of their own, the checklist exists to make independent review easier, and the review response records how review findings were handled.
 

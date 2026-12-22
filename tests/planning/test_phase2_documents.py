@@ -131,8 +131,10 @@ def check_decisions(d: dict[str, str]) -> list[str]:
         elif number != 1:
             fields = {r[0] for r in rows(body[0], ".+", 2)}
             out += [f"{ident}: no row {r!r}" for r in DECISION_ROWS if r not in fields]
-        expected = "Proposed" if ident == "P2-D15" else "Decided (delegated"
-        if expected not in register.get(ident, "") or "Approved" in register.get(ident, ""):
+        # P2-D15 is the only owner approval; the others must never be shown as one.
+        expected = "**Approved** (owner" if ident == "P2-D15" else "Decided (delegated"
+        label = register.get(ident, "")
+        if expected not in label or (ident != "P2-D15" and "Approved" in label):
             out.append(f"{ident}: wrong label in the register")
     return out
 
@@ -184,6 +186,22 @@ def check_canaries(d: dict[str, str]) -> list[str]:
     return out
 
 
+def check_gates(d: dict[str, str]) -> list[str]:
+    """What planning could not show stays a merge gate of the increment that can."""
+    out: list[str] = []
+    planned = {"NG-1": "P2-I08", "NG-2": "P2-I07", "NG-3": "P2-I10", "NG-4": "P2-I16"}
+    table = {r[0][:4]: r[1] for r in rows(d["criteria"], r"NG-\d .+", 3)}
+    if table != planned:
+        out.append(f"gates differ: {table}")
+    for gate, increment in planned.items():
+        section = re.search(rf"^## {increment} — .*?(?=^## )", d["tasks"], re.M | re.S)
+        if section is None or f"| Merge gate | **{gate}**" not in section[0]:
+            out.append(f"{gate}: not a merge gate of {increment}")
+    if "approves no particular provider or dataset" not in d["register"]:
+        out.append("D15: the limit of the owner's approval is missing")
+    return out
+
+
 def check_labels(d: dict[str, str]) -> list[str]:
     out: list[str] = []
     package = {
@@ -197,7 +215,14 @@ def check_labels(d: dict[str, str]) -> list[str]:
 
 
 def problems(d: dict[str, str]) -> list[str]:
-    checks = (check_increments, check_decisions, check_criteria, check_canaries, check_labels)
+    checks = (
+        check_increments,
+        check_decisions,
+        check_criteria,
+        check_canaries,
+        check_gates,
+        check_labels,
+    )
     return [p for check in checks for p in check(d)]
 
 
@@ -214,7 +239,10 @@ def test_the_five_documents_agree() -> None:
         ("tests", "| `test_dc_13_rights_issue.py` | P2-I13 |", "| `x` | P2-I14 |", "DC-13"),
         ("criteria", "| AC-P2-25 |", "| AC-P2-26 |", "criteria are not"),
         ("tasks", "| FR-DATA-007 | P2-I04 |", "| FR-DATA-007 | P2-I03 |", "AC-P2-05: FR-DATA-007"),
-        ("register", "**Proposed — awaiting owner approval**", "Approved", "P2-D15: wrong label"),
+        ("register", "**Approved** (owner", "**Proposed** (", "P2-D15: wrong label"),
+        ("register", "this decision approves no particular", "this decision approves the", "D15"),
+        ("tasks", "| Merge gate | **NG-1**", "| Note | NG-1", "NG-1: not a merge gate"),
+        ("criteria", "| NG-4 Real store: snapshot proof | P2-I16 |", "| Later | P2-I19 |", "gates"),
         ("decisions", "14 data canaries (DC-01", "15 data canaries (DC-01", "package line differs"),
         ("plan", "**Not met.** Phase 1 is merged", "Met. Phase 1 is accepted", "plan: Phase 1"),
     ],

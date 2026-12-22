@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning record, awaiting planning review.** The implementer decided 24 of the 25 decisions under the owner's delegation of 2026-12-22. **P2-D15 is only proposed and awaits the owner.** None of the 25 is an owner approval. Version 0.2.0 answers the owner's review conditions of 2026-12-22 on PR #17; the owner has not yet reviewed this revision. Items that only the owner can settle are in section 5 |
-| Version | 0.2.0 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). **P2-D15 is an owner decision.** The other 24 were decided by the implementer under the owner's delegation of 2026-12-22; approval of the package in principle does not turn them into individual owner approvals. No independent review of the package has been recorded. Items that only the owner can settle are in section 5 |
+| Version | 0.3.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Implementation plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Task breakdown](PHASE2_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · `OPEN_DECISIONS.md` · `DATA_ARCHITECTURE.md` |
 
 ## 1. How to read this document
 
-- **Authority.** The owner's Phase 2 brief (2026-12-22) delegates routine architecture and implementation decisions. Every decision below carries the label *Decided (delegated)*, except P2-D15, which is *Proposed*: it changes the timing of an owner decision, so delegation does not cover it. The owner or a reviewer can overturn any of them in the planning review at no cost, because no Phase 2 code exists.
+- **Authority.** The owner's Phase 2 brief (2026-12-22) delegates routine architecture and implementation decisions. Every decision below carries the label *Decided (delegated)*, except P2-D15, which is *Approved*: the owner decided it on 2026-12-22, because it amends an owner decision. The owner can still overturn any delegated decision. That costs least before the increment that implements it.
 - **Format.** Each decision gives the alternatives, the selection, the reasons, the consequences, the migration implications and the tests it needs.
 - **Specifications.** Where a decision changes an accepted Phase 0 document, section 4 lists the change. The document is amended in the increment that implements the change, through the process in the docs README, never silently.
 - **ADRs.** Three decisions (P2-D03, P2-D04 and P2-D10) are architectural and get a new or amended ADR in the increment that implements them. By P1-D11 each stays *Proposed* until the owner accepts the phase.
@@ -34,7 +34,7 @@
 | P2-D12 | Modelled availability | One rule per dataset, never earlier than the provider's correction window | P2-I05, I12 |
 | P2-D13 | Calendars (OD-013) | Own versioned tables; every market rule has an effective date and is never applied outside it | P2-I04 |
 | P2-D14 | Data sources (OD-004) | File import first; one network adapter only after the owner accepts its terms | P2-I08, I18 |
-| P2-D15 | Dataset assessments (OD-029) — **proposed, awaiting the owner** | Revision-risk assessment and owner approval are mandatory before authoritative use | P2-I05, I16 |
+| P2-D15 | Dataset assessments (OD-029) — **approved by the owner** | Revision-risk assessment and a versioned owner approval, specific to dataset, coverage and methodology, are mandatory before authoritative use | P2-I05, I16 |
 | P2-D16 | Validation outcome | Detect, record, reject or flag; never repair | P2-I09, I11 |
 | P2-D17 | Price adjustment | Derived on read by a named, versioned method; raw observations never change; no total-return label | P2-I13 |
 | P2-D18 | Survivorship and hidden future facts | Whole-market files preferred; readers mask facts not yet known | P2-I12, I14 |
@@ -282,17 +282,17 @@ When no announcement date is documented, QEQ uses a time close to the event, not
 
 | Field | [EODHD](https://eodhd.com/help/methodology) | [Tiingo end-of-day](https://www.tiingo.com/documentation/end-of-day) | NSE end-of-day file |
 |---|---|---|---|
-| `open` | Raw | Raw | To be taken from the exchange's format catalogue in P2-I08 |
+| `open` | Raw | Raw | **Not verified.** Merge gate NG-1 of P2-I08 |
 | `high` | Raw | Raw | As above |
 | `low` | Raw | Raw | As above |
-| `close` | Raw | Raw | As above; method depends on the date (P2-D13) |
+| `close` | Raw | Raw | As above. The closing method depends on the date (P2-D13) |
 | `volume` | **Adjusted for splits**, not for dividends | Raw | As above |
 | Adjusted close | Split and dividend | `adjClose`: split and dividend | None known |
 | Adjusted open, high, low | Not in the end-of-day feed; the page describes how to derive them | `adjOpen`, `adjHigh`, `adjLow`: split and dividend | None known |
 | Adjusted volume | Not a separate field | `adjVolume`: **method not stated** | None known |
 | Dividend | Separate data | `divCash`, on the ex-date | Not in the price file |
 | Split | Separate data | `splitFactor`: also used when a company "pays a distribution", so it is **not always a share split** | Not in the price file |
-| Session scope | US: regular session. Other markets: not stated | Not stated | To be taken from exchange circulars |
+| Session scope | US: regular session. Other markets: not stated | Not stated | **Not verified.** Merge gate NG-1 of P2-I08 |
 | Source of the close | Not stated | Not stated | Closing-price rule by date (P2-D13) |
 
 Two consequences for later work. EODHD's volume cannot enter `bar_daily`. Tiingo's `splitFactor` must not be turned into a `split` record without a second source, because the field also covers distributions.
@@ -357,36 +357,51 @@ Other NSE stocks keep the 30-minute average, so the rule also depends on the sto
 | Migration | Adapters are additive |
 | Tests | One provider contract suite for every adapter. Fixtures are synthetic; no provider data is committed |
 
-### 3.15 P2-D15 — Dataset approval rule (**proposed, awaiting owner approval**)
+### 3.15 P2-D15 — Dataset approval rule (**approved by the owner, 2026-12-22**)
 
 | Item | Content |
 |---|---|
-| Status | **Proposed. Not decided and not approved.** It changes the timing of OD-029, which is an owner decision, so delegation does not cover it. OD-029 stays in force as written until the owner decides |
-| Question | OD-029 requires an owner-approved assessment of every provider and dataset *before P2*. No real dataset has been chosen yet |
+| Status | **Approved by the owner on 2026-12-22, with the four clarifications below.** It amends the timing in OD-029, which is also an owner decision |
+| Question | OD-029 (2026-12-19) required an owner-approved assessment of every provider and dataset *before P2*. No real dataset had been chosen when Phase 2 began |
 | Alternatives | (a) Keep OD-029 as written and block all of Phase 2. (b) Assess and approve on the owner's behalf. (c) Make approval mandatory before authoritative use of each dataset |
-| Proposed | (c), as the rule below |
+| Selected | (c) |
 | Reasons | (a) blocks infrastructure that needs no real data. (b) would invent an approval. (c) keeps the substance of OD-029 and moves only its timing |
-| Consequences | If approved: real datasets can be inspected before approval, but never support a result. If rejected: OD-029 applies as written, and work on Phase 2 waits until the owner has assessed the datasets |
-| Migration | The status is part of the snapshot manifest, so an approval produces new snapshots and never changes old ones |
-| Tests | Table-driven: each status and each missing assessment part against each use; no code path sets `owner_approved` without a reference; a changed declaration resets the status; the label reaches every snapshot and report |
+| Consequences | Infrastructure and non-authoritative testing may proceed now. No dataset may support an authoritative result yet, because none has been approved |
+| Migration | The approval ID and version are part of the snapshot manifest, so an approval produces new snapshots and never changes old ones |
+| Tests | Table-driven: each status and each missing assessment part against each use; each material change below resets the status; no code path sets `owner_approved` without a reference; approvals cannot be updated or deleted; the label reaches every snapshot and report |
 
-**Proposed rule**
+**The owner's clarifications (2026-12-22)**
+1. An approval is specific to an identifiable provider and dataset, its coverage and its methodology.
+2. Material changes trigger a reassessment and a renewed owner approval.
+3. An approval must be versioned and auditable.
+4. This decision does **not** approve any particular provider or dataset.
 
-1. **Both are mandatory** before a dataset is used for authoritative research, analytics or backtesting: a completed **revision-risk assessment**, and the **owner's recorded approval** of it. One without the other is not enough.
-2. **Allowed without an approved dataset:** building infrastructure; synthetic data; ingesting, inspecting and quality-checking a real dataset; exploratory output that is marked non-authoritative.
-3. **Authoritative** means any result that is reported, compared, used to choose a strategy or a parameter, or kept as evidence. If in doubt, it is authoritative.
+**Rule**
+- **Both are mandatory** before a dataset is used for authoritative research, analytics or backtesting: a completed **revision-risk assessment**, and the **owner's recorded approval** of it. One without the other is not enough.
+- **Allowed without an approved dataset:** building infrastructure; synthetic data; ingesting, inspecting and quality-checking a real dataset; exploratory output that is marked non-authoritative.
+- **Authoritative** means any result that is reported, compared, used to choose a strategy or a parameter, or kept as evidence. If in doubt, it is authoritative.
 
 | Status | Set by | Ingest and inspect | Non-authoritative tests | Authoritative use |
 |---|---|---|---|---|
 | None | — | No (registration needs a draft) | Synthetic data only | **Refused** |
 | `proposed` | Implementer | Yes | Yes, labelled `ASSESSMENT_PENDING` | **Refused** |
 | `owner_approved` | Owner's recorded decision | Yes | Yes | Allowed, within the limits of DATA §5.2.3 |
+| `reassessment_required` | Software or implementer, on a material change | Yes | Yes, labelled `ASSESSMENT_PENDING` | **Refused** for data under the changed terms |
 | `rejected` | Owner's recorded decision | No new batches | No | **Refused** |
 
+**How the clarifications are carried out.** The details in this part are the implementer's, under delegation.
+
+| Clarification | Implementation |
+|---|---|
+| Identifiable subject | An approval names provider, product or feed, dataset ID, coverage (venues, instrument types, first session, open or fixed end, delisted coverage) and methodology (declaration, mapping and availability-rule versions, revision basis) |
+| Material change | Any change of provider, product or delivery route; wider coverage, such as a new venue, instrument type or earlier history; a changed field declaration, adjustment basis, unit, mapping, availability rule or revision basis; a documented change of the provider's method; changed licence terms; a newly found defect that affects accepted values. **If in doubt, the change is material** |
+| Not material | New sessions added inside an approved coverage with an open end, and corrections recorded as revisions under unchanged methods |
+| Versioned | Each approval has an ID and a version. A renewed approval is a new version and never edits the old one. A snapshot pins the version it was built under |
+| Auditable | An append-only record holds the exact subject, assessment version and its content hash, decision, date and a reference to the owner's entry in `OPEN_DECISIONS.md`. A withdrawal is also a new record, and it blocks authoritative use of older snapshots too |
+
 - **Assessment content:** availability class and rule; revision basis; revision-risk category with reasons; field declarations and gaps (P2-D11); delisted coverage; corporate-action coverage; licence limits; evidence links; known defects.
-- **What an approval covers:** one dataset, one declaration version and one period. A new declaration, provider change or longer period returns the status to `proposed`.
 - **What an approval does not say:** that the data are complete or correct. It also does not replace the high-risk waiver of DATA §5.2.3.
-- **Enforcement:** opening a snapshot for authoritative use raises an error unless every dataset in it is `owner_approved`. The approval stores a reference to the owner's entry in `OPEN_DECISIONS.md`.
+- **Enforcement:** opening a snapshot for authoritative use raises an error unless every dataset in it has a valid approval for exactly its coverage and methodology.
 - **Limit of the enforcement:** software can check that a reference exists, not that the owner wrote it. Review of the register entry covers that.
 
 ### 3.16 P2-D16 — Validation outcomes
@@ -554,7 +569,7 @@ Other NSE stocks keep the 30-minute average, so the rule also depends on the sto
 | DATA §8 | Named methods, exact factors and refusal conditions | P2-D17 | P2-I13 |
 | DATA §4.2, §9 | Effective-dated rules without fallback, session phases, closing-price rules, trade-date definition | P2-D13 | P2-I04 |
 | DATA §5.2.1 | Availability rule per dataset; 30 minutes is only a lower bound | P2-D12 | P2-I05 |
-| DATA §5.2.3, ROADMAP P2 | When OD-029's approval is needed. **Only if the owner approves P2-D15** | P2-D15 | After the owner's decision |
+| DATA §5.2.3, ROADMAP P2, ADR-0005 | OD-029's approval is needed before authoritative use of each dataset | P2-D15 | **Done in this pull request** |
 | DATA §5.3 | Correction causes | P2-D06 | P2-I10 |
 | DATA §5.4 | Snapshot identity from logical partition hashes; determinism separated from completeness, checks and approval | P2-D10 | P2-I16 |
 | DATA §6.1, §6.2, §7 | A batch may hold several raw files; adapters split into decoder and transport; rule scope and rejection threshold | P2-D14, D16, D23 | P2-I06, I08, I09 |
@@ -565,13 +580,13 @@ Other NSE stocks keep the 30-minute average, so the rule also depends on the sto
 
 ## 5. Decisions only the owner can make
 
-Question 3 needs an answer in the planning review. None of the others blocks the first increments. "Needed before" names the first point that cannot pass without an answer.
+The rule in question 3 was decided on 2026-12-22. None of the open questions blocks the first increments. "Needed before" names the first point that cannot pass without an answer.
 
 | # | Question | Why it is the owner's | Needed before |
 |---|---|---|---|
 | 1 | Which real datasets will be used? Do you hold, or may you download, NSE end-of-day files under NSE's terms? | Terms of use and data access are in your name | Real Indian data in P2-I08; phase acceptance |
 | 2 | Do you accept Tiingo's terms and want to create an account (free plan), or prefer another US source? | Account, terms and any payment | P2-I18 |
-| 3 | **Approve or reject the proposed rule P2-D15:** revision-risk assessment and your approval are mandatory before *authoritative use* of each dataset, instead of before the phase. Later: approve or reject each assessment | OD-029 is your decision | Rule: planning review. Each assessment: authoritative use of that dataset |
+| 3 | Approve or reject each dataset assessment under P2-D15. The rule itself is **approved (2026-12-22)**; no provider or dataset is approved yet | OD-029 and P2-D15 reserve it to you | Authoritative use of that dataset |
 | 4 | Is incomplete US delisted coverage acceptable for R1, labelled as such, or is a paid survivorship-free source wanted? | Cost against research validity | Phase acceptance |
 | 5 | Phase 1 acceptance and your Windows evidence (AC-P1-02, AC-P1-17) | Only you can produce and decide it | Phase 2 acceptance |
 | 6 | Your default base currency (OD-024) | Personal preference | P5 |
@@ -580,5 +595,6 @@ Question 3 needs an answer in the planning review. None of the others blocks the
 
 | Version | Change |
 |---|---|
+| 0.3.0 (2026-12-22) | **P2-D15 approved by the owner** with four clarifications, and rewritten to carry them out. NSE field semantics marked as not verified, with a merge gate. Package approved in principle; the other 24 decisions keep their delegated label |
 | 0.2.0 (2026-12-22) | Owner's review conditions on PR #17. **Changed:** P2-D02 (ownership table), P2-D04 (three times, separate revision for the end of a range), P2-D05, P2-D06 (selection rule corrected), P2-D07 (overlap constraint moved to a current-state table), P2-D10 (hash per partition; determinism separated from completeness and accuracy), P2-D11 (per-field findings), P2-D12, P2-D13 (effective dates, no fallback), P2-D15 (from decided to **proposed**), P2-D17 (method table, no total-return label), P2-D19 (status rule). No decision added or removed |
 | 0.1.0 (2026-12-22) | Initial planning version |

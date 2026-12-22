@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Awaiting the owner's review of the revised package.** Only the two planning tests in `tests/planning/` exist. No product test described here exists or has been run |
-| Version | 0.2.0 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). Only the two planning tests in `tests/planning/` exist. No product test described here exists or has been run |
+| Version | 0.3.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Parent | `TESTING_STRATEGY.md`; this document specialises it for Phase 2 and keeps all of `PHASE1_TEST_STRATEGY.md` in force |
 | Related | [Tasks](PHASE2_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
@@ -73,7 +73,7 @@ Each canary is a data trap that the platform must detect. The test fails if any 
 | DC-13 | A rights issue lies inside the adjustment range | Same series with the rights issue inside, then outside, the range | Inside: error naming the action, no series returned. Outside: normal result | `test_dc_13_rights_issue.py` | P2-I13 | Yes |
 | DC-14 | A universe is built only from today's listings | Company C traded in 2018 and was delisted in 2021 | The 2018 universe contains C; the list built from today's listings is `incomplete`, and the difference is exactly {C} | `test_dc_14_survivor_universe.py` | P2-I14 | Yes |
 
-**Design model.** Eleven canaries already run as design-level tests in `tests/planning/test_phase2_design_model.py`, on both CI platforms. They test the *rules* with a small model, not the product. DC-07, DC-08 and DC-09 concern concurrency, crashes and files, which a model cannot show; they need the real store. All fourteen product tests are still to be written, in the increments named.
+**Design model.** Eleven canaries already run as design-level tests in `tests/planning/test_phase2_design_model.py`, on both CI platforms. They test the *rules* with a small model, not the product, and never count for the merge gates NG-1 to NG-4 (`PHASE2_ACCEPTANCE_CRITERIA.md` §2.2). DC-07, DC-08 and DC-09 concern concurrency, crashes and files, which a model cannot show; they need the real store. All fourteen product tests are still to be written, in the increments named.
 
 **Each canary must be able to fail.** Its test is first run against a deliberately wrong variant (for example, a reader that filters by `recorded_at`), and the evidence note records that the variant was caught.
 
@@ -158,5 +158,6 @@ The `evidence` session gains the database version, migration revision, canary ta
 
 | Version | Change |
 |---|---|
+| 0.3.0 (2026-12-22) | Merge gates referenced; the design model does not count towards them. Canaries unchanged |
 | 0.2.0 (2026-12-22) | Canaries now give set-up, exact expected outcome, test file and increment (review condition 8). Properties added for the three times, vintage selection, effective dates, raw immutability and batch-independent snapshot IDs. Planning tests described |
 | 0.1.0 (2026-12-22) | Initial planning version |

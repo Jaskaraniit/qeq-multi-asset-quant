@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — plan only. P0 is accepted. P1 is merged but **not accepted**. P2 is authorised to begin, with planning first (owner, 2026-12-22). No later phase is authorised |
-| Version | 0.3.13 (2026-12-22) — P2-D15 shown as proposed; 0.3.12 (2026-12-22) — P1 and P2 status; 0.3.11 (2026-12-20) — P1 status: P1-I05 merged, P1-I06 authorised; 0.3.10 — P1-I04 merged, P1-I05 authorised; 0.3.9 — P1-I03 merged, P1-I04 authorised; 0.3.8 — P1-I02 merged, P1-I03 authorised; 0.3.7 — P1-I01 merged, P1-I02 authorised; 0.3.6 — P1 scope amended (P1-D01) |
+| Version | 0.3.14 (2026-12-22) — P2 planning approved in principle, OD-029 timing amended (P2-D15); 0.3.13 (2026-12-22) — P2-D15 shown as proposed; 0.3.12 (2026-12-22) — P1 and P2 status; 0.3.11 (2026-12-20) — P1 status: P1-I05 merged, P1-I06 authorised; 0.3.10 — P1-I04 merged, P1-I05 authorised; 0.3.9 — P1-I03 merged, P1-I04 authorised; 0.3.8 — P1-I02 merged, P1-I03 authorised; 0.3.7 — P1-I01 merged, P1-I02 authorised; 0.3.6 — P1 scope amended (P1-D01) |
 | Related | `PRD.md` §5–§8, `TESTING_STRATEGY.md` §12, `OPEN_DECISIONS.md` |
 
 ## 1. Rules for every phase
@@ -74,15 +74,15 @@ Critical path to the first useful release (R1): P1 → P2 → P3 → P4 → P5 �
 | Acceptance criteria | `uv run nox` passes on the owner's Windows machine and in CI; import contracts enforced (a deliberate violation fails CI); docs checker passes; FR-PLAT-006 met: multi-asset readiness tests pass (core types represent the synthetic future, FX, option and fractional digital-asset specs); no business logic beyond the kernel |
 | Risks | Tooling friction on Windows (mitigation: CI Windows runner from day one); over-engineering the kernel (mitigation: REPO §5 rule) |
 
-### P2 — Market data infrastructure v1 (size L) — **planning, awaiting review (2026-12-22)**
+### P2 — Market data infrastructure v1 (size L) — **planning approved in principle (owner, 2026-12-22); implementation not started**
 
-Planned in `phase2/PHASE2_IMPLEMENTATION_PLAN.md`. The owner authorised beginning P2 although rule 2 of §1 asks for an accepted P1; P2 cannot be accepted before P1 (P2-D01). The dependencies below are unchanged. OD-029 stands as written; P2-D15 proposes to require its assessments and approvals before *authoritative use* of each dataset instead, and awaits the owner's decision. Implementation has not started.
+Planned in `phase2/PHASE2_IMPLEMENTATION_PLAN.md`. The owner authorised beginning P2 although rule 2 of §1 asks for an accepted P1; P2 cannot be accepted before P1 (P2-D01). On 2026-12-22 the owner approved P2-D15: OD-029's assessments and approvals are required before *authoritative use* of each dataset, not before the phase. No provider or dataset has been approved.
 
 | Item | Content |
 |---|---|
 | Objective | Trustworthy, point-in-time daily data for equities and ETFs in India and the US |
 | Scope | PostgreSQL schema + Alembic (reference, catalog tables); Parquet curated store with write-then-register ordering; raw landing; file-import provider adapter; normalisation; validation rules V01–V12; availability classes, revision basis and availability profiles (DATA §5.2); corporate-action storage and PIT adjustment factors; calendars and session schedules (NSE, BSE, US venues); instrument/listing/identifier model with time-ranged identifiers; PIT universe membership; FX and risk-free rate series; snapshots; `PitReader`; one network provider adapter **only if** OD-004 selects one |
-| Dependencies | P1; OD-004 (provider), OD-013 (calendar source) and OD-024 (base currency) resolved; per-provider and per-dataset availability and revision-risk assessment completed and owner-approved (OD-029, DATA §5.2.3) |
+| Dependencies | P1; OD-004 (provider), OD-013 (calendar source) and OD-024 (base currency) resolved. **Before authoritative use of a dataset** (amended by the owner, P2-D15): its availability and revision-risk assessment completed and owner-approved (OD-029, DATA §5.2.3) |
 | Expected modules | `qeq.data.*`, `qeq.infra.db`, `qeq.infra.store` |
 | Deliverables | Ingestion CLI; data-quality report; snapshot creation; PIT read API; sample dataset with known issues for tests |
 | Testing | Integration tests (Postgres, Parquet); property tests for PIT reads (TESTING §5); validation-rule tests with seeded defects; corporate-action factor tests vs. hand calculations; calendar tests for known holidays and special sessions; benchmark for PIT read (TESTING §8) |
@@ -260,6 +260,7 @@ Planned in `phase2/PHASE2_IMPLEMENTATION_PLAN.md`. The owner authorised beginnin
 
 | Version | Change |
 |---|---|
+| 0.3.14 (2026-12-22) | P2: planning approved in principle; dependency on OD-029 amended by owner decision P2-D15 |
 | 0.3.13 (2026-12-22) | P2 note: OD-029 stands as written while P2-D15 is only proposed. No phase content changed |
 | 0.3.12 (2026-12-22) | P1 status (merged, not accepted) and P2 status (planning). No phase content changed |
 | 0.3.11 (2026-12-20) | P1 status line updated (P1-I05 merged, P1-I06 authorised). No phase content changed |

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Awaiting the owner's review of the revised package.** No increment has started |
-| Version | 0.2.0 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). No increment has started |
+| Version | 0.3.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
@@ -129,10 +129,10 @@ flowchart LR
 | Dependencies | P2-I04 |
 | Files | `src/qeq/data/model/dataset.py`, `src/qeq/data/ingest/availability.py`, `src/qeq/infra/db/`, `migrations/`, `docs/phase2/assessments/` |
 | Interfaces | `DatasetDeclaration` (frequency, asset classes, field declarations, scale, contemporaneity window, rejection threshold); `ProviderCapabilities` (venues, history depth, delisted coverage, corporate actions, licence notes, limits); `AvailabilityRule.available_at(session, calendar)`; `DatasetAssessment` |
-| Tests | Refusal, field by field, of undeclared, unspecified, unsourced and adjusted entries; refusal of non-daily data; rules on half days and across time changes; no rule earlier than the documented correction window; approval requires a reference to the owner's decision |
+| Tests | Refusal, field by field, of undeclared, unspecified, unsourced and adjusted entries; refusal of non-daily data; rules on half days and across time changes; no rule earlier than the documented correction window; approval requires a reference to the owner's decision; each material change of P2-D15 resets the status; approvals are versioned and append-only |
 | Acceptance | DC-05 passes; no code path creates an approved assessment |
 | Evidence | Draft assessments for the generic file dataset and NSE end-of-day files, status `proposed` |
-| Risks and failure conditions | Provider documentation is silent. If it is silent about adjustment, the field is refused. If it is silent about something else, such as session scope, the gap goes into the assessment. Nothing is assumed. The approval rule itself (P2-D15) is still proposed; until the owner decides, no real dataset is registered |
+| Risks and failure conditions | Provider documentation is silent. If it is silent about adjustment, the field is refused. If it is silent about something else, such as session scope, the gap goes into the assessment. Nothing is assumed. P2-D15 is approved as a rule, but no provider or dataset is approved: every assessment created here has status `proposed` |
 | Out of scope | Approving any assessment |
 
 ## P2-I06 — Raw store and batch lifecycle
@@ -161,6 +161,7 @@ flowchart LR
 | Interfaces | `CuratedStore.stage`, `publish`, `read`; `Catalog.register`; `decimal_column_to_float64(unscaled, scale, *, purpose)` |
 | Tests | Exact round-trip property; excess digits refused; bit-exact float conversion; crash after each step; concurrent commits; duplicate row identity; reads ignore unregistered files; missing or altered registered file stops the read |
 | Acceptance | DC-08 and DC-09 pass on both platforms; logical hashes equal across platforms |
+| Merge gate | **NG-2** (`PHASE2_ACCEPTANCE_CRITERIA.md` §2.2): DC-08 and DC-09 pass against the real store on both platforms |
 | Evidence | File size, write, hash and read timings; crash matrix |
 | Risks and failure conditions | Row-wise hashing may be slow. The increment reports the rate and proposes a change if a 1.26-million-row file takes more than 60 s |
 | Out of scope | Compaction; point-in-time selection |
@@ -174,10 +175,11 @@ flowchart LR
 | Dependencies | P2-I05 |
 | Files | `src/qeq/data/providers/`, `src/qeq/data/ports.py`, `tests/contracts/providers/`, `tests/fixtures/market_data/` |
 | Interfaces | See the plan, section 4.3; `Mapping` (source field, target field, unit factor, version) |
-| Tests | Numbers parsed from text to `Decimal`, never through float; encodings, line endings, quoting, blank and extra columns; zip limits; unknown column stops; property test that a decoder never loses a row silently (rows in = rows out + rows reported) |
+| Tests | Every field the NSE decoder reads has a declaration with an official source, for both formats, and an unsourced field is refused; numbers parsed from text to `Decimal`, never through float; encodings, line endings, quoting, blank and extra columns; zip limits; unknown column stops; property test that a decoder never loses a row silently (rows in = rows out + rows reported) |
 | Acceptance | Both adapters pass the same suite; fixtures are synthetic, with invented symbols |
+| Merge gate | **NG-1** (`PHASE2_ACCEPTANCE_CRITERIA.md` §2.2): the NSE fields are verified from official exchange documents, in both formats |
 | Evidence | Mapping tables with the official format document cited |
-| Risks and failure conditions | The NSE layout was not verified in planning; the official format catalogue is the source. If the owner supplies a real file, only its structure is described in the repository, not its content |
+| Risks and failure conditions | The NSE layout and the meaning of its fields were **not verified** in planning (NG-1); the official format catalogue and exchange circulars are the source. If the owner supplies a real file, only its structure is described in the repository, not its content |
 | Out of scope | Downloading; network |
 
 ## P2-I09 — Normalisation and blocking validation (V01–V05)
@@ -206,6 +208,7 @@ flowchart LR
 | Interfaces | `IngestBatch.run(request) -> IngestResult` (batch ID, counts, issues, whether it was already done); `qeq data ingest` |
 | Tests | Same file twice; overlapping files; changed value; mapping repair after a provider correction; withdrawn and returning bar; mapping version change; crash at each state and re-run; two processes at once; batch order does not change logical content for non-conflicting data |
 | Acceptance | DC-02, DC-03 and DC-07 pass; every stored row leads to a raw checksum |
+| Merge gate | **NG-3** (`PHASE2_ACCEPTANCE_CRITERIA.md` §2.2): DC-07 and failure points 1 to 8 pass against the real store on both platforms |
 | Evidence | Lineage example from bar to raw file; throughput |
 | Risks and failure conditions | Absence is treated as withdrawal only when the provider's file is declared complete for that scope. A partial file must not withdraw bars |
 | Out of scope | Network fetch; scheduling |
@@ -296,6 +299,7 @@ flowchart LR
 | Interfaces | `CreateSnapshot.run(…) -> SnapshotId`; `PitReader` opened **from a snapshot**; `RebuildSnapshot.verify(id)`; `open_authoritative(id)`, which raises unless every dataset is approved |
 | Tests | Golden manifest; rebuild gives the same ID; any row order, file split and batch split gives the same ID; the wrong-and-incomplete control keeps a stable ID and its warning labels; every single change gives another ID; ingesting later data leaves old snapshots unchanged; pending assessment and incomplete universe reach the label |
 | Acceptance | Same ID on Windows and Linux; referenced files cannot be collected |
+| Merge gate | **NG-4** (`PHASE2_ACCEPTANCE_CRITERIA.md` §2.2): AC-P2-18 passes against the real store on both platforms |
 | Evidence | Rebuild transcript on both platforms |
 | Risks and failure conditions | Anything that influences a read but is missing from the manifest is a defect; a test changes each input in turn |
 | Out of scope | Run manifests (P5) |
@@ -371,5 +375,6 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.3.0 (2026-12-22) | Merge-gate rows in P2-I07, I08, I10 and I16. P2-I05 follows P2-D15 as approved. Increments, order and dependencies unchanged |
 | 0.2.0 (2026-12-22) | Owner's review conditions on PR #17: three separate times (I02, I03), effective-dated market rules (I04), per-field declarations (I05), vintage selection (I10, I12), named methods without a total-return label (I13), batch-independent snapshot IDs and the approval gate (I16). Requirement coverage aligned with the acceptance criteria. No increment added, removed or reordered; no dependency changed |
 | 0.1.0 (2026-12-22) | Initial planning version |

@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Revised after the owner's review conditions; awaiting the owner's review of this revision.** The owner authorised beginning Phase 2 on 2026-12-22 with planning first. No Phase 2 production code exists, and none starts before the planning review is complete |
-| Version | 0.2.0 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). No Phase 2 production code exists |
+| Version | 0.3.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Phase | P2 — Market data infrastructure v1 |
 | Baseline | `main` at `6eff5f80bc06cec5b8048e783dec240f84f9a675` |
@@ -30,7 +30,7 @@ Phase 2 contains no metrics, portfolio construction, backtesting, strategies or 
 | OD-024 base currency | Phase 2 made independent of it (P2-D21); the owner's default is still open for P5 |
 | OD-003 dataframes | Decided for Phase 2 under delegation (P2-D20) |
 | OD-004 data sources | File import decided under delegation (P2-D14). **Network provider, account and terms: owner** |
-| OD-029 dataset assessments | **Not met: owner approval is needed per dataset, and OD-029 asks for it before P2.** P2-D15 **proposes** a rule: a revision-risk assessment and the owner's approval are mandatory before authoritative use of each dataset, while infrastructure and non-authoritative testing may proceed. It awaits the owner's decision, and until then OD-029 stands as written |
+| OD-029 dataset assessments | **Amended by the owner on 2026-12-22 (P2-D15).** A revision-risk assessment and a versioned owner approval are mandatory before *authoritative use* of each dataset. Infrastructure and non-authoritative testing may proceed. **No provider or dataset is approved yet** |
 
 ## 3. Scope
 
@@ -177,7 +177,7 @@ Main constraints:
 - **Order.** Platform and semantics (I01–I05), storage (I06–I07), ingestion (I08–I11), point-in-time use (I12–I16), network (I17–I18), closeout (I19).
 - **Per increment.** The implementer builds and tests it, writes its evidence note, and opens a pull request. Windows and Linux CI must pass. The change is then reviewed, and merged only with the owner's authorisation, given per pull request or as a standing instruction. The implementer reports its own checks as its own, never as an independent review.
 - **Stacking.** Pull requests are kept unstacked where possible. If one must be stacked, `main` is merged into it after its base is squash-merged; history is never rewritten.
-- **Gates.** Every Phase 1 gate stays. New gates are listed in `PHASE2_ACCEPTANCE_CRITERIA.md` §2.1.
+- **Gates.** Every Phase 1 gate stays. New gates are listed in `PHASE2_ACCEPTANCE_CRITERIA.md` §2.1. Four named merge gates (`PHASE2_ACCEPTANCE_CRITERIA.md` §2.2) cover what planning could not show: NSE field semantics (P2-I08) and the real store (P2-I07, P2-I10, P2-I16).
 - **Dependencies.** Each is added in the first increment that uses it, with its reason, licence and Windows and Linux wheel check for Python 3.13 (section 7).
 - **Specification changes** follow `PHASE2_ARCHITECTURE_DECISIONS.md` §4.
 
@@ -219,14 +219,15 @@ The roadmap sizes P2 as L. The first milestone that shows a full path from file 
 
 ## 10. Conditions for starting P2-I01
 
-1. The owner has reviewed the revised planning package, and all comments are resolved. This includes a decision on P2-D15.
-2. The planning pull request is merged by, or with the authorisation of, the owner.
+1. The owner has reviewed the revised planning package. **Met on 2026-12-22:** approved in principle, with P2-D15 decided.
+2. The planning pull request is merged. The owner authorised the merge on 2026-12-22, after a final consistency check and green CI.
 
-**First increment: P2-I01 — PostgreSQL platform and migration harness.** Apart from the review itself and the decision on P2-D15, it depends on no open owner decision.
+**First increment: P2-I01 — PostgreSQL platform and migration harness.** It depends on no open owner decision.
 
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.3.0 (2026-12-22) | Package approved in principle and P2-D15 approved by the owner. Merge gates referenced. Scope, increments and order unchanged |
 | 0.2.0 (2026-12-22) | Owner's review conditions on PR #17: three times, PostgreSQL and Parquet ownership, effective-dated rules, P2-D15 shown as proposed, limits of snapshot determinism. Scope and increments unchanged |
 | 0.1.0 (2026-12-22) | Initial planning version |
