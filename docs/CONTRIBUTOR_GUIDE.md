@@ -194,7 +194,7 @@ from qeq.infra.config import resolved_config
 resolved = resolved_config(environ=os.environ)  # file from QEQ_CONFIG_FILE, if set
 resolved = resolved_config("deploy/qeq.toml", environ=os.environ)
 resolved.settings.execution.live.enabled  # typed, immutable settings
-resolved.config_hash, resolved.hash_scheme  # recorded with every run
+resolved.config_hash, resolved.hash_scheme  # store them with CONFIG_SCHEMA_VERSION (§4.5)
 ```
 
 Later layers override earlier ones, key by key:
@@ -208,7 +208,7 @@ Later layers override earlier ones, key by key:
 ### 4.2 Strictness
 
 - **No coercion.** File values must have the right TOML type: `"true"` or `1` for a boolean is rejected. An environment value is text. A text field takes it verbatim; any other field reads it as a JSON literal (`true`, `42`, `["a"]`) and then validates it strictly, so `yes`, `"3"` (a string) or `3.5` for an integer are rejected.
-- **Unknown keys are rejected**, in the file and in the environment. Any `QEQ_*` variable that is not a configuration key is an error, so a mistyped key cannot be silently ignored. Exceptions: `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` (EXEC §10 gate G2) and `QEQ_DATA_ROOT` (owner decision P1-D20). The owner's clarification of 2026-12-22 also permits the exact name `QEQ_TEST_DATABASE_URL`, for the test harness only. The loader steps over it without reading its value, so it cannot change a setting or the hash; a different spelling, lower case included, is rejected.
+- **Unknown keys are rejected**, in the file and in the environment. Any `QEQ_*` variable that is not a configuration key is an error, so a mistyped key cannot be silently ignored. Exceptions: `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` (EXEC §10 gate G2) and `QEQ_DATA_ROOT` (owner decision P1-D20). The owner's clarification of 2026-12-22 also permits the exact name `QEQ_TEST_DATABASE_URL`, for the test harness only. The loader steps over it without reading its value, so it cannot change a setting or the hash. Windows ignores case in variable names, so `$env:qeq_test_database_url` is the same variable there and is permitted. On Linux another spelling is another variable, and is rejected.
 - **Errors.** Every problem raises `ConfigurationError`. Its details name the key, the variable or the file, and the kind of problem, never the value.
 - **Encoding.** A configuration file must be UTF-8, as TOML requires, on every platform. Invalid bytes raise `ConfigurationError` reporting only the byte offset of the first invalid byte, never the file's content.
 
@@ -239,9 +239,11 @@ The two database URLs are the first secret keys (P2-I01). The tests also exercis
 
 `config_hash` is the canonical content hash (§7) of the configuration envelope `{"schema": "qeq.infra.config.QeqSettings", "schema_version": 2, "data": <non-secret values>}`. The scheme is `qeq-canonical-json-v1` (owner decisions P1-D19 and P1-D25). It replaced the interim P1-I04 scheme `qeq-config-json-v0` in P1-I06; `test_config_hash_uses_the_p1_i06_canonical_encoding` now passes without a marker.
 
-The hash of the defaults is `aee6790c1bc590f6f6d1ab741fff10bdbb0358ce62b83435a7bfa6f98bc0519a` on every platform. This is golden case S011, computed from hand-written bytes with coreutils `sha256sum`. **S011 is `proposed`:** its meaning has not been reviewed or approved. P2-I01 added the `database` section, which changes the encoded form, so the schema version went from 1 to 2 (P1-D32). The version 1 value `a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96` stays as golden case S009. Hashes of the two versions cannot be compared, so record the schema version with a stored hash; `qeq config show` does not print it yet.
+The hash of the defaults is `aee6790c1bc590f6f6d1ab741fff10bdbb0358ce62b83435a7bfa6f98bc0519a` on every platform. This is golden case S011, computed from hand-written bytes with coreutils `sha256sum`. **S011 is `proposed`:** its meaning has not been reviewed or approved. P2-I01 added the `database` section, which changes the encoded form, so the schema version went from 1 to 2 (P1-D32). The version 1 value `a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96` stays as golden case S009. Hashes of the two versions cannot be compared.
 
-**Compatibility of version 2.** Every version 1 file loads unchanged and gives the same `execution` values, with the default `database` values. Its hash becomes the version 2 hash. A version 1 hash can be computed again from the version 1 envelope (`qeq.core.serialization.envelope` with `schema_version` 1 and the version 1 data); `tests/unit/infra/test_config_versions.py` does so for both possible version 1 configurations. There is no function that turns version 2 settings into a version 1 hash. QEQ of version 1 rejects a file or a variable with `database` keys. A hash recorded under the interim scheme cannot be compared with a canonical one.
+**Storing a hash (owner requirement, 2026-12-22).** Anything that stores a configuration hash must also store the configuration schema version (`CONFIG_SCHEMA_VERSION`) next to it, together with the hash scheme. The hash alone does not show its version. Nothing stores configuration hashes yet, and `qeq config show` prints the hash and the scheme but not the version; neither has been changed.
+
+**Compatibility of version 2.** Every version 1 file loads unchanged and gives the same `execution` values, with the default `database` values. Its hash becomes the version 2 hash. A version 1 hash can be computed again from the version 1 envelope (`qeq.core.serialization.envelope` with `schema_version` 1 and the version 1 data); `tests/unit/infra/test_config_versions.py` does so for both possible version 1 configurations, and also runs the original version 1 code, which stays in the history of `main` at commit `24f567c`. **There is no conversion:** neither a version 2 hash nor version 2 settings can be turned into a version 1 hash. QEQ of version 1 rejects a file or a variable with `database` keys. A hash recorded under the interim scheme cannot be compared with a canonical one.
 
 ### 4.6 The `qeq` command
 

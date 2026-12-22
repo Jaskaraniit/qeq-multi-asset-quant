@@ -13,6 +13,7 @@ one, or a statement's parameter values, into an error or a log.
 
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -65,10 +66,13 @@ def parse_database_url(value: SecretStr | None, key: str) -> URL:
 
     if value is None or not value.get_secret_value():
         raise fail("is not set")
-    try:
+    url: URL | None = None
+    # Reported below, not inside an "except" block: there the new error would keep this one,
+    # which can quote the password ("postgresql://user:password" reads it as a port).
+    with suppress(ArgumentError, ValueError):
         url = make_url(value.get_secret_value())
-    except (ArgumentError, ValueError):
-        raise fail("is not a valid database URL") from None
+    if url is None:
+        raise fail("is not a valid database URL")
     if url.drivername not in _BACKENDS:
         raise fail(f"must start with postgresql:// or {_DRIVER}://")
     if not url.host or not url.database or not url.username:

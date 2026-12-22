@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **In review.** Written by the implementer; not reviewed independently and not accepted. The owner has not run it locally |
-| Version | 0.2.0 (2026-12-22) |
+| Version | 0.3.0 (2026-12-22) |
 | Results in sections 1 to 4 | CI run [51095712968](https://github.com/Jaskaraniit/qeq-multi-asset-quant/actions/runs/51095712968) on commit `ef5b091beb9cf64b7734a29df96091e048accd81`. The pull request gives the run of its final commit |
 
 ## 1. Servers
@@ -91,22 +91,56 @@ Measured with the code of `main` (version 1) and of this branch (version 2). The
 
 - **Loading is backward-compatible.** Version 1 has one public key, so the two rows above are all its possible configurations.
 - **Hashes are not.** The same file has another hash under version 2. That is intended (P1-D32).
-- **Old hashes are reproducible** under version 1, from the version 1 envelope. Version 2 code has no function that computes a version 1 hash from loaded settings.
-- **Open point.** `qeq config show` prints the hash and its scheme, but not the configuration schema version. Nothing stores configuration hashes yet; the first increment that does should store the version too.
+- **Old hashes are reproducible under version 1.** The original version 1 code stays in the history of `main` at commit `24f567cd56745698b05410482faf57b107d7a829` (`src/qeq/infra/config.py` is Git object `73d6c6e2015f9c39ec7b3c48889744767d58cf8a`). A test takes the source and the defaults file from that commit, runs them unchanged, and gets both hashes.
+- **There is no conversion.** Neither a version 2 hash nor version 2 settings can be turned into a version 1 hash, and no function suggests it.
+- **Stored hashes need their version.** The owner requires it since 2026-12-22 (P1-D25). Nothing stores configuration hashes yet. `qeq config show` prints the hash and its scheme, but not the version; its output was left unchanged.
+- **Version 2 is not approved yet.** P1-D25 was approved for version 1.
 
 ## 7. The restrictions on `QEQ_TEST_DATABASE_URL`
 
 | Restriction | How it is met | Test |
 |---|---|---|
-| Test harness only | In `src/`, only the loader names it, in order to step over it. The tools and tests read it | No other file of `src/`, `migrations/`, `configs/` or `deploy/` mentions it |
-| Overrides nothing | The loader never reads its value | Settings and database URLs are the same with and without it; alone, it does not supply a URL |
-| Not in settings, hash, serialization or logs | As above | Settings, hash, public values, `qeq config show` and `secret_values` are unchanged |
-| Secret, redacted from diagnostics | `tools/check_database.py` removes the value and its password from messages. A pytest hook does the same for the reports of the integration tests | A planted failing test shows neither, in the terminal or in the JUnit file |
-| Exact name only | Compared exactly, before names are put in upper case | Nine similar names are rejected, lower case included |
+| Test harness only | In `src/`, only the loader names it, in order to step over it | `tests/unit/infra/test_harness_variable.py`: no other file of `src/`, `migrations/`, `configs/` or `deploy/` mentions it |
+| Overrides nothing | The loader never reads its value | Same file: both engines use the application URLs, and fail without them. `test_harness_variable_process.py`: Alembic does not fall back to it |
+| Not in settings, hash, serialization or logs | As above | Settings, canonical bytes, hash and the output of `qeq config show` are identical with and without it, also in real processes |
+| Secret, redacted from diagnostics | See below | `tests/tools/test_check_database.py`, `tests/integration/test_secret_redaction.py` |
+| This variable only | One name, compared before any other rule | `test_harness_variable_process.py`: nine other names are rejected on both systems |
+
+**Upper and lower case.** Windows ignores case in variable names, so `qeq_test_database_url` is this same variable there and is permitted. On Linux it is another variable and is rejected. Real processes confirm both, started directly and from PowerShell or `sh`.
+
+**Failure paths checked for secrets.** The password in these tests contains characters that a URL must encode. The tests look for the URL, the password, its encoded form and every six-character piece of it.
+
+| Path | Checked in |
+|---|---|
+| Wrong password, missing database, closed port, other host, other name | The tool and a real pytest session with local variables, full trace and JUnit file; real server |
+| Wrong locale, login without superuser rights | The tool; real server |
+| Wrong major version, connection that leaves the machine, driver error that quotes the password | The tool; stand-in connection |
+| Broken URLs, such as a missing host or an unencoded password | Error text and the whole exception chain, including errors that a traceback hides |
+| Failing assertion, fixture, warning, engine and wrapped database error; captured output and log | Real pytest session in four traceback styles; real server |
+| Failing import of a test module | Real pytest session |
+| Failed login of Alembic, with its traceback | Real process; real server |
+| CI log and uploaded files | GitHub masks the password in the log. A CI step searches `reports/` and `evidence/` for it, and nothing is uploaded if it is found |
+
+The audit found and fixed four problems:
+
+1. A malformed URL could leave the password inside a hidden `ValueError` that stayed attached to the reported error. No normal output showed it.
+2. The pytest hook covered only `tests/integration/`. It now covers all tests, and failing imports.
+3. pytest shortens long values, which could leave a piece of the password. Pieces are now removed too.
+4. The first version of this note, and the tests, said that lower case is always rejected. That is wrong on Windows.
+
+## 8. Remaining limitations
+
+1. If pytest shortens a value inside the password, up to five characters of it can remain at each cut. A password shorter than six characters is removed only where it appears whole.
+2. A debugger, a crash of pytest itself, or a tool that prints the whole environment is outside the redaction.
+3. The user name, host, port and database name are not treated as secrets; connection errors show them.
+4. The test of the original version 1 code needs the Git history, and dependencies that this old code still accepts.
+5. CI tests a wrong major version with a stand-in connection only.
+6. The full `uv run --locked nox` has not been run outside CI.
 
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.3.0 (2026-12-22) | Final targeted review: case of variable names, audit of failure paths, original version 1 code, stored hashes (sections 6 to 8) |
 | 0.2.0 (2026-12-22) | Owner clarification of P1-D20 (section 7); configuration compatibility (section 6) |
 | 0.1.0 (2026-12-22) | Created by P2-I01 |

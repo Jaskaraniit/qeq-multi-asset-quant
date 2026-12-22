@@ -188,8 +188,26 @@ jobs:
             echo "the server was not started"
           fi
 
+      # GitHub hides the password in the log, but not in uploaded files (P1-D20).
+      - name: No database password in the files to upload
+        id: secrets
+        if: always() && env.QEQ_TEST_DATABASE_URL != ''
+        shell: bash
+        run: |
+          password="${QEQ_TEST_DATABASE_URL#postgresql://postgres:}"
+          password="${password%@127.0.0.1:5432/qeq_test}"
+          [ "${#password}" -eq 48 ] || { echo "cannot read the password"; exit 1; }
+          mkdir -p reports evidence
+          found="$(grep -rlF -- "$password" reports evidence || [ $? -eq 1 ])"
+          if [ -n "$found" ]; then
+            echo "$found"
+            echo "the files above hold the database password; nothing is uploaded"
+            exit 1
+          fi
+          echo "$(find reports evidence -type f | wc -l) files checked"
+
       - name: Upload test report
-        if: always()
+        if: always() && steps.secrets.outcome != 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           # junit*.xml, the per-platform audit evidence (audit-<platform>.*), the

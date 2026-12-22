@@ -95,12 +95,15 @@ class TestServer:
                 run(admin, f'DROP DATABASE "{name}" WITH (FORCE)')
 
     @contextmanager
-    def login(self, *roles: str, options: str = "") -> Iterator[tuple[str, str]]:
+    def login(
+        self, *roles: str, options: str = "", password: str | None = None
+    ) -> Iterator[tuple[str, str]]:
         """A temporary login that is a member of ``roles``; yields its name and password."""
-        name, password = f"qeq_test_{secrets.token_hex(6)}", secrets.token_hex(16)
+        name, password = f"qeq_test_{secrets.token_hex(6)}", password or secrets.token_hex(16)
+        literal = password.replace("'", "''").replace(":", "\\:")  # SQL, then text()
         member = f" IN ROLE {', '.join(roles)}" if roles else ""
         with connect(self.url, autocommit=True) as admin:
-            run(admin, f"CREATE ROLE {name} LOGIN {options} PASSWORD '{password}'{member}")
+            run(admin, f"CREATE ROLE {name} LOGIN {options} PASSWORD '{literal}'{member}")
             try:
                 yield name, password
             finally:

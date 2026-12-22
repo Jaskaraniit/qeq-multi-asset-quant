@@ -34,7 +34,7 @@ $env:QEQ_TEST_DATABASE_URL = "postgresql://postgres:<password>@127.0.0.1:5432/qe
 uv run --locked python tools/check_database.py
 ```
 
-Special characters in the password must be percent-encoded in the URL. Do not write the URL into a file in the repository. The variable is for the tests only: the application ignores it and never uses this database. Its value is treated as a secret, and the check and the test reports remove it from their messages. The second command prints the server version, or says what is wrong.
+Special characters in the password must be percent-encoded in the URL. Do not write the URL into a file in the repository. The variable is for the tests only: the application ignores it and never uses this database. Windows ignores case in its name; Linux does not. Its value is treated as a secret, and the check and the test reports remove it from their messages. The second command prints the server version, or says what is wrong.
 
 The tests refuse a host that is not this machine, a database whose name does not end in `_test`, and a login that is not a superuser. They create databases and logins with random names, and drop them again. The database that the URL names is never changed. The two roles `qeq_app` and `qeq_migrator` belong to the whole server and stay.
 

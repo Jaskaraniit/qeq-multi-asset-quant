@@ -1,4 +1,8 @@
-"""The restrictions on ``QEQ_TEST_DATABASE_URL`` (owner clarification of P1-D20, 2026-12-22)."""
+"""The restrictions on ``QEQ_TEST_DATABASE_URL`` (owner clarification of P1-D20, 2026-12-22).
+
+These tests call the loader with a dictionary. ``test_harness_variable_process.py`` starts
+real processes, where the operating system decides about upper and lower case.
+"""
 
 from __future__ import annotations
 
@@ -13,13 +17,17 @@ import pytest
 
 from qeq import bootstrap
 from qeq.core.errors import ConfigurationError
+from qeq.core.serialization import Envelope
 from qeq.infra.config import (
+    CONFIG_SCHEMA,
+    CONFIG_SCHEMA_VERSION,
     NON_CONFIG_ENV_VARS,
     TEST_HARNESS_ENV_VAR,
     public_values,
     resolved_config,
     secret_values,
 )
+from qeq.infra.db.engine import create_engine_from, create_migration_engine
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PASSWORD = "p@ss/" + "value-for-test"
@@ -40,8 +48,6 @@ def test_only_the_exact_name_is_permitted() -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        "qeq_test_database_url",
-        "Qeq_Test_Database_Url",
         "QEQ_TEST_DATABASE_URL_",
         "QEQ_TEST_DATABASE_URLS",
         "QEQ_TEST_DATABASE",
@@ -51,11 +57,18 @@ def test_only_the_exact_name_is_permitted() -> None:
         "QEQ_DATABASE_URL",
     ],
 )
-def test_a_similar_name_is_rejected_without_showing_its_value(name: str) -> None:
+def test_another_name_is_rejected_without_showing_its_value(name: str) -> None:
     with pytest.raises(ConfigurationError, match="unknown configuration") as caught:
         resolved_config(environ={name: VALUE})
     assert caught.value.details == {"variable": name}
     assert "value-for-test" not in caught.value.to_json()
+
+
+def test_the_loader_knows_one_spelling_of_the_key() -> None:
+    """This matters on Linux only. On Windows names have no case: Python gives every name in
+    upper case, so the loader never sees another spelling there."""
+    with pytest.raises(ConfigurationError, match="unknown configuration"):
+        resolved_config(environ={"qeq_test_database_url": VALUE})
 
 
 @pytest.mark.parametrize("environ", [{}, APPLICATION], ids=["no application url", "with urls"])
@@ -67,6 +80,23 @@ def test_it_changes_no_setting_hash_or_secret(environ: dict[str, str]) -> None:
     assert public_values(with_it.settings) == public_values(without.settings)
     assert secret_values(with_it.settings) == sorted(environ.values())
     assert (with_it.settings.database.url is None) == (not environ)
+    envelopes = [
+        Envelope(CONFIG_SCHEMA, CONFIG_SCHEMA_VERSION, public_values(resolved.settings)).to_bytes()
+        for resolved in (with_it, without)
+    ]
+    assert envelopes[0] == envelopes[1]
+
+
+def test_the_engines_use_the_application_urls() -> None:
+    environ = {**APPLICATION, TEST_HARNESS_ENV_VAR: VALUE}
+    database = resolved_config(environ=environ).settings.database
+    for engine, user in ((create_engine_from, "app"), (create_migration_engine, "migrator")):
+        url = engine(database).url
+        assert (url.username, url.host, url.database) == (user, "db.example.com", "live")
+    alone = resolved_config(environ={TEST_HARNESS_ENV_VAR: VALUE}).settings.database
+    for engine in (create_engine_from, create_migration_engine):
+        with pytest.raises(ConfigurationError, match="is not set"):
+            engine(alone)
 
 
 def test_the_command_line_prints_nothing_of_it(capsys: pytest.CaptureFixture[str]) -> None:

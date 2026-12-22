@@ -22,7 +22,7 @@ Rules:
 * **Unknown keys are rejected**, in the file and in the environment. Any ``QEQ_*``
   environment variable that is not a configuration key is an error, except the variables
   in :data:`NON_CONFIG_ENV_VARS`, which the specifications define for other purposes, and
-  the exact name :data:`TEST_HARNESS_ENV_VAR`, which only the test harness reads.
+  the single variable :data:`TEST_HARNESS_ENV_VAR`, which only the test harness reads.
 * **Secrets** are fields typed ``SecretStr``. They can come only from the environment
   (from P9 also from the secret store), never from a file, and they are left out of the
   hash and of :func:`public_values`.
@@ -80,8 +80,10 @@ CONFIG_FILE_ENV_VAR: Final = "QEQ_CONFIG_FILE"
 # (EXEC §10 G2) and the runtime data root (REPOSITORY_STRUCTURE §2).
 NON_CONFIG_ENV_VARS: Final = frozenset({CONFIG_FILE_ENV_VAR, "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT"})
 #: The database server of the test harness (owner clarification of P1-D20, 2026-12-22). Only
-#: this exact name is tolerated. The loader steps over it without reading its value, which is
-#: a secret: it never reaches the settings, the hash, an error or a log.
+#: this variable is tolerated. Windows ignores case in variable names, and Python gives them
+#: in upper case there; on Linux another spelling is another variable and is rejected. The
+#: loader steps over it without reading its value, which is a secret: it never reaches the
+#: settings, the hash, an error or a log.
 TEST_HARNESS_ENV_VAR: Final = "QEQ_TEST_DATABASE_URL"
 #: The configuration hash is the canonical content hash of an envelope (P1-D19, P1-D25).
 HASH_SCHEME: Final = serialization.HASH_SCHEME

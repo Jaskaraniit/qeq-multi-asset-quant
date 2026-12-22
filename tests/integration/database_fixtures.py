@@ -14,7 +14,6 @@ import check_database
 import pytest
 from alembic import command
 from db_support import TestServer, alembic_config, secret
-from secret_reports import pytest_runtest_makereport  # noqa: F401 - a pytest hook
 from sqlalchemy.engine import URL
 
 Upgrade = Callable[[URL], None]
@@ -26,8 +25,7 @@ def server() -> TestServer:
         url = check_database.usable_url(os.environ)
         check_database.inspect(url)
     except check_database.UnusableDatabaseError as error:
-        value = os.environ.get(check_database.VARIABLE, "")
-        pytest.fail(check_database.redact(str(error), value), pytrace=False)
+        pytest.fail(str(error), pytrace=False)
     return TestServer(url)
 
 
