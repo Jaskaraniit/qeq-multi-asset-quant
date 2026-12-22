@@ -41,6 +41,7 @@ def calendar(name: str) -> VersionedCalendar:
     return VersionedCalendar(found.version, [k[-1].record for k in found.days.values()])
 
 
+@settings(deadline=None)  # the first use of a calendar compiles it
 @given(names, days, days, days)
 def test_ranges_join_without_gap_or_overlap(name: str, a: date, b: date, c: date) -> None:
     a, b, c = sorted((a, b, c))
@@ -65,7 +66,7 @@ def test_sessions_open_before_they_close_and_never_overlap() -> None:
             assert ends <= found.phases(two)[0].opens
 
 
-@settings(max_examples=15)  # each example compiles 13 years
+@settings(max_examples=15, deadline=None)  # each example compiles 13 years
 @given(names, st.dates(date(2027, 1, 2), LAST))
 def test_a_later_rule_changes_no_earlier_session(name: str, start: date) -> None:
     old, new = compiled(name), compiled(name, start)
