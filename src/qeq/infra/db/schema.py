@@ -278,6 +278,7 @@ for _name, _owner in (
         schema="catalog",
     )
 fact_table("availability_rule", ("rule_id",), _text("rule_id"), schema="catalog")
+fact_table("file_mapping", ("mapping_id",), _text("mapping_id"), schema="catalog")
 fact_table(
     "raw_object",
     ("dataset_id", "sha256"),

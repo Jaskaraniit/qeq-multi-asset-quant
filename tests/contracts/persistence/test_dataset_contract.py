@@ -26,7 +26,7 @@ from qeq.data.model.dataset import (
 )
 from qeq.infra.db.facts import fact_problems
 from qeq.infra.memory import MemoryStore
-from qeq.schema_catalog import build_schema_registry
+from qeq.schema_catalog import build_schema_registry, instances
 
 FACTORIES: dict[str, Callable[[Clock], Any]] = {
     "memory": lambda clock: MemoryStore(build_schema_registry(), clock),
@@ -68,6 +68,12 @@ def test_versions_are_written_once_and_in_order(unit: Any) -> None:
     with pytest.raises(ConflictError, match="next version"):
         datasets.register(syn.declaration(), again)
     datasets.add_rule(syn.rule())  # the same rule again changes nothing
+    mapping: Any = instances()[("qeq.data.file_mapping", 1)][0]
+    datasets.add_mapping(mapping)
+    datasets.add_mapping(mapping)
+    assert datasets.mapping("syn/1") == mapping
+    with pytest.raises(ConflictError, match="other terms"):
+        datasets.add_mapping(replace(mapping, delimiter=";"))
     with pytest.raises(ConflictError, match="other terms"):
         datasets.add_rule(syn.rule(corrected="21:00"))
 

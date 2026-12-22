@@ -118,6 +118,7 @@ from qeq.data.model.market import (
     register_market_types,
 )
 from qeq.data.model.reference import ListingSpec, ProviderSymbol, register_reference_types
+from qeq.data.model.rows import FileFormat, FileMapping, MappedColumn, register_row_types
 from qeq.data.model.sessions import (
     CalendarVersion,
     ClosingMethod,
@@ -180,6 +181,7 @@ P2_SCHEMAS: Final = (
     ("qeq.data.curated_file", 1),
     ("qeq.data.dataset_assessment", 1),
     ("qeq.data.dataset_declaration", 1),
+    ("qeq.data.file_mapping", 1),
     ("qeq.data.group_membership", 1),
     ("qeq.data.ingest_batch", 1),
     ("qeq.data.listing_spec", 1),
@@ -207,6 +209,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_dataset_types(registry)
     register_batch_types(registry)
     register_curated_types(registry)
+    register_row_types(registry)
     return registry
 
 
@@ -519,7 +522,22 @@ def _batch_instances() -> dict[tuple[str, int], tuple[object, object]]:
         sha256="b" * 64,
         logical_hash="c" * 64,
     )
+    names = ("code", "session_date", "open", "high", "low", "close", "volume")
+    mapping = FileMapping(
+        mapping_id="syn/1",
+        format=FileFormat.CSV,
+        columns=tuple(MappedColumn(name, name, Decimal(1)) for name in names),
+        ignored=("note",),
+        venue="XNSE",
+        currency="INR",
+        date_format="%Y-%m-%d",
+        encoding="utf-8",
+        delimiter=",",
+    )
+    extra = tuple(MappedColumn(name, name, Decimal(1)) for name in ("venue", "currency"))
+    whole = replace(mapping, columns=mapping.columns + extra, venue=None, currency=None)
     return {
+        ("qeq.data.file_mapping", 1): (mapping, whole),
         ("qeq.data.curated_file", 1): (file, file),
         ("qeq.data.batch_event", 1): (
             event,
