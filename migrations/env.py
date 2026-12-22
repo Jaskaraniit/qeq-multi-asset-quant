@@ -37,6 +37,11 @@ def _include_name(name: str | None, type_: str, _: Any) -> bool:
     return type_ != "schema" or name is None or name in SCHEMAS
 
 
+def _report(*, step: Any, **_: Any) -> None:
+    """Say which migration was applied; Alembic itself is silent without a logging setup."""
+    context.config.print_stdout("Applied migration %s", step.up_revision_id)
+
+
 def _run(connection: Connection) -> None:
     check_server(connection)
     connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": _LOCK_KEY})
@@ -49,6 +54,7 @@ def _run(connection: Connection) -> None:
         compare_server_default=True,
         transaction_per_migration=True,
         process_revision_directives=_number_revisions,
+        on_version_apply=_report,
     )
     with context.begin_transaction():
         context.run_migrations()

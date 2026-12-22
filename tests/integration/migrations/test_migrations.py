@@ -72,6 +72,7 @@ def test_the_documented_command_initialises_an_empty_database(empty_database: UR
     process = _cli(empty_database, "upgrade", "head")
     output, _ = process.communicate(timeout=120)
     assert process.returncode == 0, output
+    assert "Applied migration 0001" in output
     assert str(empty_database.password) not in output
     head = ScriptDirectory.from_config(alembic_config()).get_current_head()
     with connect(empty_database) as admin:
@@ -126,7 +127,7 @@ def test_two_runs_at_once_do_not_collide(empty_database: URL) -> None:
     runs = [_cli(empty_database, "upgrade", "head") for _ in range(3)]
     results = [(run.communicate(timeout=120)[0], run.returncode) for run in runs]
     assert [code for _, code in results] == [0, 0, 0], results
-    assert sum("Running upgrade  -> 0001" in output for output, _ in results) == 1
+    assert sum("Applied migration 0001" in output for output, _ in results) == 1
 
 
 def test_a_login_without_special_rights_can_migrate_its_own_database(
