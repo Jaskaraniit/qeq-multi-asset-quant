@@ -1,0 +1,15 @@
+{
+  "id": "H028-data-provider",
+  "description": "Canonical instance of qeq.data.provider v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.provider",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"corporate_actions\":false,\"delisted\":\"included\",\"history_from\":null,\"licence_notes\":\"none\",\"limits\":\"none\",\"provider\":\"synthetic\",\"venues\":[\"XNSE\"],\"version\":1},\"schema\":\"qeq.data.provider\",\"schema_version\":1}",
+    "sha256": "fc48d9ab34b66d099381496e05f41bd10548cb8b73007ea53867094731811089"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

@@ -1,0 +1,147 @@
+{
+  "$id": "qeq:qeq.data.approval_decision:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "assessment_hash": {
+          "type": "string"
+        },
+        "assessment_version": {
+          "type": "integer"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "decided_on": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "register_entry": {
+          "type": "string"
+        },
+        "subject": {
+          "additionalProperties": false,
+          "properties": {
+            "availability_rule": {
+              "type": "string"
+            },
+            "availability_rule_hash": {
+              "type": "string"
+            },
+            "coverage": {
+              "additionalProperties": false,
+              "properties": {
+                "asset_classes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "delisted": {
+                  "type": "string"
+                },
+                "first_session": {
+                  "type": "string"
+                },
+                "last_session": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "venues": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "asset_classes",
+                "delisted",
+                "first_session",
+                "last_session",
+                "venues"
+              ],
+              "type": "object"
+            },
+            "dataset_id": {
+              "type": "string"
+            },
+            "declaration_hash": {
+              "type": "string"
+            },
+            "declaration_version": {
+              "type": "integer"
+            },
+            "delivery": {
+              "type": "string"
+            },
+            "licence": {
+              "type": "string"
+            },
+            "mapping": {
+              "type": "string"
+            },
+            "product": {
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "revision_basis": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "availability_rule",
+            "availability_rule_hash",
+            "coverage",
+            "dataset_id",
+            "declaration_hash",
+            "declaration_version",
+            "delivery",
+            "licence",
+            "mapping",
+            "product",
+            "provider",
+            "revision_basis"
+          ],
+          "type": "object"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "assessment_hash",
+        "assessment_version",
+        "dataset_id",
+        "decided_on",
+        "decision",
+        "register_entry",
+        "subject",
+        "version"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.approval_decision"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.approval_decision v1",
+  "type": "object"
+}

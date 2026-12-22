@@ -1,0 +1,147 @@
+{
+  "$id": "qeq:qeq.data.dataset_declaration:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_classes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "availability_rule": {
+          "type": "string"
+        },
+        "claim": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "contemporaneity_sessions": {
+          "type": "integer"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "declared": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "basis": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string"
+              },
+              "price_source": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "scale": {
+                "type": "string"
+              },
+              "session_scope": {
+                "type": "string"
+              },
+              "source": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "basis",
+              "name",
+              "origin",
+              "price_source",
+              "scale",
+              "session_scope",
+              "source",
+              "unit"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "delivery": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "rejection_threshold": {
+          "type": "string"
+        },
+        "revision_basis": {
+          "type": "string"
+        },
+        "venues": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "asset_classes",
+        "availability_rule",
+        "claim",
+        "contemporaneity_sessions",
+        "dataset_id",
+        "declared",
+        "delivery",
+        "frequency",
+        "kind",
+        "licence",
+        "product",
+        "provider",
+        "rejection_threshold",
+        "revision_basis",
+        "venues",
+        "version"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.dataset_declaration"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.dataset_declaration v1",
+  "type": "object"
+}

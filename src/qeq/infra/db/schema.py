@@ -264,12 +264,31 @@ _current(
 )
 
 
-def table(name: str, schema: str = "ref") -> Table:
-    return METADATA.tables[f"{schema}.{name}"]
+for _name, _owner in (
+    ("provider", "provider"),
+    ("dataset_declaration", "dataset_id"),
+    ("dataset_assessment", "dataset_id"),
+    ("dataset_approval", "dataset_id"),
+):
+    fact_table(
+        _name,
+        (_owner, "version"),
+        _text(_owner),
+        Column("version", Integer, nullable=False),
+        schema="catalog",
+    )
+fact_table("availability_rule", ("rule_id",), _text("rule_id"), schema="catalog")
 
 
-def current_table(name: str, schema: str = "ref") -> Table | None:
-    return METADATA.tables.get(f"{schema}.{name}_current")
+def table(name: str) -> Table:
+    """The declared table ``name``; names are unique across the schemas."""
+    found = [METADATA.tables.get(f"{schema}.{name}") for schema in SCHEMAS]
+    (only,) = (item for item in found if item is not None)
+    return only
+
+
+def current_table(name: str) -> Table | None:
+    return METADATA.tables.get(f"ref.{name}_current")
 
 
 #: The only tables that the application may update (P2-D07).

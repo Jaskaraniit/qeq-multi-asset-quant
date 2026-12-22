@@ -1,0 +1,15 @@
+{
+  "id": "H029-data-availability-rule",
+  "description": "Canonical instance of qeq.data.availability_rule v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.availability_rule",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"rule_id\":\"syn-eod/1\",\"terms\":[{\"corrections_until\":null,\"days_after\":0,\"published_at\":null,\"source\":null,\"valid_from\":\"2015-01-01\",\"valid_to\":null}]},\"schema\":\"qeq.data.availability_rule\",\"schema_version\":1}",
+    "sha256": "c119f9ad41a5784da00b9ac316b7a2c0db1b91adc536ea14110ab6e196f5be7f"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

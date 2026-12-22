@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
-| Version | 0.6.0 (2026-12-22) — §3: modules of P2-I04; 0.5.0 (2026-12-22) — §3: modules of P2-I03; 0.4.0 (2026-12-22) — P2-I01: `infra/db/`, `migrations/`, `alembic.ini`, `deploy/compose/postgres.yml`, `tests/integration/`; contract C11; 0.3.15 (2026-12-21) — P1-I16: `docs/onboarding/`, `tools/hash_report.py`, `tests/golden/hash_report.json`, `evidence/` (ignored); 0.3.14 — P1-I15: `data/ports.py`, `infra/memory/store.py`, `tests/contracts/persistence/`; 0.3.13 — P1-I14: `schemas/`, `tools/export_schemas.py`, `qeq/schema_catalog.py`, golden `hashes`; 0.3.12 — P1-I13: §3 `core/codecs.py`, `core/enums.py`, `execution/orders.py`, `accounting/positions.py`; 0.3.11 — P1-I12: §3 `data/model/`; 0.3.10 — P1-I11: §3 `assets/equity.py`, `assets/etf.py`; 0.3.9 — P1-I10: §3 `core/enums.py`, `assets/base.py`, `assets/instrument.py`; §6 `tests/fixtures/specs/`, golden `assets` cases; 0.3.8 — P1-I09: §3 `core/quantity.py`, `core/analytics.py`; §6 FLOAT-BOUNDARY; 0.3.7 — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.7.0 (2026-12-22) — §3: modules of P2-I05; 0.6.0 (2026-12-22) — §3: modules of P2-I04; 0.5.0 (2026-12-22) — §3: modules of P2-I03; 0.4.0 (2026-12-22) — P2-I01: `infra/db/`, `migrations/`, `alembic.ini`, `deploy/compose/postgres.yml`, `tests/integration/`; contract C11; 0.3.15 (2026-12-21) — P1-I16: `docs/onboarding/`, `tools/hash_report.py`, `tests/golden/hash_report.json`, `evidence/` (ignored); 0.3.14 — P1-I15: `data/ports.py`, `infra/memory/store.py`, `tests/contracts/persistence/`; 0.3.13 — P1-I14: `schemas/`, `tools/export_schemas.py`, `qeq/schema_catalog.py`, golden `hashes`; 0.3.12 — P1-I13: §3 `core/codecs.py`, `core/enums.py`, `execution/orders.py`, `accounting/positions.py`; 0.3.11 — P1-I12: §3 `data/model/`; 0.3.10 — P1-I11: §3 `assets/equity.py`, `assets/etf.py`; 0.3.9 — P1-I10: §3 `core/enums.py`, `assets/base.py`, `assets/instrument.py`; §6 `tests/fixtures/specs/`, golden `assets` cases; 0.3.8 — P1-I09: §3 `core/quantity.py`, `core/analytics.py`; §6 FLOAT-BOUNDARY; 0.3.7 — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -91,10 +91,11 @@ src/qeq/
 ├── data/
 │   ├── model/                   # canonical record types: market.py (BarObservation, QuoteObservation, FieldAvailability), corporate_actions.py (CorporateAction), _common.py (P1-I12; no PIT logic)
 │   ├── ports.py                 # InstrumentRepository, ContractSpecRepository (P1-I15; get raises, find returns None, append-only); ListingRepository, ProviderSymbolRepository (P2-I03)
+│   ├── datasets.py              # catalog of providers, declarations, availability rules, assessments, owner decisions (P2-I05)
 │   ├── facts.py                 # FactKind and FactStore: append-only facts with three times, and their rules (P2-I03)
 │   ├── reference.py             # repositories of reference data over any FactStore (P2-I03)
 │   ├── ports.py                 # ProviderAdapter, CuratedStore, Catalog, PitReader
-│   ├── ingest/                  # landing, normalisation, batch orchestration
+│   ├── ingest/                  # availability.py: when a session's values were public (P2-I05); landing, normalisation, batch orchestration
 │   ├── validate/                # validation rules and issue reporting
 │   ├── corporate_actions/       # factor computation, PIT adjustment
 │   ├── calendars/               # calendar.py: VersionedCalendar, ClosingPriceRules; seeds.py: seed files and their compilation; repository.py: stored versions (P2-I04)
@@ -257,6 +258,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.7.0 (2026-12-22) | §3: modules of P2-I05 |
 | 0.6.0 (2026-12-22) | §3: modules of P2-I04 |
 | 0.5.0 (2026-12-22) | §3: modules of P2-I03 |
 | 0.4.0 (2026-12-22) | P2-I01: §2 and §3 as listed above; §4: new contract C11 (`C11-db`, `C11-later`). No existing contract changed |
