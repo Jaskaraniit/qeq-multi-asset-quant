@@ -1,0 +1,15 @@
+{
+  "id": "H034-data-ingest-batch",
+  "description": "Canonical instance of qeq.data.ingest_batch v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.ingest_batch",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"batch_id\":\"b-4a6802ed50883ff9634fc83a80b4071d\",\"dataset_id\":\"syn-bars\",\"generation\":1,\"inputs\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"mapping\":\"syn/1\"},\"schema\":\"qeq.data.ingest_batch\",\"schema_version\":1}",
+    "sha256": "62f1def4817094d869b793ec5da3f43622ee63da27fc1ceb646ab2fd3c36da49"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes. The batch ID is the first 32 digits of the SHA-256 of the sorted, compact JSON of dataset, generation, inputs and mapping, computed the same way.",
+  "status": "proposed"
+}

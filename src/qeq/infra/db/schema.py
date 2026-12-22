@@ -278,6 +278,32 @@ for _name, _owner in (
         schema="catalog",
     )
 fact_table("availability_rule", ("rule_id",), _text("rule_id"), schema="catalog")
+fact_table(
+    "raw_object",
+    ("dataset_id", "sha256"),
+    _text("dataset_id"),
+    _text("sha256"),
+    Column("size", BigInteger, nullable=False),
+    schema="catalog",
+)
+_batch = fact_table(
+    "ingest_batch",
+    ("batch_id",),
+    _text("batch_id"),
+    _text("dataset_id"),
+    _text("mapping"),
+    Column("generation", Integer, nullable=False),
+    schema="catalog",
+)
+Index(None, _batch.c.dataset_id)
+fact_table(
+    "batch_event",
+    ("batch_id", "sequence"),
+    _text("batch_id"),
+    Column("sequence", Integer, nullable=False),
+    _text("state"),
+    schema="catalog",
+)
 
 
 def table(name: str) -> Table:

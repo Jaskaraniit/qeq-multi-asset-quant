@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -53,7 +53,7 @@ flowchart TB
 | curated | Append-only | Indefinite | Source for all PIT reads |
 | derived | Rebuildable | Cache; may be deleted | Keyed by (inputs snapshot, code version, parameters) |
 | runs | Immutable per run | Policy OD-016 | Referenced from `backtest_run` |
-| quarantine | Immutable | 1 year | For investigation |
+| quarantine | Batch state in the catalog (§6.1); the bytes stay in `raw/` | 1 year | For investigation |
 
 **Parquet partitioning (curated bars):** `curated/bars_daily/asset_class=<ac>/venue=<mic>/year=<yyyy>/part-<batch_id>.parquet`. Files are written once; new revisions are new files in the same partition. Partition-level manifests list the files belonging to each snapshot.
 
@@ -290,18 +290,24 @@ A `dataset_snapshot` is an immutable record: `snapshot_id` (content hash), datas
 
 ```mermaid
 stateDiagram-v2
-    [*] --> received
-    received --> landed : raw file stored + checksum
+    [*] --> landed : raw files stored + checksums
     landed --> normalised : mapped to canonical schema
     normalised --> validated : rules executed
     validated --> committed : no blocking issues
+    landed --> quarantined : file cannot be read
+    normalised --> quarantined : blocking issues
     validated --> quarantined : blocking issues
-    quarantined --> normalised : re-run after mapping fix
+    normalised --> normalised : interrupted run starts again
+    validated --> normalised : interrupted run starts again
+    quarantined --> normalised : re-run
+    quarantined --> abandoned
     committed --> [*]
-    quarantined --> [*] : abandoned
+    abandoned --> [*]
 ```
 
-Batches are idempotent: the same raw file checksum is never committed twice for the same dataset.
+The state of a batch is the last of its events (`batch_event`), and events are only added. A batch ID follows from the dataset, the checksums of its raw files, the mapping version and a generation number. The same files with the same mapping are therefore the same batch, and running it twice changes nothing. Files are processed again only on purpose, as the next generation, for example after missing reference data were added.
+
+Quarantine is a state, not a folder: the bytes are already in the raw store, which never changes.
 
 ### 6.2 Provider adapters
 
@@ -322,7 +328,9 @@ First adapter (P2): **local file import** (CSV/Parquet with a declared mapping).
 
 ### 6.4 Raw landing
 
-`raw/<provider>/<dataset>/<ingest_date>/<batch_id>/<original_filename>` plus `_meta.json` (request parameters, HTTP metadata where relevant, checksum, adapter version).
+`raw/<provider>/<dataset>/<first two digits>/<sha256>.bin` holds the bytes, and `<sha256>.json` beside it the size, the original file name, the origin and the time of receipt. The name is the checksum, so a dataset keeps the same bytes once, and every read checks them. The original file name and other text of a provider are never part of a path. An origin with a query, fragment or credentials is refused, so the metadata cannot hold a token.
+
+A file is written under a temporary name, flushed, read back and then given its final name in a step that fails if the name exists. Nothing in QEQ replaces or deletes a final file.
 
 ### 6.5 Real-time data (P9)
 
@@ -399,6 +407,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.7.0 (2026-12-22) | §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09) |
 | 0.6.0 (2026-12-22) | §5.2.1: one availability rule per dataset (P2-I05, P2-D12) |
 | 0.5.0 (2026-12-22) | §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13) |
 | 0.4.0 (2026-12-22) | §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04) |

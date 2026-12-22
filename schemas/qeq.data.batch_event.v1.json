@@ -1,0 +1,51 @@
+{
+  "$id": "qeq:qeq.data.batch_event:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "detail": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "batch_id",
+        "detail",
+        "sequence",
+        "state"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.batch_event"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.batch_event v1",
+  "type": "object"
+}

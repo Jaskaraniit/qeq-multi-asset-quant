@@ -1,0 +1,15 @@
+{
+  "id": "H035-data-batch-event",
+  "description": "Canonical instance of qeq.data.batch_event v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.batch_event",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"at\":\"2026-12-22T10:00:00.000000Z\",\"batch_id\":\"b-4a6802ed50883ff9634fc83a80b4071d\",\"detail\":null,\"sequence\":1,\"state\":\"landed\"},\"schema\":\"qeq.data.batch_event\",\"schema_version\":1}",
+    "sha256": "8311177e138904a6ab64539bc87efcee11343464e3a1203ce2393a257ab91043"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes. The batch ID is the first 32 digits of the SHA-256 of the sorted, compact JSON of dataset, generation, inputs and mapping, computed the same way.",
+  "status": "proposed"
+}

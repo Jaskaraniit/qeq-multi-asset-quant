@@ -1,0 +1,51 @@
+{
+  "$id": "qeq:qeq.data.ingest_batch:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer"
+        },
+        "inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mapping": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "batch_id",
+        "dataset_id",
+        "generation",
+        "inputs",
+        "mapping"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.ingest_batch"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.ingest_batch v1",
+  "type": "object"
+}
