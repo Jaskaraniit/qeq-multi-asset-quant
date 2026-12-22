@@ -22,6 +22,7 @@
   "schema:qeq.core.quantity": "c99a3de5ca30530b75b3f17a7fbdfe406f66d6ddd212fa2b7a71697a0db05ecf",
   "schema:qeq.data.bar_observation": "25aca7001f2b8f32e2a67886aaf6e2e04f11f5b2715e7f09b9ca4cca507ae6ac",
   "schema:qeq.data.corporate_action": "dad23b69164179cdfa975fb859842475a44417e2155e0c82bec52bbce665f5bc",
+  "schema:qeq.data.corporate_action:v2": "f195363251976456f5beb65161515952fe3ce7eabae33351363d1edd115617ca",
   "schema:qeq.data.field_availability": "77bddc06251c30ad5c29b867e891d6e3143a910c1079ecfc995c6a421ae92c99",
   "schema:qeq.data.quote_observation": "b3fad9e8c9112fb2ba29b271c68e9d75cddaee120503b857b4d38a2967468bc6",
   "schema:qeq.execution.execution_report": "6e0c7fa49f781f0b475eac924b5094ba98aa49c47e69b80bc29ba7de0b0a0a97",

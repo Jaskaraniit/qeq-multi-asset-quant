@@ -11,8 +11,11 @@ from loader import GoldenCase, load_cases
 
 from qeq.schema_catalog import (
     P1_SCHEMAS,
+    P2_SCHEMAS,
+    SCHEMAS,
     build_schema_registry,
     canonical_instances,
+    instances,
     rich_instances,
 )
 
@@ -44,40 +47,44 @@ def schema_constants() -> set[str]:
 
 def test_every_schema_constant_is_registered() -> None:
     registry = build_schema_registry()
-    assert registry.registered() == P1_SCHEMAS
-    assert schema_constants() - HASH_ONLY == {name for name, _ in P1_SCHEMAS}
+    assert registry.registered() == SCHEMAS
+    assert set(SCHEMAS) == {*P1_SCHEMAS, *P2_SCHEMAS}
+    assert schema_constants() - HASH_ONLY == {name for name, _ in SCHEMAS}
     assert schema_constants() >= HASH_ONLY
 
 
 def test_a_missing_registration_is_detected() -> None:
     registry = build_schema_registry()
-    assert len(registry.registered()) == 20
-    missing = {name for name, _ in P1_SCHEMAS} - {name for name, _ in registry.registered()[1:]}
-    assert missing == {P1_SCHEMAS[0][0]}
+    assert len(P1_SCHEMAS) == 20
+    missing = set(SCHEMAS) - set(registry.registered()[1:])
+    assert missing == {SCHEMAS[0]}
 
 
 def test_every_schema_has_instances_and_a_golden_hash() -> None:
     names = {name for name, _ in P1_SCHEMAS}
     assert set(canonical_instances()) == names
     assert set(rich_instances()) == names
-    assert {str(case.inputs["schema"]) for case in CASES} == names
+    assert set(instances()) == set(SCHEMAS)
+    assert {(c.inputs["schema"], c.inputs["schema_version"]) for c in CASES} == set(SCHEMAS)
 
 
 @pytest.mark.parametrize("case", CASES, ids=[case.id for case in CASES])
 def test_golden_hash(case: GoldenCase) -> None:
     schema = str(case.inputs["schema"])
-    produced = build_schema_registry().encode(schema, 1, canonical_instances()[schema]).to_bytes()
+    version = case.inputs["schema_version"]
+    assert isinstance(version, int)
+    canonical, _ = instances()[(schema, version)]
+    produced = build_schema_registry().encode(schema, version, canonical).to_bytes()
     expected = case.expected["canonical_utf8"]
     assert isinstance(expected, str)
     assert produced == expected.encode("utf-8")
     assert hashlib.sha256(produced).hexdigest() == case.expected["sha256"]
 
 
-@pytest.mark.parametrize("which", [canonical_instances, rich_instances], ids=["canonical", "rich"])
-def test_instances_round_trip(which: object) -> None:
-    assert callable(which)
+def test_instances_round_trip() -> None:
     registry = build_schema_registry()
-    for schema, value in which().items():
-        data = registry.encode(schema, 1, value).to_bytes()
-        assert registry.decode(data) == value
-        assert registry.encode(schema, 1, registry.decode(data)).to_bytes() == data
+    for (schema, version), pair in instances().items():
+        for value in pair:
+            data = registry.encode(schema, version, value).to_bytes()
+            assert registry.decode(data) == value
+            assert registry.encode(schema, version, registry.decode(data)).to_bytes() == data

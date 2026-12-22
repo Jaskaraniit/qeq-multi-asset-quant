@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). The first increment, P2-I01, is in review |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 is in review; P2-I02 to P2-I16 are being implemented on stacked, unmerged branches |
 | Version | 0.3.1 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Phase | P2 — Market data infrastructure v1 |

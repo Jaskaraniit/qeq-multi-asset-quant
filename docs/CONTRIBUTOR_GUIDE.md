@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Living document, extended by each Phase 1 increment; complete for Phase 1 (P1-I16). Covers P1-I03 to P1-I16 |
-| Version | 0.15.0 (2026-12-22): §4 database keys, configuration schema version 2 (P2-I01). 0.14.0 (2026-12-21): §16 reproducibility and the evidence pack (P1-I16). 0.13.0: §15 persistence ports and the contract suite (P1-I15); error codes NOT_FOUND and CONFLICT. 0.12.0: §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Version | 0.16.0 (2026-12-22) — §2: data error codes (P2-I02); 0.15.0 (2026-12-22): §4 database keys, configuration schema version 2 (P2-I01). 0.14.0 (2026-12-21): §16 reproducibility and the evidence pack (P1-I16). 0.13.0: §15 persistence ports and the contract suite (P1-I15); error codes NOT_FOUND and CONFLICT. 0.12.0: §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -26,6 +26,11 @@ Every error QEQ raises derives from `QeqError`. An error has:
 | `DOMAIN_VALIDATION` | `DomainValidationError` | A value object rejects its input; `field_path` names the field |
 | `LOOK_AHEAD` | `LookAheadError` | Data from after the decision time is requested (raised from P2/P5 onwards) |
 | `NOT_FOUND` | `NotFoundError` | A required record does not exist; a repository's `get` raises it (P1-I15) |
+| `DATA` | `DataError` | Base of the data errors below (P2-I02) |
+| `DATA_PROVIDER` | `ProviderError` | A provider's file or response is not what its declaration says |
+| `DATA_VALIDATION` | `DataValidationError` | Data broke a blocking validation rule |
+| `DATA_INTEGRITY` | `DataIntegrityError` | Stored data are missing, altered or contradict the catalog |
+| `DATA_QUARANTINE` | `QuarantineError` | A whole batch was set aside; nothing of it was stored |
 | `NOT_SUPPORTED` | `NotSupportedError` | A feature, asset class or option is declared unsupported |
 | `QEQ_ERROR` | `QeqError` | Base class; raise a subclass instead |
 
@@ -572,6 +577,7 @@ Phase 1 defines three protocols in `qeq.assets.base`:
 
 | Version | Change |
 |---|---|
+| 0.16.0 (2026-12-22) | §2: data error codes (P2-I02) |
 | 0.15.0 (2026-12-22) | §4: database keys, configuration schema version 2 and its hash; §16: database steps (P2-I01) |
 | 0.14.0 (2026-12-21) | §16 added by P1-I16: reproducibility gate, evidence pack, onboarding pointers |
 | 0.13.0 (2026-12-21) | §15 added by P1-I15: persistence ports and the contract suite; error codes `NOT_FOUND` and `CONFLICT` |

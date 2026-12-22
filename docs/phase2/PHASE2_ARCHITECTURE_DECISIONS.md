@@ -565,7 +565,7 @@ Other NSE stocks keep the 30-minute average, so the rule also depends on the sto
 | Document | Change | Decision | Increment |
 |---|---|---|---|
 | DATA §4.5 | Price, volume and turnover columns become exact decimals; `status`, `recorded_at` and `revision_cause` added | P2-D03, D05, D06 | P2-I07 |
-| DATA §4.8, §5.1, §5.2, §8 | Three separate times; visibility uses `available_at` for reference data and corporate actions too; own revision for the end of a range | P2-D04 | P2-I02 |
+| DATA §4.8, §5.1, §5.2, §8 | Three separate times; visibility uses `available_at` for reference data and corporate actions too; own revision for the end of a range | P2-D04 | P2-I02 (**done**) |
 | DATA §5.1 | Latest knowable vintage instead of highest revision | P2-D06 | P2-I12 |
 | DATA §8 | The dividend factor is no longer called "total-return" | P2-D17 | **Done in this pull request** (wording only) |
 | DATA §8 | Named methods, exact factors and refusal conditions | P2-D17 | P2-I13 |

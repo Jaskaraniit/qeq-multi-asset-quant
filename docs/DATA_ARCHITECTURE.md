@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -166,7 +166,7 @@ Intraday bars (`bar_intraday`, P11) add `bar_start`, `bar_end`, `interval`. Quot
 
 ### 4.8 Corporate actions
 
-`corporate_action`: `ca_id`, `instrument_id`, `type` (cash_dividend, stock_dividend, split, reverse_split, bonus, rights, spin_off, merger_cash, merger_stock, symbol_change, delisting, special_dividend, return_of_capital), `announcement_date`, `ex_date`, `record_date`, `pay_date`, `ratio_numerator/denominator`, `cash_amount`, `cash_currency`, `new_instrument_id` (spin-offs/mergers), `withholding_tax_rate` (nullable), `recorded_at`, `batch_id`, `revision`. Processing is specified in §8.
+`corporate_action`: `ca_id`, `instrument_id`, `type` (cash_dividend, stock_dividend, split, reverse_split, bonus, rights, spin_off, merger_cash, merger_stock, symbol_change, delisting, special_dividend, return_of_capital), `announcement_date`, `ex_date`, `record_date`, `pay_date`, `ratio_numerator/denominator`, `cash_amount`, `cash_currency`, `new_instrument_id` (spin-offs/mergers), `withholding_tax_rate` (nullable), `recorded_at`, `batch_id`, `revision`. Schema version 2 (P2-I02) adds `available_at`, `availability_class`, `availability_rule`, `cancelled` and `cash_basis` (whether a cash amount refers to shares before or after a split with the same ex-date). Version 1 records decode with availability `UNKNOWN`. Processing is specified in §8.
 
 ### 4.9 Portfolio and trading entities (P5 for simulated, P9 for real)
 
@@ -193,9 +193,12 @@ Intraday bars (`bar_intraday`, P11) add `bar_start`, `bar_end`, `interval`. Quot
 Every fact carries:
 
 - **Valid / event time** — when the fact is true in the world (`session_date`/`event_time`, `valid_from/valid_to`, `ex_date`).
-- **Knowledge time** — when QEQ could have known it: `available_at` for market data; `recorded_at` for reference data and corrections.
+- **Public knowledge** — when anyone could first have known it: `available_at`, with its class and, when modelled, the rule that set it. This applies to market data, reference data, corporate actions and corrections alike (P2-D04).
+- **QEQ's record** — when QEQ stored it: `recorded_at`, set only by QEQ's clock. It is for audit and **never** decides what a decision may see: a split of 2015 that is loaded in 2026 was public in 2015.
 
-A **PIT read** at knowledge time $K$ returns, for each key, the highest `revision` whose knowledge time $\le K$.
+The start and the end of a validity range become known at different times, so each is its own revision with its own `available_at`.
+
+A **PIT read** at knowledge time $K$ returns, for each key, the highest `revision` whose `available_at` $\le K$.
 
 ```sql
 -- illustrative (DuckDB over curated Parquet)
@@ -349,7 +352,7 @@ Missing data is **never** forward-filled in curated storage. Engines receive exp
   $$f^{\text{split}} = \frac{d}{n} \quad \text{applied to prices strictly before } e$$
 - **Cash dividend** $D$ (in trading currency) with ex-date $e$ and previous close $P_{e-1}$ (multiplicative dividend adjustment; the adjusted price is **not** a total return, see `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.17):
   $$f^{\text{div}} = 1 - \frac{D}{P_{e-1}}$$
-- **Cumulative factor** at date $t$: product of all factors with ex-date $> t$, **using only corporate actions with `recorded_at` ≤ knowledge time K** (PIT-correct adjustment).
+- **Cumulative factor** at date $t$: product of all factors with ex-date $> t$, **using only corporate actions with `available_at` ≤ knowledge time K** (PIT-correct adjustment, P2-D04).
 - Adjusted price: $P^{adj}_t = P_t \cdot \prod_{e>t} f_e$. Volumes are divided by split factors.
 - **Simulation does not use adjusted prices** for fills or valuation: positions change on ex-date (shares multiplied by $n/d$; dividends credited on pay date with receivable from ex-date; withholding applied per configuration). Adjusted series are used for signals.
 - Complex actions (spin-offs, mergers, rights) are processed by explicit handlers that emit position and cash events; unsupported types raise a blocking issue rather than being approximated.
@@ -388,6 +391,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.4.0 (2026-12-22) | §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04) |
 | 0.3.2 (2026-12-22) | §5.2.3: assessment and owner approval are required before authoritative use of each dataset instead of before P2 (owner decision P2-D15, amending OD-029) |
 | 0.3.1 (2026-12-22) | §8: the dividend factor was called a "total-return" adjustment, which it is not. Wording only; the formula is unchanged. Requested by the owner in the review of PR #17 |
 | 0.3.0 (2026-12-19) | §5.2.3: OD-029 recorded as provisional acceptance, with mandatory per-provider and per-dataset assessment before P2 |

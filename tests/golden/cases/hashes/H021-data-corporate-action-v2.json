@@ -1,0 +1,15 @@
+{
+  "id": "H021-data-corporate-action-v2",
+  "description": "Canonical instance of qeq.data.corporate_action v2 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.corporate_action",
+    "schema_version": 2
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"announcement_date\":\"2015-05-20\",\"availability_class\":\"modelled\",\"availability_rule\":\"announcement-day-end/1\",\"available_at\":\"2015-05-20T18:30:00.000000Z\",\"batch_id\":\"ca-1\",\"ca_id\":\"019b76da-a800-7000-8000-000000000006\",\"cancelled\":false,\"cash_amount\":null,\"cash_basis\":null,\"ex_date\":\"2015-06-10\",\"instrument_id\":\"019b76da-a800-7000-8000-000000000001\",\"new_instrument_id\":null,\"pay_date\":null,\"ratio_denominator\":1,\"ratio_numerator\":2,\"record_date\":null,\"recorded_at\":\"2026-12-22T10:00:00.000000Z\",\"revision\":1,\"type\":\"split\",\"withholding_tax_rate\":null},\"schema\":\"qeq.data.corporate_action\",\"schema_version\":2}",
+    "sha256": "f195363251976456f5beb65161515952fe3ce7eabae33351363d1edd115617ca"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

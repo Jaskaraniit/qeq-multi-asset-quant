@@ -28,12 +28,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from qeq.schema_catalog import (
-    P1_SCHEMAS,
-    build_schema_registry,
-    canonical_instances,
-    rich_instances,
-)
+from qeq.schema_catalog import build_schema_registry, instances
 
 DEFAULT_OUT = Path("schemas")
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
@@ -76,12 +71,10 @@ def infer(values: Sequence[object]) -> Json:
 def export() -> dict[str, str]:
     """``{file name: file text}`` for every schema."""
     registry = build_schema_registry()
-    canonical, rich = canonical_instances(), rich_instances()
     files: dict[str, str] = {}
-    for name, version in P1_SCHEMAS:
+    for (name, version), pair in instances().items():
         encoded = [
-            json.loads(registry.encode(name, version, instance[name]).to_bytes())
-            for instance in (canonical, rich)
+            json.loads(registry.encode(name, version, instance).to_bytes()) for instance in pair
         ]
         body = infer(encoded)
         # The envelope's own fields are constants of the schema.

@@ -39,13 +39,13 @@ def report() -> dict[str, str]:
     from qeq.core.analytics import to_analytics_float
     from qeq.core.ids import DeterministicIdGenerator
     from qeq.infra.config import resolved_config
-    from qeq.schema_catalog import P1_SCHEMAS, build_schema_registry, canonical_instances
+    from qeq.schema_catalog import build_schema_registry, instances
 
     registry = build_schema_registry()
-    instances = canonical_instances()
     values: dict[str, str] = {}
-    for name, version in P1_SCHEMAS:
-        values[f"schema:{name}"] = registry.encode(name, version, instances[name]).content_hash()
+    for (name, version), (canonical, _) in instances().items():
+        key = f"schema:{name}" if version == 1 else f"schema:{name}:v{version}"
+        values[key] = registry.encode(name, version, canonical).content_hash()
     values["config:default"] = resolved_config(None, environ={}).config_hash
     generator = DeterministicIdGenerator(42)
     values["ids:seed-42"] = ",".join(str(generator.next_uuid()) for _ in range(3))

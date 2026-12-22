@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). Of the product tests described here, only those of P2-I01 exist (in review) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). Of the product tests described here, those of the increments on open pull requests exist (in review, not accepted) |
 | Version | 0.3.1 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Parent | `TESTING_STRATEGY.md`; this document specialises it for Phase 2 and keeps all of `PHASE1_TEST_STRATEGY.md` in force |
