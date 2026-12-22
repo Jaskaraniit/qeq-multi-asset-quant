@@ -1,38 +1,55 @@
-"""Fixtures of the integration and migration tests (P2-I01).
+"""Fixtures of the tests that need PostgreSQL 17 (P2-I01, P2-I03).
 
-They need a real PostgreSQL 17 server, named by ``QEQ_TEST_DATABASE_URL``. Without a usable
-one every test here **fails** with instructions; none is skipped (P2-D08). Each test works
-in databases of its own and never changes the one that the URL names.
+They need a real server, named by ``QEQ_TEST_DATABASE_URL``. Without a usable one every such
+test **fails** with instructions; none is skipped (P2-D08). Each test works in databases of
+its own and never changes the one that the URL names.
+
+A test gets the marker ``database`` when it uses one of these fixtures or a store factory
+called "postgresql". The marker only selects tests: the ``integration`` session runs exactly
+the marked ones, the others run all the rest.
 """
 
 from __future__ import annotations
 
-import os
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
+from pathlib import Path
 
-import check_database
 import pytest
-from alembic import command
-from db_support import TestServer, alembic_config, secret
+from db_support import TestServer
+from pg_stores import DATABASES
 from sqlalchemy.engine import URL
 
-Upgrade = Callable[[URL], None]
+INTEGRATION = Path(__file__).parent
+FIXTURES = frozenset({"server", "empty_database", "database", "app_url", "pg_store"})
+
+
+@pytest.hookimpl(tryfirst=True)  # before pytest selects by marker
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        parameters = getattr(getattr(item, "callspec", None), "params", {})
+        if (
+            INTEGRATION in item.path.parents
+            or FIXTURES & set(getattr(item, "fixturenames", ()))
+            or "postgresql" in [value for value in parameters.values() if isinstance(value, str)]
+        ):
+            item.add_marker(pytest.mark.database)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _close_databases() -> Iterator[None]:
+    yield
+    DATABASES.close_session()
+
+
+@pytest.fixture(autouse=True)
+def _close_test_databases() -> Iterator[None]:
+    yield
+    DATABASES.close_test()
 
 
 @pytest.fixture(scope="session")
 def server() -> TestServer:
-    try:
-        url = check_database.usable_url(os.environ)
-        check_database.inspect(url)
-    except check_database.UnusableDatabaseError as error:
-        pytest.fail(str(error), pytrace=False)
-    return TestServer(url)
-
-
-def _upgrade(url: URL) -> None:
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("QEQ_DATABASE__MIGRATION_URL", secret(url).get_secret_value())
-        command.upgrade(alembic_config(), "head")
+    return DATABASES.server()
 
 
 @pytest.fixture
@@ -41,17 +58,10 @@ def empty_database(server: TestServer) -> Iterator[URL]:
         yield url
 
 
-@pytest.fixture(scope="session")
-def _migrated(server: TestServer) -> Iterator[URL]:
-    with server.database() as url:
-        _upgrade(url)
-        yield url
-
-
 @pytest.fixture
-def database(server: TestServer, _migrated: URL) -> Iterator[URL]:
+def database(server: TestServer) -> Iterator[URL]:
     """A database of its own for this test, with every migration applied."""
-    with server.database(f'TEMPLATE "{_migrated.database}"') as url:
+    with server.database(f'TEMPLATE "{DATABASES.template().database}"') as url:
         yield url
 
 

@@ -69,7 +69,7 @@ def test_another_major_version_is_refused(number: int, version: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "database",
+    "stored",
     [
         ("SQL_ASCII", "b", "C.UTF-8"),
         ("UTF8", "c", None),
@@ -77,9 +77,9 @@ def test_another_major_version_is_refused(number: int, version: str) -> None:
         ("UTF8", "b", "C"),
     ],
 )
-def test_another_encoding_or_locale_is_refused(database: tuple[str, str, str | None]) -> None:
+def test_another_encoding_or_locale_is_refused(stored: tuple[str, str, str | None]) -> None:
     with pytest.raises(ConfigurationError, match="built-in locale"):
-        check_server(_server(170012, "17.12", database))
+        check_server(_server(170012, "17.12", stored))
 
 
 @pytest.mark.parametrize(
@@ -165,13 +165,13 @@ def test_importing_the_package_reads_and_opens_nothing() -> None:
         "socket.socket.connect = no\n"
         "import psycopg; psycopg.connect = no; psycopg.Connection.connect = no\n"
         "import qeq.infra.db.engine, qeq.infra.db.schema\n"
-        "print(len(qeq.infra.db.schema.METADATA.tables))\n"
+        "print('imported')\n"
     )
     env = {**os.environ, "QEQ_DATABASE__URL": "not a url"}
     result = subprocess.run(  # noqa: S603 - fixed interpreter and code
         [sys.executable, "-c", code], capture_output=True, encoding="utf-8", env=env, check=False
     )
-    assert (result.returncode, result.stdout.strip()) == (0, "0"), result.stderr
+    assert (result.returncode, result.stdout.strip()) == (0, "imported"), result.stderr
 
 
 def test_constraint_names_are_fixed_by_the_metadata() -> None:

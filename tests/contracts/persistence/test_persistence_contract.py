@@ -17,6 +17,7 @@ from uuid import UUID
 
 import pytest
 import synthetic_specs
+from pg_stores import fresh_store
 
 from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier
 from qeq.core.enums import AssetClass
@@ -28,7 +29,10 @@ from qeq.data.ports import ContractSpecRepository, InstrumentRepository
 from qeq.infra.memory import MemoryStore
 from qeq.schema_catalog import build_schema_registry
 
-FACTORIES: dict[str, Callable[[], Any]] = {"memory": lambda: MemoryStore(build_schema_registry())}
+FACTORIES: dict[str, Callable[[], Any]] = {
+    "memory": lambda: MemoryStore(build_schema_registry()),
+    "postgresql": fresh_store,  # P2-I03: a new database of a real PostgreSQL 17
+}
 
 A = InstrumentId(UUID("019b76da-a800-7000-8000-00000000000a"))
 B = InstrumentId(UUID("019b76da-a800-7000-8000-00000000000b"))

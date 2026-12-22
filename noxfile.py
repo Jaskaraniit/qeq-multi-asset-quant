@@ -44,12 +44,13 @@ nox.options.sessions = [
 
 ROOT = Path(__file__).parent.resolve()
 
-# Tests that need a PostgreSQL 17 server have their own sessions (P2-I01). They are left out
-# of the others by path, not skipped: a plain "pytest" run includes them and fails without a
-# server.
-DATABASE_TESTS = "tests/integration"
+# Tests that need a PostgreSQL 17 server have their own sessions (P2-I01). The marker
+# "database" is set by tests/integration/database_fixtures.py from what a test uses. The
+# tests are left out of the other sessions, not skipped: a plain "pytest" run includes them
+# and fails without a server.
 MIGRATION_TESTS = "tests/integration/migrations"
-WITHOUT_DATABASE = f"--ignore={DATABASE_TESTS}"
+WITHOUT_DATABASE = ("-m", "not database")
+DATABASE_TESTS = ("-m", "database", f"--ignore={MIGRATION_TESTS}")
 
 
 @nox.session(python=False)
@@ -146,7 +147,7 @@ def tests(session: nox.Session) -> None:
     # call fails the tests on every OS, not only on Windows.
     session.run(
         "pytest",
-        WITHOUT_DATABASE,
+        *WITHOUT_DATABASE,
         f"--junitxml={reports / 'junit.xml'}",
         *session.posargs,
         env={"PYTHONWARNDEFAULTENCODING": "1"},
@@ -165,7 +166,7 @@ def coverage(session: nox.Session) -> None:
     report = reports / "coverage.json"
     session.run(
         "pytest",
-        WITHOUT_DATABASE,
+        *WITHOUT_DATABASE,
         "--cov=src/qeq",
         "--cov=tools",
         "--cov-branch",
@@ -203,7 +204,7 @@ def integration(session: nox.Session) -> None:
 
     Needs QEQ_TEST_DATABASE_URL; see docs/onboarding/DATABASE.md.
     """
-    _database_tests(session, "integration", DATABASE_TESTS, f"--ignore={MIGRATION_TESTS}")
+    _database_tests(session, "integration", *DATABASE_TESTS)
 
 
 @nox.session(python=False)
@@ -501,7 +502,7 @@ def evidence(session: nox.Session) -> None:
                 py,
                 "-m",
                 "pytest",
-                WITHOUT_DATABASE,
+                *WITHOUT_DATABASE,
                 "-q",
                 "-p",
                 "no:cacheprovider",
@@ -522,7 +523,7 @@ def evidence(session: nox.Session) -> None:
         )
     )
     for name, selection in (
-        ("integration", [DATABASE_TESTS, f"--ignore={MIGRATION_TESTS}"]),
+        ("integration", list(DATABASE_TESTS)),
         ("migrations", [MIGRATION_TESTS]),
     ):
         junit = f"--junitxml={out / f'junit-{name}.xml'}"

@@ -1,0 +1,15 @@
+{
+  "id": "H022-data-provider-symbol",
+  "description": "Canonical instance of qeq.data.provider_symbol v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.provider_symbol",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"code\":\"SYNEQ\",\"listing_id\":\"019b76da-a800-7000-8000-000000000002\",\"provider\":\"nse-eod\",\"valid_from\":\"2026-01-01\",\"valid_to\":null},\"schema\":\"qeq.data.provider_symbol\",\"schema_version\":1}",
+    "sha256": "8966e4c831963f484b0f58d4870e5c1c921ad915a95c7e6fc04149d517f27686"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

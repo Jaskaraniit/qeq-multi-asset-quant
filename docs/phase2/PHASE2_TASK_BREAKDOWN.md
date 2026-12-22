@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 to P2-I16 are being implemented on stacked, unmerged branches, as the owner asked on 2026-12-22. None is accepted. Section "Implementation notes" records what an increment fixed or changed |
-| Version | 0.4.0 (2026-12-22) |
+| Version | 0.5.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
@@ -355,6 +355,7 @@ flowchart LR
 | Increment | What was fixed or differs from the plan |
 |---|---|
 | P2-I02 | `CorporateAction` version 2 also carries `cancelled` and `cash_basis`, which P2-I11 and P2-I13 need; adding them later would have meant a version 3. `FactTimes` and its checks are in `qeq.data.model.knowledge`. The static rule against comparing `available_at` in `qeq.data.model` got two named exceptions, which compare the times of one record with each other |
+| P2-I03 | One generic store of append-only facts (`qeq.data.facts`) serves all reference records, with an in-memory and a PostgreSQL adapter; the Phase 1 in-memory repositories now use it. Contract specifications are stored with their listing in the new schema `qeq.data.listing_spec`. An identifier or a specification may be stored before the instrument or listing it names, because the Phase 1 contract suite does so; those two tables therefore have no foreign key to it, an exception to "foreign keys everywhere" (P2-D07). Currencies and venues are seeded by the migration, not from `configs/venues/`. Tests that need PostgreSQL carry the marker `database`, set automatically |
 
 ## Requirement coverage
 
@@ -381,6 +382,7 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.5.0 (2026-12-22) | Implementation notes of P2-I03 |
 | 0.4.0 (2026-12-22) | Status; section "Implementation notes" added |
 | 0.3.1 (2026-12-22) | Status: P2-I01 in review. No other change |
 | 0.3.0 (2026-12-22) | Merge-gate rows in P2-I07, I08, I10 and I16. P2-I05 follows P2-D15 as approved. Increments, order and dependencies unchanged |

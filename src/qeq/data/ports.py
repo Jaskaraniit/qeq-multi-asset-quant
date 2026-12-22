@@ -13,16 +13,21 @@ checks them against each adapter):
 * Validity-range queries take an explicit date.
 * Records are stored in their canonical encoding (ADR-0019), so what is read back is
   decoded from bytes, as a database adapter would.
+* Methods that take ``start`` and ``end`` times store when each fact became public
+  (P2-I03, P2-D04). A closed range is stored as two revisions, so its end stays hidden
+  until it was known. The methods without times leave the availability ``unknown``.
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol, runtime_checkable
 
 from qeq.assets.base import ContractSpec
-from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier
+from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier, Listing
 from qeq.core.ids import InstrumentId, ListingId
+from qeq.data.model.knowledge import FactTimes
+from qeq.data.model.reference import ProviderSymbol
 
 __all__ = [
     "ContractSpec",
@@ -31,6 +36,8 @@ __all__ = [
     "Instrument",
     "InstrumentIdentifier",
     "InstrumentRepository",
+    "ListingRepository",
+    "ProviderSymbolRepository",
 ]
 
 
@@ -88,4 +95,47 @@ class ContractSpecRepository(Protocol):
 
     def versions(self, listing_id: ListingId) -> tuple[ContractSpec, ...]:
         """Every stored version, ordered by ``effective_from``."""
+        ...
+
+
+@runtime_checkable
+class ListingRepository(Protocol):
+    """Listings with their history (P2-I03). A lookup by symbol never guesses."""
+
+    def put(self, listing: Listing, times: FactTimes | None = None) -> int:
+        """Store a new revision. ``NotFoundError`` if its instrument is not stored;
+        ``ConflictError`` if the symbol has another owner in that period."""
+        ...
+
+    def record(
+        self, listing: Listing, *, start: FactTimes, end: FactTimes | None = None
+    ) -> tuple[int, ...]:
+        """Store a listing; a closed range becomes two revisions."""
+        ...
+
+    def get(self, listing_id: ListingId) -> Listing:
+        """The latest revision; ``NotFoundError`` if the ID is unknown."""
+        ...
+
+    def as_of(self, listing_id: ListingId, as_of: datetime) -> Listing | None:
+        """The revision that was publicly known at ``as_of``, or ``None``."""
+        ...
+
+    def resolve(self, mic: str, symbol: str, *, on: date) -> ListingId:
+        """The listing that had ``symbol`` on ``mic`` on ``on``; ``NotFoundError`` if none."""
+        ...
+
+
+@runtime_checkable
+class ProviderSymbolRepository(Protocol):
+    """The codes that providers use for listings (P2-I03)."""
+
+    def record(
+        self, symbol: ProviderSymbol, *, start: FactTimes, end: FactTimes | None = None
+    ) -> tuple[int, ...]:
+        """Store a code; ``NotFoundError`` if its listing is not stored."""
+        ...
+
+    def resolve(self, provider: str, code: str, *, on: date) -> ListingId:
+        """The listing behind ``code`` on ``on``; ``NotFoundError`` if none."""
         ...

@@ -88,6 +88,7 @@ from qeq.data.model.market import (
     QuoteObservation,
     register_market_types,
 )
+from qeq.data.model.reference import ListingSpec, ProviderSymbol, register_reference_types
 from qeq.execution.orders import ExecutionReportRecord, Fill, OrderIntent, register_order_types
 
 __all__ = [
@@ -125,7 +126,11 @@ P1_SCHEMAS: Final = (
 )
 
 #: Schemas and schema versions that Phase 2 adds. Phase 1's entries never change.
-P2_SCHEMAS: Final = (("qeq.data.corporate_action", 2),)
+P2_SCHEMAS: Final = (
+    ("qeq.data.corporate_action", 2),
+    ("qeq.data.listing_spec", 1),
+    ("qeq.data.provider_symbol", 1),
+)
 SCHEMAS: Final = tuple(sorted(P1_SCHEMAS + P2_SCHEMAS))
 
 
@@ -140,6 +145,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_corporate_action_types(registry)
     register_order_types(registry)
     register_accounting_types(registry)
+    register_reference_types(registry)
     return registry
 
 
@@ -418,7 +424,18 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
         cancelled=True,
         cash_basis=CashBasis.POST_SPLIT,
     )
-    return {("qeq.data.corporate_action", 2): (split, dividend)}
+    listing_id = ListingId(_uid(2))
+    spec = cast(ContractSpec, canonical_instances()["qeq.assets.contract_spec"])
+    option = cast(ContractSpec, rich_instances()["qeq.assets.contract_spec"])
+    code = ProviderSymbol("nse-eod", "SYNEQ", listing_id, date(2026, 1, 1))
+    return {
+        ("qeq.data.corporate_action", 2): (split, dividend),
+        ("qeq.data.listing_spec", 1): (
+            ListingSpec(listing_id, spec),
+            ListingSpec(listing_id, option),
+        ),
+        ("qeq.data.provider_symbol", 1): (code, replace(code, valid_to=date(2027, 1, 1))),
+    }
 
 
 def instances() -> dict[tuple[str, int], tuple[object, object]]:

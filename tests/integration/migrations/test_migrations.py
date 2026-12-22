@@ -141,7 +141,7 @@ def test_a_login_without_special_rights_can_migrate_its_own_database(
         _target(use, empty.set(username=name, password=password))
         command.upgrade(alembic_config(), "head")
         with connect(empty) as admin:
-            assert rows(admin, TABLES)[-1:] == [("public.alembic_version",)]
+            assert ("public.alembic_version",) in rows(admin, TABLES)
 
 
 # ---------------------------------------------------------------- refusals leave no trace
