@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -347,15 +347,21 @@ A file is written under a temporary name, flushed, read back and then given its 
 
 ## 7. Validation and data quality
 
-Each rule has an ID, severity (`blocking` / `warning` / `info`) and produces `data_quality_issue` rows; flags are also set on affected records.
+Each rule has an ID, a version, a severity (`blocking` / `warning` / `info`) and a **scope** (P2-D16). A rule set names a fixed list of rule versions. Rules report; none fills, clips, swaps or drops a value.
+
+- **File scope.** A failure sets the whole batch aside (state `quarantined`): the file cannot be read, has undeclared columns, holds another session than expected, or names a venue that the dataset does not declare.
+- **Row scope.** A blocking failure rejects the row. It is stored in `row_rejection` with its text and every rule it broke. If more than the dataset's threshold of the rows is rejected (default 1 %), the batch is set aside.
+- **Accounting.** Accepted plus rejected rows equal the records of the file, for every run of every batch (`batch_report`).
 
 | Rule | Check | Default severity |
 |---|---|---|
-| V01 schema | Types, required columns, no unknown columns | blocking |
-| V02 OHLC consistency | `low ≤ min(open, close)`, `high ≥ max(open, close)`, `low ≤ high` | blocking |
-| V03 positivity | Prices > 0 (except instruments flagged as allowing ≤ 0, e.g. some spreads); volume ≥ 0 | blocking |
-| V04 calendar alignment | Bar dates are trading sessions of the venue calendar | blocking |
-| V05 duplicates | No two rows with same (`listing_id`, `session_date`, `revision`) within or across batches; same values re-sent → ignored with info | blocking |
+| N01 identity | The provider's code belongs to one listing of that venue on the session date; a given ISIN does not contradict it | blocking, row |
+| N02 currency | The file's currency is the listing's; nothing is converted | blocking, row |
+| V01 schema | Types, required columns, no unknown columns; required values present; at most nine decimals | blocking, file or row |
+| V02 OHLC consistency | `low ≤ min(open, close)`, `high ≥ max(open, close)`, `low ≤ high` | blocking, row |
+| V03 positivity | Prices > 0 (except instruments flagged as allowing ≤ 0, e.g. some spreads); volume and turnover ≥ 0 | blocking, row |
+| V04 calendar alignment | Bar dates are trading sessions of the venue calendar. If several listings share a day without a session, one issue *possible missing session* is raised for the day | blocking, row |
+| V05 duplicates | No two rows with same (`listing_id`, `session_date`, `revision`) within or across batches. In one file, equal rows: the first counts and the others are rejected; different values for one bar: all are rejected. The same values in a later batch change nothing | blocking, row |
 | V06 missing sessions | Expected sessions between listing start/end without bars | warning (gap report) |
 | V07 stale prices | Unchanged close for ≥ N sessions with zero volume (N configurable, default 5) | warning |
 | V08 return outliers | $\lvert r_t\rvert$ exceeds a robust threshold (e.g. 10 × rolling MAD) and no corporate action explains it | warning |
@@ -416,6 +422,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.10.0 (2026-12-22) | §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16) |
 | 0.9.0 (2026-12-22) | §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23) |
 | 0.8.0 (2026-12-22) | §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09) |
 | 0.7.0 (2026-12-22) | §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09) |

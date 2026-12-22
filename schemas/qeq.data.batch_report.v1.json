@@ -1,0 +1,66 @@
+{
+  "$id": "qeq:qeq.data.batch_report:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted": {
+          "type": "integer"
+        },
+        "attempt": {
+          "type": "integer"
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "calendars": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "quarantined": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "records": {
+          "type": "integer"
+        },
+        "rejected": {
+          "type": "integer"
+        },
+        "rule_set": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "accepted",
+        "attempt",
+        "batch_id",
+        "calendars",
+        "quarantined",
+        "records",
+        "rejected",
+        "rule_set"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.batch_report"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.batch_report v1",
+  "type": "object"
+}

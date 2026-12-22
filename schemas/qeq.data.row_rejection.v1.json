@@ -1,0 +1,78 @@
+{
+  "$id": "qeq:qeq.data.row_rejection:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt": {
+          "type": "integer"
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "findings": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "rule": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "rule"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "listing_id": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "raw": {
+          "type": "string"
+        },
+        "record": {
+          "type": "integer"
+        },
+        "session_date": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "attempt",
+        "batch_id",
+        "findings",
+        "listing_id",
+        "raw",
+        "record",
+        "session_date"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.row_rejection"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.row_rejection v1",
+  "type": "object"
+}

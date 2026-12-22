@@ -1,0 +1,15 @@
+{
+  "id": "H038-data-batch-report",
+  "description": "Canonical instance of qeq.data.batch_report v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.batch_report",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"accepted\":2,\"attempt\":1,\"batch_id\":\"b-4a6802ed50883ff9634fc83a80b4071d\",\"calendars\":[\"xnse@1\"],\"quarantined\":null,\"records\":3,\"rejected\":1,\"rule_set\":\"blocking/1\"},\"schema\":\"qeq.data.batch_report\",\"schema_version\":1}",
+    "sha256": "5352f8020ebc25fe46861bae9105338b5de6a6bf1e47bd2b87f582248088c094"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes. Batch ID as in H034.",
+  "status": "proposed"
+}

@@ -272,6 +272,10 @@ class ProviderSymbols(_Repository):
             raise _missing("the symbol's listing is not stored", id=symbol.listing_id)
         return put_range(self._store, PROVIDER_SYMBOL, symbol, start=start, end=end)
 
+    def of_provider(self, provider: str) -> tuple[ProviderSymbol, ...]:
+        """Every code of a provider with its latest range."""
+        return tuple(_newest(PROVIDER_SYMBOL, self._store, provider=provider))
+
     def resolve(self, provider: str, code: str, *, on: date) -> ListingId:
         for item in _newest(PROVIDER_SYMBOL, self._store, provider=provider, code=code):
             if item.valid_from <= on and (item.valid_to is None or on < item.valid_to):

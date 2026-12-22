@@ -1,0 +1,15 @@
+{
+  "id": "H039-data-row-rejection",
+  "description": "Canonical instance of qeq.data.row_rejection v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.row_rejection",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"attempt\":1,\"batch_id\":\"b-4a6802ed50883ff9634fc83a80b4071d\",\"findings\":[{\"reason\":\"the high is not the highest price\",\"rule\":\"V02/1\"}],\"listing_id\":null,\"raw\":\"{\\\"code\\\": \\\"SYN\\\"}\",\"record\":3,\"session_date\":null},\"schema\":\"qeq.data.row_rejection\",\"schema_version\":1}",
+    "sha256": "02156b7d10fd85eb8e8ed691b7bdae850cc0c1a21a505cd218ee681849ff4874"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes. Batch ID as in H034.",
+  "status": "proposed"
+}

@@ -40,6 +40,7 @@ from qeq.data.facts import (
 )
 from qeq.data.model.knowledge import FactTimes, Recorder
 from qeq.data.pit.selection import Revision
+from qeq.data.quality import Quality
 from qeq.data.reference import ContractSpecs, Instruments, Listings, ProviderSymbols
 from qeq.infra.db.schema import STORE_VERSION, current_table, table
 
@@ -117,6 +118,7 @@ class PostgresUnitOfWork:
         self.datasets = Datasets(self, store.registry)
         self.batches = Batches(self, store.clock)
         self.curated = CuratedFiles(self)
+        self.quality = Quality(self)
 
     def connection(self) -> Connection:
         """The open transaction, for the other PostgreSQL adapters."""
