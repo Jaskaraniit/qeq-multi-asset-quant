@@ -1,0 +1,164 @@
+{
+  "$id": "qeq:qeq.data.dataset_assessment:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "availability_class": {
+          "type": "string"
+        },
+        "corporate_actions": {
+          "type": "string"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "known_defects": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "risk": {
+          "type": "string"
+        },
+        "risk_reason": {
+          "type": "string"
+        },
+        "subject": {
+          "additionalProperties": false,
+          "properties": {
+            "availability_rule": {
+              "type": "string"
+            },
+            "availability_rule_hash": {
+              "type": "string"
+            },
+            "coverage": {
+              "additionalProperties": false,
+              "properties": {
+                "asset_classes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "delisted": {
+                  "type": "string"
+                },
+                "first_session": {
+                  "type": "string"
+                },
+                "last_session": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "venues": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "asset_classes",
+                "delisted",
+                "first_session",
+                "last_session",
+                "venues"
+              ],
+              "type": "object"
+            },
+            "dataset_id": {
+              "type": "string"
+            },
+            "declaration_hash": {
+              "type": "string"
+            },
+            "declaration_version": {
+              "type": "integer"
+            },
+            "delivery": {
+              "type": "string"
+            },
+            "licence": {
+              "type": "string"
+            },
+            "mapping": {
+              "type": "string"
+            },
+            "product": {
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "revision_basis": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "availability_rule",
+            "availability_rule_hash",
+            "coverage",
+            "dataset_id",
+            "declaration_hash",
+            "declaration_version",
+            "delivery",
+            "licence",
+            "mapping",
+            "product",
+            "provider",
+            "revision_basis"
+          ],
+          "type": "object"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "availability_class",
+        "corporate_actions",
+        "dataset_id",
+        "evidence",
+        "gaps",
+        "known_defects",
+        "risk",
+        "risk_reason",
+        "subject",
+        "version"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.dataset_assessment"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.dataset_assessment v1",
+  "type": "object"
+}

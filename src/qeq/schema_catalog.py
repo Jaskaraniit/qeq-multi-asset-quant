@@ -53,6 +53,7 @@ from qeq.core.enums import (
     OrderOrigin,
     OrderType,
     ReportType,
+    RevisionBasis,
     Side,
     TimeInForce,
 )
@@ -80,6 +81,25 @@ from qeq.data.model.corporate_actions import (
     CashBasis,
     CorporateAction,
     register_corporate_action_types,
+)
+from qeq.data.model.dataset import (
+    AdjustmentBasis,
+    ApprovalDecision,
+    AvailabilityRule,
+    AvailabilityTerm,
+    Coverage,
+    DatasetAssessment,
+    DatasetDeclaration,
+    DatasetKind,
+    DatasetSubject,
+    Decision,
+    Delisted,
+    FieldDeclaration,
+    FieldOrigin,
+    ProviderCapabilities,
+    RiskCategory,
+    SessionScope,
+    register_dataset_types,
 )
 from qeq.data.model.market import (
     AvailabilityReference,
@@ -143,11 +163,16 @@ P1_SCHEMAS: Final = (
 
 #: Schemas and schema versions that Phase 2 adds. Phase 1's entries never change.
 P2_SCHEMAS: Final = (
+    ("qeq.data.approval_decision", 1),
+    ("qeq.data.availability_rule", 1),
     ("qeq.data.calendar_version", 1),
     ("qeq.data.closing_rule", 1),
     ("qeq.data.corporate_action", 2),
+    ("qeq.data.dataset_assessment", 1),
+    ("qeq.data.dataset_declaration", 1),
     ("qeq.data.group_membership", 1),
     ("qeq.data.listing_spec", 1),
+    ("qeq.data.provider", 1),
     ("qeq.data.provider_symbol", 1),
     ("qeq.data.session", 1),
 )
@@ -167,6 +192,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_accounting_types(registry)
     register_reference_types(registry)
     register_session_types(registry)
+    register_dataset_types(registry)
     return registry
 
 
@@ -457,6 +483,100 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
         ),
         ("qeq.data.provider_symbol", 1): (code, replace(code, valid_to=date(2027, 1, 1))),
         **_calendar_instances(),
+        **_dataset_instances(),
+    }
+
+
+def _dataset_instances() -> dict[tuple[str, int], tuple[object, object]]:
+    rule = AvailabilityRule(
+        "syn-eod/1", (AvailabilityTerm(date(2015, 1, 1), None, None, None, 0, None),)
+    )
+    first = AvailabilityTerm(date(2015, 1, 1), date(2020, 1, 1), None, None, 0, None)
+    second = AvailabilityTerm(
+        date(2020, 1, 1), None, "17:30", "20:00", 0, "https://example.org/times"
+    )
+    entry = FieldDeclaration(
+        "close",
+        AdjustmentBasis.RAW,
+        "currency",
+        Decimal(1),
+        SessionScope.REGULAR,
+        "closing auction",
+        FieldOrigin.REPORTED,
+        "https://example.org/fields",
+    )
+    declaration = DatasetDeclaration(
+        dataset_id="syn-bars",
+        version=1,
+        provider="synthetic",
+        product="Synthetic daily bars",
+        delivery="file import",
+        kind=DatasetKind.ADJUSTED_BY_PROVIDER,
+        frequency="daily",
+        asset_classes=(AssetClass.EQUITY,),
+        venues=("XNSE",),
+        declared=(entry,),
+        availability_rule="syn-eod/1",
+        revision_basis=RevisionBasis.LATEST_ONLY,
+        contemporaneity_sessions=1,
+        rejection_threshold=Decimal("0.01"),
+        claim=None,
+        licence="none: synthetic",
+    )
+    open_entry = replace(entry, price_source=None, source=None)
+    provider = ProviderCapabilities(
+        "synthetic", 1, ("XNSE",), None, Delisted.INCLUDED, False, "none", "none"
+    )
+    coverage = Coverage(("XNSE",), (AssetClass.EQUITY,), date(2015, 1, 1), None, Delisted.INCLUDED)
+    subject = DatasetSubject(
+        provider="synthetic",
+        product="Synthetic daily bars",
+        delivery="file import",
+        dataset_id="syn-bars",
+        coverage=coverage,
+        declaration_version=1,
+        declaration_hash="1" * 64,
+        mapping="syn/1",
+        availability_rule="syn-eod/1",
+        availability_rule_hash="2" * 64,
+        revision_basis=RevisionBasis.LATEST_ONLY,
+        licence="none: synthetic",
+    )
+    closed = replace(subject, coverage=replace(coverage, last_session=date(2020, 1, 1)))
+    assessment = DatasetAssessment(
+        dataset_id="syn-bars",
+        version=1,
+        subject=subject,
+        availability_class=AvailabilityClass.MODELLED,
+        risk=RiskCategory.LOW,
+        risk_reason="Synthetic data are never revised",
+        gaps=(),
+        corporate_actions="none",
+        evidence=(),
+        known_defects=(),
+    )
+    # An example of the stored form, not a decision: the register has no entry P2-A001.
+    decision = ApprovalDecision(
+        "syn-bars", 1, Decision.REJECTED, subject, 1, "3" * 64, date(2026, 12, 22), "P2-A001"
+    )
+    return {
+        ("qeq.data.approval_decision", 1): (decision, replace(decision, subject=closed)),
+        ("qeq.data.availability_rule", 1): (rule, AvailabilityRule("syn-eod/2", (first, second))),
+        ("qeq.data.dataset_assessment", 1): (
+            assessment,
+            replace(
+                assessment,
+                subject=closed,
+                gaps=("close: price source",),
+                evidence=("https://example.org/fields",),
+                known_defects=("none known",),
+            ),
+        ),
+        ("qeq.data.dataset_declaration", 1): (
+            declaration,
+            replace(declaration, declared=(open_entry,), claim="unadjusted"),
+        ),
+        ("qeq.data.provider", 1): (provider, replace(provider, history_from=date(2015, 1, 1))),
     }
 
 

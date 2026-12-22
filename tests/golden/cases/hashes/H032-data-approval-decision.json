@@ -1,0 +1,15 @@
+{
+  "id": "H032-data-approval-decision",
+  "description": "Canonical instance of qeq.data.approval_decision v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.approval_decision",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"assessment_hash\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"assessment_version\":1,\"dataset_id\":\"syn-bars\",\"decided_on\":\"2026-12-22\",\"decision\":\"rejected\",\"register_entry\":\"P2-A001\",\"subject\":{\"availability_rule\":\"syn-eod/1\",\"availability_rule_hash\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"coverage\":{\"asset_classes\":[\"equity\"],\"delisted\":\"included\",\"first_session\":\"2015-01-01\",\"last_session\":null,\"venues\":[\"XNSE\"]},\"dataset_id\":\"syn-bars\",\"declaration_hash\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"declaration_version\":1,\"delivery\":\"file import\",\"licence\":\"none: synthetic\",\"mapping\":\"syn/1\",\"product\":\"Synthetic daily bars\",\"provider\":\"synthetic\",\"revision_basis\":\"latest_only\"},\"version\":1},\"schema\":\"qeq.data.approval_decision\",\"schema_version\":1}",
+    "sha256": "ba03e5310dadcfdf4662e512fe47a902f37c59644328e805b3737705af65056f"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

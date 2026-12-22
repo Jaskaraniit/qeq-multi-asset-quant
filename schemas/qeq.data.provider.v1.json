@@ -1,0 +1,66 @@
+{
+  "$id": "qeq:qeq.data.provider:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "corporate_actions": {
+          "type": "boolean"
+        },
+        "delisted": {
+          "type": "string"
+        },
+        "history_from": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "licence_notes": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "venues": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "corporate_actions",
+        "delisted",
+        "history_from",
+        "licence_notes",
+        "limits",
+        "provider",
+        "venues",
+        "version"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.provider"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.provider v1",
+  "type": "object"
+}

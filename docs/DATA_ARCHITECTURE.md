@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -224,6 +224,8 @@ Every market-data record carries `available_at` **and** an `availability_class` 
 | `MODELLED` (M) | No record-level evidence; time assigned by a documented rule from the event time | Rule, e.g. $\text{session close (UTC)} + \Delta_{\text{venue,dataset}}$ (default $\Delta$ = 30 min for daily bars); corporate actions: `announcement_date` end of day, or `ex_date − 1 session` if the announcement date is unknown | Historical backfills |
 | `UNKNOWN` (U) | No defensible basis: ambiguous event-time semantics (unknown time zone or bar labelling), or no rule the owner accepts (e.g. fundamentals without filing dates) | `NULL` | Undocumented provider files |
 
+**Rule per dataset (P2-D12).** Every dataset names its own versioned availability rule, whose terms have effective ranges. A session's values count as available at the latest of: 30 minutes after the close; the provider's documented publication time; the end of its documented same-day correction window. Without a documented time it is the open of the next session. The 30 minutes above are only a lower bound.
+
 Rules:
 - Historical data downloaded today is **never** `OBSERVED`: today's receipt time says nothing about past availability. Such data is `MODELLED`, `PROVIDER_REPORTED` or `UNKNOWN`, and its receipt time is kept only in `ingested_at`.
 - Provider timestamps without documented methodology are downgraded to `MODELLED` (the rule is then "provider timestamp as given"), with warning `PROVIDER_TIME_UNDOCUMENTED`.
@@ -397,6 +399,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.6.0 (2026-12-22) | §5.2.1: one availability rule per dataset (P2-I05, P2-D12) |
 | 0.5.0 (2026-12-22) | §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13) |
 | 0.4.0 (2026-12-22) | §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04) |
 | 0.3.2 (2026-12-22) | §5.2.3: assessment and owner approval are required before authoritative use of each dataset instead of before P2 (owner decision P2-D15, amending OD-029) |

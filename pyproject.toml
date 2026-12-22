@@ -109,7 +109,7 @@ line-ending = "lf"
 python_version = "3.13"
 strict = true
 files = ["src", "tests", "tools", "migrations", "noxfile.py"]
-mypy_path = "src:tools:tests/golden:tests/fixtures/specs:tests/integration"
+mypy_path = "src:tools:tests/golden:tests/fixtures/specs:tests/fixtures/market_data:tests/integration"
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 # tests/typing/ holds code that must NOT type-check (negative typing tests, P1-I07).
@@ -121,9 +121,10 @@ exclude = ["^tests/typing/"]
 minversion = "9.0"
 testpaths = ["tests"]
 # tools/ holds repository tooling (check_docs.py) and tests/golden the golden-case
-# loader (P1-I06); tests/fixtures/specs the synthetic contract specs (P1-I10);
+# loader (P1-I06); tests/fixtures/specs the synthetic contract specs (P1-I10) and
+# tests/fixtures/market_data the synthetic datasets (P2-I05);
 # tests/integration the database helpers (P2-I01).
-pythonpath = ["tools", "tests/golden", "tests/fixtures/specs", "tests/integration"]
+pythonpath = ["tools", "tests/golden", "tests/fixtures/specs", "tests/fixtures/market_data", "tests/integration"]
 # --disable-socket: no test may use the network (PHASE1_TEST_STRATEGY, pytest-socket).
 addopts = ["-ra", "--strict-markers", "--strict-config", "--disable-socket"]
 xfail_strict = true

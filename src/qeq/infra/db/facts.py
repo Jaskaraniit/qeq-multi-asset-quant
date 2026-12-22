@@ -26,6 +26,7 @@ from qeq.core.ports import Clock
 from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import utc_instant
 from qeq.data.calendars.repository import Calendars
+from qeq.data.datasets import Datasets
 from qeq.data.facts import (
     VALID_FROM,
     VALID_TO,
@@ -111,6 +112,7 @@ class PostgresUnitOfWork:
         self.symbols = ProviderSymbols(self)
         self.specs = ContractSpecs(self)
         self.calendars = Calendars(self, Recorder(store.clock))
+        self.datasets = Datasets(self, store.registry)
 
     def connection(self) -> Connection:
         """The open transaction, for the other PostgreSQL adapters."""

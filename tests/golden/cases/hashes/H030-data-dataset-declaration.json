@@ -1,0 +1,15 @@
+{
+  "id": "H030-data-dataset-declaration",
+  "description": "Canonical instance of qeq.data.dataset_declaration v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.dataset_declaration",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"asset_classes\":[\"equity\"],\"availability_rule\":\"syn-eod/1\",\"claim\":null,\"contemporaneity_sessions\":1,\"dataset_id\":\"syn-bars\",\"declared\":[{\"basis\":\"raw\",\"name\":\"close\",\"origin\":\"reported\",\"price_source\":\"closing auction\",\"scale\":\"1\",\"session_scope\":\"regular\",\"source\":\"https://example.org/fields\",\"unit\":\"currency\"}],\"delivery\":\"file import\",\"frequency\":\"daily\",\"kind\":\"adjusted_by_provider\",\"licence\":\"none: synthetic\",\"product\":\"Synthetic daily bars\",\"provider\":\"synthetic\",\"rejection_threshold\":\"0.01\",\"revision_basis\":\"latest_only\",\"venues\":[\"XNSE\"],\"version\":1},\"schema\":\"qeq.data.dataset_declaration\",\"schema_version\":1}",
+    "sha256": "1bd765fe6ba7a915346d37ff10c410c06c9037051f38ee5260d90dc3bc67d11c"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}
