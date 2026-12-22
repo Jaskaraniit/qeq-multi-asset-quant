@@ -33,7 +33,7 @@ def _write(tmp_path: Path, case: object, name: str = "S999-example.json") -> Pat
 def test_the_serialization_cases_load() -> None:
     cases = load_cases("serialization")
     assert [case.id for case in cases] == sorted(case.id for case in cases)
-    assert len(cases) == 10
+    assert len(cases) == 11
     assert {case.status for case in cases} == {"proposed"}
     assert all(case.tolerance_tier == "exact" for case in cases)
     assert all(

@@ -10,7 +10,7 @@ tests/golden/
 ├── loader.py                  # load_case(), load_cases(area)
 ├── test_loader.py
 └── cases/
-    ├── serialization/         # P1-I06: canonical encoding and hashes (S001-S010)
+    ├── serialization/         # P1-I06: canonical encoding and hashes (S001-S010); S011 since P2-I01
     ├── money/                 # P1-I08: currencies, money, FX rates, conversion (M001-M008)
     ├── assets/                # P1-I10: synthetic contract specs (A001-A005); P1-I11: sizing and exposure (A006-A011)
     └── hashes/                # P1-I14: canonical instance of every P1 schema (H001-H020)
@@ -55,7 +55,7 @@ Values are plain JSON, except for single-key objects that stand for types JSON c
 
 `expected.canonical_utf8` holds the expected canonical text. Its UTF-8 bytes must equal the output exactly. `expected.sha256` holds the lowercase hex SHA-256 of those bytes; it is absent for analytics bytes, which are never hashed.
 
-Every expected text was written by hand from the rules in ADR-0019. Every hash was computed from that hand-written text with GNU coreutils `sha256sum`, never with QEQ code. The tests run on Windows and Linux, so S001 and S009 prove that the hashes are identical on both.
+Every expected text was written by hand from the rules in ADR-0019. Every hash was computed from that hand-written text with GNU coreutils `sha256sum`, never with QEQ code. The tests run on Windows and Linux, so S001, S009 and S011 prove that the hashes are identical on both. S009 is the configuration envelope of version 1, kept as a record; S011 is version 2, which QEQ uses since P2-I01.
 
 ## Area `money` (P1-I08)
 

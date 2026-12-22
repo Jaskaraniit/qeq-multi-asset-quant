@@ -132,6 +132,7 @@ def test_the_golden_cases_cover_the_required_behaviour() -> None:
         "S004-key-order",
         "S006-decimal-signed-zero",
         "S009-config-defaults",
+        "S011-config-defaults-v2",
     } <= ids
     by_id = {case.id: case for case in CASES}
     assert (

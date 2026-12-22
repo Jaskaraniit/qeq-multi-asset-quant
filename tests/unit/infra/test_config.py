@@ -24,13 +24,15 @@ from qeq.infra.config import (
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULTS_FILE = REPO_ROOT / "configs" / "defaults" / "qeq.toml"
 # Canonical hash (scheme qeq-canonical-json-v1, P1-D19/P1-D25) of the built-in defaults
-# envelope. It equals golden case S009, whose value was computed with coreutils
-# sha256sum from hand-written bytes. Asserted on Windows and Linux CI, so it also
+# envelope, version 2 since P2-I01. It equals golden case S011, whose value was computed with
+# coreutils sha256sum from hand-written bytes. Asserted on Windows and Linux CI, so it also
 # proves the hash is identical on both platforms. (Interim P1-I04 value: 944b9a89491b...)
-DEFAULT_HASH = "a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96"
+DEFAULT_HASH = "aee6790c1bc590f6f6d1ab741fff10bdbb0358ce62b83435a7bfa6f98bc0519a"
 DEFAULT_ENVELOPE_BYTES = (
-    b'{"data":{"execution":{"live":{"enabled":false}}},'
-    b'"schema":"qeq.infra.config.QeqSettings","schema_version":1}'
+    b'{"data":{"database":{"connect_timeout_seconds":5,"pool_size":5,'
+    b'"pool_timeout_seconds":10,"statement_timeout_ms":60000},'
+    b'"execution":{"live":{"enabled":false}}},'
+    b'"schema":"qeq.infra.config.QeqSettings","schema_version":2}'
 )
 
 
@@ -95,6 +97,9 @@ def test_defaults_file_mirrors_the_model_defaults() -> None:
 
     data = tomllib.loads(DEFAULTS_FILE.read_text(encoding="utf-8"))
     for leaf in cfg._leaves(QeqSettings):
+        if leaf.is_secret:
+            assert not cfg._get_path(data, leaf.path)[0]
+            continue
         present, value = cfg._get_path(data, leaf.path)
         assert present, f"{leaf.dotted} missing from configs/defaults/qeq.toml"
         assert value == leaf.field.default
@@ -222,7 +227,12 @@ def test_unknown_environment_variables_are_rejected(variable: str) -> None:
 def test_documented_non_config_variables_are_allowed() -> None:
     env = {"QEQ_LIVE_TRADING": "enabled", "QEQ_DATA_ROOT": "D:\\qeq-data", "QEQ_CONFIG_FILE": ""}
     assert resolved_config(environ=env).config_hash == DEFAULT_HASH
-    allowed = {"QEQ_CONFIG_FILE", "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT"}
+    allowed = {
+        "QEQ_CONFIG_FILE",
+        "QEQ_LIVE_TRADING",
+        "QEQ_DATA_ROOT",
+        "QEQ_TEST_DATABASE_URL",  # P2-I01, P2-D08
+    }
     assert allowed == cfg.NON_CONFIG_ENV_VARS
 
 
@@ -358,9 +368,17 @@ def test_hash_is_sha256_of_the_canonical_configuration_envelope() -> None:
     from qeq.core.serialization import Envelope
 
     data = public_values(QeqSettings())
-    assert data == {"execution": {"live": {"enabled": False}}}
+    assert data == {
+        "database": {
+            "connect_timeout_seconds": 5,
+            "pool_size": 5,
+            "pool_timeout_seconds": 10,
+            "statement_timeout_ms": 60_000,
+        },
+        "execution": {"live": {"enabled": False}},
+    }
     envelope = Envelope(cfg.CONFIG_SCHEMA, cfg.CONFIG_SCHEMA_VERSION, data)
-    assert (cfg.CONFIG_SCHEMA, cfg.CONFIG_SCHEMA_VERSION) == ("qeq.infra.config.QeqSettings", 1)
+    assert (cfg.CONFIG_SCHEMA, cfg.CONFIG_SCHEMA_VERSION) == ("qeq.infra.config.QeqSettings", 2)
     assert envelope.to_bytes() == DEFAULT_ENVELOPE_BYTES
     assert hashlib.sha256(DEFAULT_ENVELOPE_BYTES).hexdigest() == DEFAULT_HASH
 
@@ -377,7 +395,7 @@ def _check_canonical_hash() -> None:
     envelope = {
         "data": public_values(QeqSettings()),
         "schema": "qeq.infra.config.QeqSettings",
-        "schema_version": 1,
+        "schema_version": 2,
     }
     expected = content_hash(envelope)
     assert resolved_config(environ={}).config_hash == expected, "config hash is not canonical"
@@ -392,7 +410,7 @@ def test_config_hash_uses_the_p1_i06_canonical_encoding() -> None:
 def test_config_hash_equals_the_golden_case() -> None:
     from loader import load_case
 
-    case = load_case(REPO_ROOT / "tests/golden/cases/serialization/S009-config-defaults.json")
+    case = load_case(REPO_ROOT / "tests/golden/cases/serialization/S011-config-defaults-v2.json")
     assert case.expected["sha256"] == DEFAULT_HASH
     assert case.expected["canonical_utf8"] == DEFAULT_ENVELOPE_BYTES.decode("ascii")
 
@@ -474,6 +492,12 @@ def _leaf_names() -> list[str]:
 
 def test_leaf_introspection() -> None:
     assert _leaf_names() == [
+        "database.url",
+        "database.migration_url",
+        "database.pool_size",
+        "database.pool_timeout_seconds",
+        "database.connect_timeout_seconds",
+        "database.statement_timeout_ms",
         "execution.live.enabled",
         "demo.name",
         "demo.retries",

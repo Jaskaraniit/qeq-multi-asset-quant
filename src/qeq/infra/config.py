@@ -10,8 +10,8 @@ Load order (later layers override earlier ones, key by key):
 3. **Environment**: variables named ``QEQ_`` + the dotted key in upper case, with ``__``
    between levels. For example ``QEQ_RISK__MAX_GROSS`` would set ``risk.max_gross``.
 
-Phase 1 defines one key, ``execution.live.enabled``. Later increments add the keys they
-need; the loading rules below apply to every key.
+Phase 1 defines one key, ``execution.live.enabled``. P2-I01 adds the ``database`` section.
+Later increments add the keys they need; the loading rules below apply to every key.
 
 Rules:
 
@@ -31,7 +31,7 @@ Rules:
   P1-D18).
 
 Every problem raises :class:`qeq.core.errors.ConfigurationError`. Error details name keys
-and types, never values. Phase 1, increment P1-I04.
+and types, never values. Phase 1, increment P1-I04; ``database`` added by P2-I01.
 """
 
 from __future__ import annotations
@@ -61,6 +61,7 @@ __all__ = [
     "FILE_ONLY",
     "HASH_SCHEME",
     "NON_CONFIG_ENV_VARS",
+    "DatabaseConfig",
     "ExecutionConfig",
     "LiveExecutionConfig",
     "QeqSettings",
@@ -74,12 +75,17 @@ ENV_PREFIX: Final = "QEQ_"
 CONFIG_FILE_ENV_VAR: Final = "QEQ_CONFIG_FILE"
 # QEQ_* variables that the specifications define outside the configuration model
 # (owner decision P1-D20): the file path (this module), the live-trading environment gate
-# (EXEC §10 G2) and the runtime data root (REPOSITORY_STRUCTURE §2).
-NON_CONFIG_ENV_VARS: Final = frozenset({CONFIG_FILE_ENV_VAR, "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT"})
+# (EXEC §10 G2) and the runtime data root (REPOSITORY_STRUCTURE §2). P2-I01 adds the server
+# of the integration tests (P2-D08), which the application itself never reads.
+NON_CONFIG_ENV_VARS: Final = frozenset(
+    {CONFIG_FILE_ENV_VAR, "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT", "QEQ_TEST_DATABASE_URL"}
+)
 #: The configuration hash is the canonical content hash of an envelope (P1-D19, P1-D25).
 HASH_SCHEME: Final = serialization.HASH_SCHEME
 CONFIG_SCHEMA: Final = "qeq.infra.config.QeqSettings"
-CONFIG_SCHEMA_VERSION: Final = 1
+#: Version 2 (P2-I01) adds the ``database`` section. The encoded form changed, so the version
+#: did too (P1-D32); every configuration hash differs from its version 1 value.
+CONFIG_SCHEMA_VERSION: Final = 2
 
 
 class _FileOnly:
@@ -103,6 +109,24 @@ class ExecutionConfig(BaseModel):
     live: LiveExecutionConfig = Field(default_factory=LiveExecutionConfig)
 
 
+class DatabaseConfig(BaseModel):
+    """PostgreSQL access (P2-I01, P2-D07).
+
+    ``url`` is the login of the running application and ``migration_url`` the login that
+    runs migrations; they are separate so that the application cannot change the schema.
+    Both are secrets: they come only from the environment (``QEQ_DATABASE__URL`` and
+    ``QEQ_DATABASE__MIGRATION_URL``) and are never in the configuration hash or a log.
+    """
+
+    model_config: ClassVar[ConfigDict] = _STRICT
+    url: SecretStr | None = None
+    migration_url: SecretStr | None = None
+    pool_size: Annotated[int, Field(ge=1, le=50)] = 5
+    pool_timeout_seconds: Annotated[int, Field(ge=1, le=600)] = 10
+    connect_timeout_seconds: Annotated[int, Field(ge=1, le=600)] = 5
+    statement_timeout_ms: Annotated[int, Field(ge=1, le=86_400_000)] = 60_000
+
+
 class QeqSettings(BaseSettings):
     """The QEQ configuration model. Load it with :func:`resolved_config`.
 
@@ -113,6 +137,7 @@ class QeqSettings(BaseSettings):
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
         strict=True, extra="forbid", frozen=True
     )
+    database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
 
     @classmethod
@@ -338,8 +363,8 @@ def secret_values(settings: QeqSettings) -> list[str]:
 def config_hash(settings: QeqSettings) -> str:
     """Canonical content hash (scheme :data:`HASH_SCHEME`) of the configuration envelope.
 
-    The envelope is ``{"schema": CONFIG_SCHEMA, "schema_version": 1, "data":
-    public_values(settings)}`` (owner decisions P1-D19 and P1-D25); secrets are never in it.
+    The envelope is ``{"schema": CONFIG_SCHEMA, "schema_version": CONFIG_SCHEMA_VERSION,
+    "data": public_values(settings)}`` (owner decisions P1-D19 and P1-D25); secrets are never in it.
     """
     return serialization.Envelope(
         CONFIG_SCHEMA, CONFIG_SCHEMA_VERSION, public_values(settings)

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
-| Version | 0.3.15 (2026-12-21) — P1-I16: `docs/onboarding/`, `tools/hash_report.py`, `tests/golden/hash_report.json`, `evidence/` (ignored); 0.3.14 — P1-I15: `data/ports.py`, `infra/memory/store.py`, `tests/contracts/persistence/`; 0.3.13 — P1-I14: `schemas/`, `tools/export_schemas.py`, `qeq/schema_catalog.py`, golden `hashes`; 0.3.12 — P1-I13: §3 `core/codecs.py`, `core/enums.py`, `execution/orders.py`, `accounting/positions.py`; 0.3.11 — P1-I12: §3 `data/model/`; 0.3.10 — P1-I11: §3 `assets/equity.py`, `assets/etf.py`; 0.3.9 — P1-I10: §3 `core/enums.py`, `assets/base.py`, `assets/instrument.py`; §6 `tests/fixtures/specs/`, golden `assets` cases; 0.3.8 — P1-I09: §3 `core/quantity.py`, `core/analytics.py`; §6 FLOAT-BOUNDARY; 0.3.7 — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.4.0 (2026-12-22) — P2-I01: `infra/db/`, `migrations/`, `alembic.ini`, `deploy/compose/postgres.yml`, `tests/integration/`; contract C11; 0.3.15 (2026-12-21) — P1-I16: `docs/onboarding/`, `tools/hash_report.py`, `tests/golden/hash_report.json`, `evidence/` (ignored); 0.3.14 — P1-I15: `data/ports.py`, `infra/memory/store.py`, `tests/contracts/persistence/`; 0.3.13 — P1-I14: `schemas/`, `tools/export_schemas.py`, `qeq/schema_catalog.py`, golden `hashes`; 0.3.12 — P1-I13: §3 `core/codecs.py`, `core/enums.py`, `execution/orders.py`, `accounting/positions.py`; 0.3.11 — P1-I12: §3 `data/model/`; 0.3.10 — P1-I11: §3 `assets/equity.py`, `assets/etf.py`; 0.3.9 — P1-I10: §3 `core/enums.py`, `assets/base.py`, `assets/instrument.py`; §6 `tests/fixtures/specs/`, golden `assets` cases; 0.3.8 — P1-I09: §3 `core/quantity.py`, `core/analytics.py`; §6 FLOAT-BOUNDARY; 0.3.7 — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -23,6 +23,7 @@ qeq/
 ├── LICENSE                      # OD-018: repository private initially; licence chosen before it is made public
 ├── pyproject.toml               # package metadata, tool configuration
 ├── uv.lock                      # pinned dependency lock (committed)
+├── alembic.ini                  # Alembic configuration, without a database URL (P2-I01)
 ├── noxfile.py                   # cross-platform task runner (lint, type, test, docs-check, bench)
 ├── .gitattributes               # line-ending normalisation
 ├── .gitignore
@@ -31,7 +32,7 @@ qeq/
 │   └── workflows/               # CI: Windows + Linux matrix (TESTING_STRATEGY §11)
 ├── docs/                        # this documentation set
 │   ├── adr/
-│   ├── onboarding/              # QUICKSTART, CONTRIBUTING (incl. how to add a domain type), ARCHITECTURE_MAP (P1-I16)
+│   ├── onboarding/              # QUICKSTART, CONTRIBUTING (incl. how to add a domain type), ARCHITECTURE_MAP (P1-I16), DATABASE (P2-I01)
 │   └── ...
 ├── evidence/                    # evidence packs written by nox -s evidence; git-ignored, attached to PRs (P1-I16)
 ├── src/
@@ -46,14 +47,14 @@ qeq/
 │   ├── venues/                  # calendars seed files, fee schedules, lot/tick rules (reference data seeds)
 │   ├── strategies/              # strategy configs referenced by experiments
 │   └── risk/                    # risk-limit definitions
-├── migrations/                  # Alembic migrations for PostgreSQL
+├── migrations/                  # Alembic migrations for PostgreSQL 17: env.py, template, versions/, checksums.json (P2-I01)
 ├── deploy/
 │   ├── docker/                  # Dockerfiles
-│   ├── compose/                 # docker-compose files (postgres-only, full-stack)
+│   ├── compose/                 # docker-compose files (`postgres.yml` since P2-I01; full stack later)
 │   └── scripts/                 # ops scripts, each in .ps1 and .sh variants
 ├── frontend/                    # React + TypeScript app (created in P8)
 ├── schemas/                     # generated JSON Schemas of every P1 persisted type, committed; checked by nox -s schema_drift (P1-I14)
-└── tools/                       # dev utilities: docs consistency checker, coverage floors, static checks (check_static.py), negative typing, JSON Schema export (export_schemas.py, P1-I14), hash report (hash_report.py, P1-I16) (check_negative_typing.py), schema exporters
+└── tools/                       # dev utilities: docs consistency checker, coverage floors, static checks (check_static.py), negative typing, JSON Schema export (export_schemas.py, P1-I14), hash report (hash_report.py, P1-I16), database check (check_database.py, P2-I01) (check_negative_typing.py), schema exporters
 ```
 
 Runtime data lives **outside** the repository at a configured `QEQ_DATA_ROOT` (DATA §3).
@@ -167,7 +168,7 @@ src/qeq/
 ├── api/                         # FastAPI routers and schemas (P8)
 ├── cli/                         # Typer commands (`main.py`: `qeq --version`, `qeq config show`)
 └── infra/
-    ├── db/                      # SQLAlchemy engine, repositories
+    ├── db/                      # `engine.py`: engines and server check; `schema.py`: declared metadata, roles, schemas (P2-I01). Repositories from P2-I03
     ├── store/                   # Parquet/DuckDB curated store
     ├── jobs/                    # Postgres-backed job queue (P8)
     ├── secrets/                 # keyring / secret-manager adapters
@@ -191,6 +192,7 @@ The package dependency graph in `SYSTEM_ARCHITECTURE.md` §5.2 is encoded as `im
 | C7 | Layers | `api/cli` → `app` → engines → `assets/accounting` → `core`. Encoded with siblings that may not import each other. Inside the engine band, the order follows SYSTEM_ARCHITECTURE §5.2 (`research`, `validation` → `backtest` → `execution`, `portfolio`, `data` → `risk` → `quant`, `accounting`), and `accounting` sits above `assets` because `accounting` → `assets` is one-way. `infra` sits beside `api` and `cli`. Layers forbid only upward imports, so a downward import that the graph does not allow (e.g. `portfolio` → `risk`) is caught by C9 |
 | C9 | Forbidden (one contract per package) | Each `qeq` package directly imports only the packages that SYSTEM_ARCHITECTURE §5.2 allows it (contract ids `C9-<package>`). Indirect reach through an allowed package is permitted, as the graph lists direct dependencies |
 | C10 | Forbidden | Neither the root package `qeq` (`src/qeq/__init__.py`) nor any of the 15 packages imports `qeq.bootstrap`. It is the composition root, the "process entry point" of SYSTEM_ARCHITECTURE §5.2 that wires adapters (`qeq.infra`) into the interfaces (`qeq.cli`, later `qeq.api` and the daemon). It may import any package (owner decision P1-D17). Encoded as two contracts: `C10` (the 15 packages and all their modules) and `C10-root` (the root module only, `as_packages = false`, so the contract does not also cover `qeq.bootstrap` itself) |
+| C11 | Forbidden | Third-party packages stay inside the adapter that owns them (P2-D23). `C11-db`: only `qeq.infra.db` imports `sqlalchemy`, `alembic` or `psycopg`. `C11-later`: nothing imports `httpx`, `requests` or `pandas` yet; an increment that adds one of them names the allowed package here. The source is all of `qeq`, so a new module is covered automatically |
 | C8 | Forbidden (by convention + test) | No module outside `qeq.quant` defines a function whose name matches a registered metric ID (checked by a custom test, TESTING_STRATEGY §9) |
 
 Third-party restrictions: `qeq.quant` may not import pandas (keeps kernels dataframe-agnostic, ADR-0003); engines may not import `requests`, `httpx`, `sqlalchemy` or broker SDKs.
@@ -201,7 +203,7 @@ Third-party restrictions: `qeq.quant` may not import pandas (keeps kernels dataf
 |---|---|
 | C6 (live broker SDKs only in `qeq.execution.live`) | Deferred to P10 by owner decision, until OD-011 names the SDK package(s) |
 | C8 (metric-named functions only in `qeq.quant`) | Custom test from P3 (TESTING_STRATEGY §9 item 5) |
-| Third-party restrictions above | Not encoded in P1. None of the named packages is a dependency in P1 (`requests` is present only as a transitive development tool dependency). To be added as forbidden contracts on external packages before the first engine code that could import them (P2/P3) |
+| Broker SDKs in engines (third-party restrictions above) | With C6. The other named packages are enforced by C11 since P2-I01 |
 | Sub-package rules in SYSTEM_ARCHITECTURE §5.2: `qeq.backtest` uses `qeq.execution.simulation` (not other execution sub-packages) and reads data only through the `PitReader` port | Only the package-level edge (`backtest` → `execution`, `backtest` → `data`) and C5 are enforced. The finer rules are reviewed in code review until those sub-packages exist (P2, P5) |
 
 ## 5. `qeq.core` contents rule
@@ -253,6 +255,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.4.0 (2026-12-22) | P2-I01: §2 and §3 as listed above; §4: new contract C11 (`C11-db`, `C11-later`). No existing contract changed |
 | 0.3.15 (2026-12-21) | P1-I16: adds `docs/onboarding/`, `tools/hash_report.py` with its committed baseline `tests/golden/hash_report.json`, and the ignored `evidence/` output folder. No contract changed |
 | 0.3.14 (2026-12-21) | P1-I15: adds `data/ports.py`, `infra/memory/store.py` and the reusable persistence contract suite `tests/contracts/persistence/`. No contract changed |
 | 0.3.13 (2026-12-21) | P1-I14: adds `schemas/`, `tools/export_schemas.py` and `qeq/schema_catalog.py` (a top-level module that imports the registering packages; no package imports it); golden `hashes` area. No contract changed |

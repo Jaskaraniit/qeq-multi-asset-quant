@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — recommendations, nothing installed yet |
-| Version | 0.2.0 (2026-12-19) — Python 3.13 recorded (OD-001; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.3.0 (2026-12-22) — PostgreSQL 17, psycopg 3; pandas and DuckDB not in Phase 2 (P2-I01). 0.2.0 (2026-12-19) — Python 3.13 recorded (OD-001; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0002, ADR-0003, ADR-0004, ADR-0008, ADR-0012, ADR-0013 |
 
 ## 1. Selection criteria
@@ -26,14 +26,14 @@ Each technology is judged on, in order:
 | Language (backend, quant) | Python 3.13 (CPython; owner decision OD-001) | P1 | Rust/C++ core (deferred: only for measured hot spots), Julia |
 | Environment & dependencies | `uv` with committed lockfile | P1 | Poetry, pip-tools, conda |
 | Numerical core | NumPy (`float64`) | P1 | — |
-| Tabular data | pandas (with PyArrow-backed dtypes) at data and research edges | P2 | Polars (OD-003) |
+| Tabular data | pandas (with PyArrow-backed dtypes) at research edges; not a runtime dependency in P2 (P2-D20) | P3 | Polars (OD-003) |
 | Scientific computing | SciPy | P3 | — |
 | Statistics / econometrics | statsmodels | P3/P7 | linearmodels, hand-rolled |
 | Convex optimisation | CVXPY with open-source solvers (Clarabel, OSQP, SCS) | P4 | scipy.optimize only; commercial solvers (MOSEK, Gurobi) |
 | Clustering (HRP) | `scipy.cluster.hierarchy` | P4 | scikit-learn |
-| Relational database | PostgreSQL (one pinned major version) | P2 | SQLite, MySQL |
-| Time-series storage | Parquet files (partitioned) queried via DuckDB / PyArrow | P2 | TimescaleDB, ClickHouse, Arctic-style stores |
-| DB access & migrations | SQLAlchemy 2.x Core + Alembic | P2 | Django ORM, raw SQL |
+| Relational database | PostgreSQL **17** (the only supported major version, P2-D07) | P2 | SQLite, MySQL |
+| Time-series storage | Parquet files (partitioned) read with PyArrow; DuckDB is not used in P2 (P2-D20) | P2 | TimescaleDB, ClickHouse, Arctic-style stores |
+| DB access & migrations | SQLAlchemy 2.x Core (no ORM) + Alembic, with psycopg 3 | P2 | Django ORM, raw SQL, asyncpg |
 | Data validation (schemas) | Pydantic v2 for configs/DTOs; explicit validation rules in `qeq.data` | P1 | pandera, Great Expectations |
 | Backend framework | FastAPI + Uvicorn | P8 | Litestar, Django REST |
 | Job processing | PostgreSQL-backed queue | P8 | Celery/Dramatiq + Redis, RQ |
@@ -42,7 +42,7 @@ Each technology is judged on, in order:
 | Real-time UI | WebSocket (FastAPI native) | P8 | SSE, polling |
 | CLI | Typer | P1 | Click, argparse |
 | Task runner | nox (Python, cross-platform) | P1 | make (poor on Windows), just, invoke |
-| Testing | pytest, Hypothesis, pytest-benchmark, Testcontainers (or a local Postgres service) | P1 | unittest |
+| Testing | pytest, Hypothesis, pytest-benchmark, a local PostgreSQL 17 server (P2-D08) | P1 | unittest |
 | Static analysis | Ruff (lint + format), mypy (strict on engines), import-linter | P1 | pyright, flake8/black |
 | Logging | structlog (JSON) | P1 | stdlib logging only |
 | Metrics / tracing | Prometheus client + OpenTelemetry | P9/P13 | — |
@@ -138,5 +138,6 @@ A Postgres table with `SELECT … FOR UPDATE SKIP LOCKED` (directly, or through 
 
 | Version | Change |
 |---|---|
+| 0.3.0 (2026-12-22) | §2: PostgreSQL 17, psycopg 3, a local server instead of Testcontainers; pandas and DuckDB not in Phase 2 (P2-I01; P2-D07, P2-D08, P2-D20) |
 | 0.2.0 (2026-12-19) | Python 3.13 recorded as the owner-approved interpreter (OD-001); wheel verification remains a P1 task |
 | 0.1.0 (2026-12-18) | Initial draft |

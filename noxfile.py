@@ -33,6 +33,8 @@ nox.options.sessions = [
     "docs_check",
     "tests",
     "coverage",
+    "integration",
+    "migrations",
     "lock_check",
     "audit",
     "build",
@@ -41,6 +43,13 @@ nox.options.sessions = [
 ]
 
 ROOT = Path(__file__).parent.resolve()
+
+# Tests that need a PostgreSQL 17 server have their own sessions (P2-I01). They are left out
+# of the others by path, not skipped: a plain "pytest" run includes them and fails without a
+# server.
+DATABASE_TESTS = "tests/integration"
+MIGRATION_TESTS = "tests/integration/migrations"
+WITHOUT_DATABASE = f"--ignore={DATABASE_TESTS}"
 
 
 @nox.session(python=False)
@@ -63,7 +72,7 @@ def types(session: nox.Session) -> None:
 
 @nox.session(python=False)
 def contracts(session: nox.Session) -> None:
-    """Import contracts C1-C5, C7 and C9 (REPOSITORY_STRUCTURE §4) with import-linter.
+    """Import contracts C1-C5, C7 and C9-C11 (REPOSITORY_STRUCTURE §4) with import-linter.
 
     C6 is deferred to P10 by owner decision (no broker SDK named until OD-011).
     """
@@ -129,7 +138,7 @@ def docs_check(session: nox.Session) -> None:
 
 @nox.session(python=False)
 def tests(session: nox.Session) -> None:
-    """Test suite; network access is blocked by pytest-socket."""
+    """Every test that needs no database; network access is blocked by pytest-socket."""
     reports = ROOT / "reports"
     reports.mkdir(exist_ok=True)
     # PYTHONWARNDEFAULTENCODING makes Python warn on every text I/O call that
@@ -137,6 +146,7 @@ def tests(session: nox.Session) -> None:
     # call fails the tests on every OS, not only on Windows.
     session.run(
         "pytest",
+        WITHOUT_DATABASE,
         f"--junitxml={reports / 'junit.xml'}",
         *session.posargs,
         env={"PYTHONWARNDEFAULTENCODING": "1"},
@@ -155,6 +165,7 @@ def coverage(session: nox.Session) -> None:
     report = reports / "coverage.json"
     session.run(
         "pytest",
+        WITHOUT_DATABASE,
         "--cov=src/qeq",
         "--cov=tools",
         "--cov-branch",
@@ -170,6 +181,39 @@ def coverage(session: nox.Session) -> None:
         str(report),
         external=True,
     )
+
+
+def _database_tests(session: nox.Session, name: str, *selection: str) -> None:
+    """Check the server first, then run the tests; no server is an error (P2-D08)."""
+    reports = ROOT / "reports"
+    reports.mkdir(exist_ok=True)
+    session.run(sys.executable, str(ROOT / "tools" / "check_database.py"), external=True)
+    session.run(
+        "pytest",
+        *selection,
+        f"--junitxml={reports / f'junit-{name}.xml'}",
+        "--durations=5",
+        env={"PYTHONWARNDEFAULTENCODING": "1"},
+    )
+
+
+@nox.session(python=False)
+def integration(session: nox.Session) -> None:
+    """Integration tests against a real PostgreSQL 17 (P2-I01; AC-P2-01, AC-P2-02).
+
+    Needs QEQ_TEST_DATABASE_URL; see docs/onboarding/DATABASE.md.
+    """
+    _database_tests(session, "integration", DATABASE_TESTS, f"--ignore={MIGRATION_TESTS}")
+
+
+@nox.session(python=False)
+def migrations(session: nox.Session) -> None:
+    """Migration tests against a real PostgreSQL 17 (P2-I01; P2-D07).
+
+    An empty database, repeated and simultaneous upgrades, refused downgrades, creation of
+    a migration, and no difference between the database and the declared metadata.
+    """
+    _database_tests(session, "migrations", MIGRATION_TESTS)
 
 
 @nox.session(python=False)
@@ -386,6 +430,14 @@ def repro(session: nox.Session) -> None:
     session.log(f"hash report for this platform: reports/{platform_name}")
 
 
+def _tool_output(*command: str) -> str:
+    """The first line that a command prints, or its last error line."""
+    # The commands are fixed lists built in this file, never user input.
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8", check=False)  # noqa: S603
+    lines = (result.stdout or result.stderr).strip().splitlines()
+    return lines[0 if result.returncode == 0 else -1] if lines else "no output"
+
+
 def _environment() -> list[tuple[str, str]]:
     uv_version = subprocess.run(
         ["uv", "--version"],  # noqa: S607 - uv resolved from PATH by design
@@ -400,6 +452,8 @@ def _environment() -> list[tuple[str, str]]:
         ("uv", uv_version or "not found"),
         ("uv.lock sha256", hashlib.sha256((ROOT / "uv.lock").read_bytes()).hexdigest()),
         ("tzdata", _tzdata_version()),
+        ("database server", _tool_output(sys.executable, "tools/check_database.py")),
+        ("migration head", _tool_output(sys.executable, "-m", "alembic", "heads")),
         ("CI", os.environ.get("GITHUB_ACTIONS", "false")),
     ]
 
@@ -416,10 +470,11 @@ def _step(name: str, command: list[str], out: Path) -> tuple[str, int, str]:
 
 @nox.session(python=False)
 def evidence(session: nox.Session) -> None:
-    """The Phase 1 evidence pack (P1-I16): evidence/<date>-<commit>/ with a summary.
+    """The evidence pack (P1-I16; database steps P2-I01): evidence/<date>-<commit>/ with a summary.
 
     Checks that the working tree is clean, records the environment, and runs every
-    evidence step in its own process: all tests (JUnit XML), coverage floors, import
+    evidence step in its own process: the tests without and with a database (JUnit XML),
+    coverage floors, import
     contracts, the docs check, the dependency audit, the hash report and the secret
     scan. A step that cannot run (for example gitleaks not on PATH) is recorded as
     NOT RUN, and the session fails: an incomplete pack is never reported as complete.
@@ -446,6 +501,7 @@ def evidence(session: nox.Session) -> None:
                 py,
                 "-m",
                 "pytest",
+                WITHOUT_DATABASE,
                 "-q",
                 "-p",
                 "no:cacheprovider",
@@ -465,6 +521,13 @@ def evidence(session: nox.Session) -> None:
             out,
         )
     )
+    for name, selection in (
+        ("integration", [DATABASE_TESTS, f"--ignore={MIGRATION_TESTS}"]),
+        ("migrations", [MIGRATION_TESTS]),
+    ):
+        junit = f"--junitxml={out / f'junit-{name}.xml'}"
+        command = [py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *selection, junit]
+        steps.append(_step(name, command, out))
     steps.append(_step("contracts", ["lint-imports"], out))
     steps.append(_step("docs", [py, "tools/check_docs.py"], out))
     steps.append(_step("audit", [py, "-m", "nox", "-s", "audit"], out))

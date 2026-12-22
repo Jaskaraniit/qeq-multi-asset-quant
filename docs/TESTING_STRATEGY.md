@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.3.4 (2026-12-19) — BC-21 concurrency cases (final review finding 13; see `PHASE0_FINAL_REVIEW_RESPONSE.md` §7) |
+| Version | 0.4.0 (2026-12-22) — integration tests on Windows and Linux for every pull request (P2-I01). 0.3.4 (2026-12-19) — BC-21 concurrency cases (final review finding 13; see `PHASE0_FINAL_REVIEW_RESPONSE.md` §7) |
 | Related | `QUANT_ENGINE_SPEC.md` §4.3, §8; `BACKTESTING_SPEC.md` §5, §14; `SECURITY_AND_RELIABILITY.md` §13 |
 
 ## 1. Purpose
@@ -26,7 +26,7 @@ Define how QEQ demonstrates that it is correct — numerically, financially and 
 | Unit | One function/class; engines tested with pure inputs | pytest | Every push |
 | Golden numerical | Metric/estimator/optimiser values vs. hand-verified cases (§4) | pytest + case files | Every push |
 | Property-based | Invariants over generated inputs (§5) | Hypothesis | Every push (bounded examples); nightly (extended) |
-| Integration | Postgres repositories, Parquet store, catalog/snapshot consistency, file provider adapter, job queue | pytest + Postgres service/Testcontainers | Every push (Linux), nightly (Windows) |
+| Integration | Postgres repositories, Parquet store, catalog/snapshot consistency, file provider adapter, job queue | pytest + a real PostgreSQL 17 server | Every pull request and every push to `main`, on Windows and Linux (P1-D09, P2-D08) |
 | Backtest invariants & canaries | Accounting identities, bias canaries (§6) | pytest | Every push (small), nightly (full) |
 | Regression | Stored baseline outputs of reference runs (§7) | pytest + hashes | Every push (small), nightly (full) |
 | API (P8) | Contract tests against the OpenAPI schema; authn/authz matrix; error formats; idempotency | pytest + HTTPX test client | Every push |
@@ -152,11 +152,11 @@ flowchart LR
     PUSH --> IC["Import contracts + docs consistency"]
     PUSH --> SEC["Secret scan + dependency audit"]
     L & T & IC --> U["Unit + golden + property<br/>(Windows & Linux)"]
-    U --> I["Integration (Linux, Postgres service)"]
+    U --> I["Integration + migrations, PostgreSQL 17<br/>(Windows & Linux)"]
     I --> BI["Backtest invariants & canaries (small)"]
     BI --> RG["Regression (small)"]
     RG --> OK["Merge allowed"]
-    NIGHTLY["Nightly"] --> FULL["Full property, canaries, regression,<br/>E2E, Windows integration, benchmarks, mutation (weekly)"]
+    NIGHTLY["Nightly"] --> FULL["Full property, canaries, regression,<br/>E2E, benchmarks, mutation (weekly)"]
 ```
 
 All checks are runnable locally through `nox` sessions with identical commands on PowerShell and bash (e.g. `uv run nox -s lint types contracts tests`).
@@ -194,6 +194,7 @@ Coverage is a floor, not a goal: a module at target coverage without golden case
 
 | Version | Change |
 |---|---|
+| 0.4.0 (2026-12-22) | §3, §11: integration and migration tests run on both platforms for every pull request; the nightly Windows run is dropped (P2-I01; P2-D08) |
 | 0.3.4 (2026-12-19) | BC-21 concurrency cases (g)–(j) |
 | 0.3.3 (2026-12-19) | BC-21 expectations rewritten as lifecycle cases (a)–(f), using sequence-based ordering |
 | 0.3.2 (2026-12-19) | BC-21 expectations extended to manifest approval traceability |

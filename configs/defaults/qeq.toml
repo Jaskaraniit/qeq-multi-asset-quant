@@ -5,6 +5,15 @@
 # --config or QEQ_CONFIG_FILE. Never put secrets in a configuration file: secret fields
 # are refused here and come from the environment (later also the secret store).
 
+[database]
+# PostgreSQL access (P2-I01). The two logins are secrets and come only from the environment:
+#   QEQ_DATABASE__URL            the running application
+#   QEQ_DATABASE__MIGRATION_URL  migrations (uv run alembic upgrade head)
+pool_size = 5
+pool_timeout_seconds = 10
+connect_timeout_seconds = 5
+statement_timeout_ms = 60000
+
 [execution.live]
 # EXEC §10 gate G1. Live trading needs this set to true in a committed configuration file
 # AND the separate environment gate QEQ_LIVE_TRADING=enabled on the daemon host. This key

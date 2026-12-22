@@ -19,10 +19,10 @@ def test_the_report_matches_the_committed_baseline(capsys: pytest.CaptureFixture
 
 def test_the_baseline_agrees_with_the_independent_goldens() -> None:
     values = json.loads(COMMITTED.read_text(encoding="utf-8"))
-    # S009 (config defaults, hand-written) and the hand-derived seed-42 UUIDs (P1-I07).
+    # S011 (config defaults, version 2, hand-written) and the hand-derived seed-42 UUIDs (P1-I07).
     assert (
         values["config:default"]
-        == "a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96"
+        == "aee6790c1bc590f6f6d1ab741fff10bdbb0358ce62b83435a7bfa6f98bc0519a"
     )
     assert values["ids:seed-42"].startswith(
         "019b76da-a800-705b-ba2f-68b196d243d2,019b76da-a801-7408-bb0e-ab1a2631a880,"

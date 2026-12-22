@@ -18,11 +18,15 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Typing :: Typed",
 ]
-# Runtime dependencies approved in P1-D14. Exact versions are pinned by uv.lock.
+# Runtime dependencies approved in P1-D14; alembic, psycopg and sqlalchemy added by P2-I01
+# (P2-D07). Exact versions are pinned by uv.lock.
 dependencies = [
+    "alembic>=1.20",
     "numpy>=2.5",
+    "psycopg[binary]>=3.3.10",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
+    "sqlalchemy>=2.1",
     "structlog>=26.1",
     "typer>=0.29",
     "tzdata>=2026.6",
@@ -91,6 +95,8 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]  # assert is the pytest idiom
+# SQL text built from constants of the test itself; the point is to bypass QEQ's adapters.
+"tests/integration/**" = ["S608"]
 
 [tool.ruff.format]
 line-ending = "lf"
@@ -100,8 +106,8 @@ line-ending = "lf"
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src", "tests", "tools", "noxfile.py"]
-mypy_path = "src:tools:tests/golden:tests/fixtures/specs"
+files = ["src", "tests", "tools", "migrations", "noxfile.py"]
+mypy_path = "src:tools:tests/golden:tests/fixtures/specs:tests/integration"
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 # tests/typing/ holds code that must NOT type-check (negative typing tests, P1-I07).
@@ -113,8 +119,9 @@ exclude = ["^tests/typing/"]
 minversion = "9.0"
 testpaths = ["tests"]
 # tools/ holds repository tooling (check_docs.py) and tests/golden the golden-case
-# loader (P1-I06); tests/fixtures/specs the synthetic contract specs (P1-I10).
-pythonpath = ["tools", "tests/golden", "tests/fixtures/specs"]
+# loader (P1-I06); tests/fixtures/specs the synthetic contract specs (P1-I10);
+# tests/integration the database helpers (P2-I01).
+pythonpath = ["tools", "tests/golden", "tests/fixtures/specs", "tests/integration"]
 # --disable-socket: no test may use the network (PHASE1_TEST_STRATEGY, pytest-socket).
 addopts = ["-ra", "--strict-markers", "--strict-config", "--disable-socket"]
 xfail_strict = true
@@ -128,7 +135,7 @@ filterwarnings = ["error"]
 # Run with: uv run nox -s contracts
 [tool.importlinter]
 root_package = "qeq"
-include_external_packages = false
+include_external_packages = true  # needed by C11
 
 [[tool.importlinter.contracts]]
 id = "C1"
@@ -242,6 +249,30 @@ type = "forbidden"
 source_modules = ["qeq"]
 forbidden_modules = ["qeq.bootstrap"]
 as_packages = false
+
+# C11: third-party packages stay inside the adapter that owns them (P2-D23, P2-I01).
+# The source is the whole package, so a new module is covered without a change here. The
+# imports inside qeq.infra.db are removed from the graph first, so that an importer of
+# qeq.infra.db is not reported for reaching sqlalchemy through it.
+[[tool.importlinter.contracts]]
+id = "C11-db"
+name = "C11 only qeq.infra.db imports sqlalchemy, alembic or psycopg"
+type = "forbidden"
+source_modules = ["qeq"]
+forbidden_modules = ["sqlalchemy", "alembic", "psycopg"]
+ignored_imports = [
+    "qeq.infra.db.** -> sqlalchemy",
+    "qeq.infra.db.** -> alembic",
+    "qeq.infra.db.** -> psycopg",
+]
+unmatched_ignored_imports_alerting = "none"
+
+[[tool.importlinter.contracts]]
+id = "C11-later"
+name = "C11 nothing imports httpx, requests or pandas yet"
+type = "forbidden"
+source_modules = ["qeq"]
+forbidden_modules = ["httpx", "requests", "pandas"]
 
 # C9: the directed dependency graph of SYSTEM_ARCHITECTURE §5.2, one contract per
 # package. Each package may directly import only the packages the graph allows it.

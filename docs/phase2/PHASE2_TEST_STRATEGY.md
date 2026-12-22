@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). Only the two planning tests in `tests/planning/` exist. No product test described here exists or has been run |
-| Version | 0.3.0 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). Of the product tests described here, only those of P2-I01 exist (in review) |
+| Version | 0.3.1 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Parent | `TESTING_STRATEGY.md`; this document specialises it for Phase 2 and keeps all of `PHASE1_TEST_STRATEGY.md` in force |
 | Related | [Tasks](PHASE2_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
@@ -158,6 +158,7 @@ The `evidence` session gains the database version, migration revision, canary ta
 
 | Version | Change |
 |---|---|
+| 0.3.1 (2026-12-22) | Status: P2-I01 in review. No other change |
 | 0.3.0 (2026-12-22) | Merge gates referenced; the design model does not count towards them. Canaries unchanged |
 | 0.2.0 (2026-12-22) | Canaries now give set-up, exact expected outcome, test file and increment (review condition 8). Properties added for the three times, vintage selection, effective dates, raw immutability and batch-independent snapshot IDs. Planning tests described |
 | 0.1.0 (2026-12-22) | Initial planning version |
