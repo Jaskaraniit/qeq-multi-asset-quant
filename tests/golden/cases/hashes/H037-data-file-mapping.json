@@ -1,0 +1,15 @@
+{
+  "id": "H037-data-file-mapping",
+  "description": "Canonical instance of qeq.data.file_mapping v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.file_mapping",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"columns\":[{\"factor\":\"1\",\"source\":\"code\",\"target\":\"code\"},{\"factor\":\"1\",\"source\":\"session_date\",\"target\":\"session_date\"},{\"factor\":\"1\",\"source\":\"open\",\"target\":\"open\"},{\"factor\":\"1\",\"source\":\"high\",\"target\":\"high\"},{\"factor\":\"1\",\"source\":\"low\",\"target\":\"low\"},{\"factor\":\"1\",\"source\":\"close\",\"target\":\"close\"},{\"factor\":\"1\",\"source\":\"volume\",\"target\":\"volume\"}],\"currency\":\"INR\",\"date_format\":\"%Y-%m-%d\",\"delimiter\":\",\",\"encoding\":\"utf-8\",\"format\":\"csv\",\"ignored\":[\"note\"],\"mapping_id\":\"syn/1\",\"venue\":\"XNSE\"},\"schema\":\"qeq.data.file_mapping\",\"schema_version\":1}",
+    "sha256": "4642814a36351f414defc5b0a8c541ec8d8f5464d1aa345c386fd36b1d8216b1"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

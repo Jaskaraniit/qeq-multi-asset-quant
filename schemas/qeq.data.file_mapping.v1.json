@@ -1,0 +1,93 @@
+{
+  "$id": "qeq:qeq.data.file_mapping:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "factor": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "factor",
+              "source",
+              "target"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "currency": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "date_format": {
+          "type": "string"
+        },
+        "delimiter": {
+          "type": "string"
+        },
+        "encoding": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "ignored": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mapping_id": {
+          "type": "string"
+        },
+        "venue": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "columns",
+        "currency",
+        "date_format",
+        "delimiter",
+        "encoding",
+        "format",
+        "ignored",
+        "mapping_id",
+        "venue"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.file_mapping"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.file_mapping v1",
+  "type": "object"
+}

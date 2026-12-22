@@ -26,6 +26,7 @@ from qeq.data.model.dataset import (
     check_declaration,
     gaps,
 )
+from qeq.data.model.rows import MAPPING_SCHEMA, FileMapping
 
 __all__ = ["DATASET_KINDS", "Datasets"]
 
@@ -58,13 +59,21 @@ AVAILABILITY_RULE: Final = FactKind[AvailabilityRule](
     columns=lambda r: {"rule_id": r.rule_id},
     key=("rule_id",),
 )
+MAPPING: Final = FactKind[FileMapping](
+    table="file_mapping",
+    schema=MAPPING_SCHEMA,
+    version=1,
+    record_type=FileMapping,
+    columns=lambda r: {"mapping_id": r.mapping_id},
+    key=("mapping_id",),
+)
 ASSESSMENT: Final = _versioned(
     "dataset_assessment", ASSESSMENT_SCHEMA, DatasetAssessment, "dataset_id", lambda r: r.version
 )
 APPROVAL: Final = _versioned(
     "dataset_approval", APPROVAL_SCHEMA, ApprovalDecision, "dataset_id", lambda r: r.version
 )
-DATASET_KINDS: Final = (PROVIDER, DECLARATION, AVAILABILITY_RULE, ASSESSMENT, APPROVAL)
+DATASET_KINDS: Final = (PROVIDER, DECLARATION, AVAILABILITY_RULE, MAPPING, ASSESSMENT, APPROVAL)
 
 
 def _refused(message: str, reason: str, **details: str) -> DataValidationError:
@@ -94,12 +103,20 @@ class Datasets:
 
     def add_rule(self, rule: AvailabilityRule) -> None:
         """A rule never changes under its name; a change needs a new version."""
-        stored = self._store.history(AVAILABILITY_RULE, rule_id=rule.rule_id)
+        self._once(AVAILABILITY_RULE, rule, rule_id=rule.rule_id)
+
+    def add_mapping(self, mapping: FileMapping) -> None:
+        """The same holds for a mapping."""
+        self._once(MAPPING, mapping, mapping_id=mapping.mapping_id)
+
+    def _once[T](self, kind: FactKind[T], record: T, **key: Column) -> None:
+        stored = self._store.history(kind, **key)
         if not stored:
-            self._store.append(AVAILABILITY_RULE, rule)
-        elif stored[0].record != rule:
+            self._store.append(kind, record)
+        elif stored[0].record != record:
+            name = next(iter(key.values()))
             raise ConflictError(
-                f"{rule.rule_id} is stored with other terms", details={"reason": "rule_changed"}
+                f"{name} is stored with other terms", details={"reason": "changed_terms"}
             )
 
     def register(self, declaration: DatasetDeclaration, assessment: DatasetAssessment) -> None:
@@ -163,6 +180,9 @@ class Datasets:
 
     def rule(self, rule_id: str) -> AvailabilityRule:
         return self._latest(AVAILABILITY_RULE, "availability rule", rule_id=rule_id)
+
+    def mapping(self, mapping_id: str) -> FileMapping:
+        return self._latest(MAPPING, "mapping", mapping_id=mapping_id)
 
     def assessment(self, dataset_id: str) -> DatasetAssessment:
         return self._latest(ASSESSMENT, "assessment", dataset_id=dataset_id)

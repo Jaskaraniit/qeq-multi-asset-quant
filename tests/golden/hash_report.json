@@ -32,6 +32,7 @@
   "schema:qeq.data.dataset_assessment": "3708a7c4dae45819827cf64202f25060365c22fd1718713e793b7fa3a87aaa53",
   "schema:qeq.data.dataset_declaration": "1bd765fe6ba7a915346d37ff10c410c06c9037051f38ee5260d90dc3bc67d11c",
   "schema:qeq.data.field_availability": "77bddc06251c30ad5c29b867e891d6e3143a910c1079ecfc995c6a421ae92c99",
+  "schema:qeq.data.file_mapping": "4642814a36351f414defc5b0a8c541ec8d8f5464d1aa345c386fd36b1d8216b1",
   "schema:qeq.data.group_membership": "22a7cebbb6227af5b247bf8748a504b514e6e9e8bbe7d79305ff992b46720118",
   "schema:qeq.data.ingest_batch": "62f1def4817094d869b793ec5da3f43622ee63da27fc1ceb646ab2fd3c36da49",
   "schema:qeq.data.listing_spec": "5ae6b028212d72b1ca5a58b24aa86a6afc6d1583dd12426fd842167ae5de0664",
