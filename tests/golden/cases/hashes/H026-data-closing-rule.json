@@ -1,0 +1,15 @@
+{
+  "id": "H026-data-closing-rule",
+  "description": "Canonical instance of qeq.data.closing_rule v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.closing_rule",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"group\":\"\",\"method\":\"average_last_30_minutes\",\"mic\":\"XNSE\",\"scope\":\"all\",\"source\":null,\"status\":\"unverified\",\"valid_from\":\"2015-01-01\",\"valid_to\":null},\"schema\":\"qeq.data.closing_rule\",\"schema_version\":1}",
+    "sha256": "41508ca49dba45bf3171e4beebaa19e560749a4cb988ec4a7b1b0aebbdeb3417"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

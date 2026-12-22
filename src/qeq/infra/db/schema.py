@@ -209,6 +209,59 @@ _current(
     Column("valid_from", Date, nullable=False),
     Column("valid", DATERANGE, nullable=False),
 )
+fact_table(
+    "trading_calendar",
+    ("calendar_id", "calendar_version"),
+    _text("calendar_id"),
+    Column("calendar_version", Integer, nullable=False),
+    _text("mic", ForeignKey("ref.exchange.mic")),
+    Column("first_day", Date, nullable=False),
+    Column("last_day", Date, nullable=False),
+)
+fact_table(
+    "session",
+    ("calendar_id", "session_date"),
+    _text("calendar_id"),
+    Column("session_date", Date, nullable=False),
+    Column("calendar_version", Integer, nullable=False),
+    _text("kind"),
+    Column("opens_at", DateTime(timezone=True)),
+    Column("closes_at", DateTime(timezone=True)),
+)
+_rule = fact_table(
+    "closing_price_rule",
+    ("mic", "scope", "trading_group", "valid_from"),
+    _text("mic", ForeignKey("ref.exchange.mic")),
+    _text("scope"),
+    _text("trading_group"),
+    _text("method"),
+    *_range(),
+)
+_current(
+    _rule,
+    ("mic", "scope", "trading_group", "valid_from"),
+    _text("mic"),
+    _text("scope"),
+    _text("trading_group"),
+    Column("valid_from", Date, nullable=False),
+    Column("valid", DATERANGE, nullable=False),
+)
+_member = fact_table(
+    "trading_group_member",
+    ("listing_id", "trading_group", "valid_from"),
+    _uuid("listing_id", ForeignKey("ref.listing_current.listing_id")),
+    _text("trading_group"),
+    Column("member", Boolean, nullable=False),
+    *_range(),
+)
+_current(
+    _member,
+    ("listing_id", "trading_group", "valid_from"),
+    _uuid("listing_id"),
+    _text("trading_group"),
+    Column("valid_from", Date, nullable=False),
+    Column("valid", DATERANGE, nullable=False),
+)
 
 
 def table(name: str, schema: str = "ref") -> Table:

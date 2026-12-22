@@ -13,7 +13,8 @@ tests/golden/
     ├── serialization/         # P1-I06: canonical encoding and hashes (S001-S010); S011 since P2-I01
     ├── money/                 # P1-I08: currencies, money, FX rates, conversion (M001-M008)
     ├── assets/                # P1-I10: synthetic contract specs (A001-A005); P1-I11: sizing and exposure (A006-A011)
-    └── hashes/                # P1-I14: canonical instance of every P1 schema (H001-H020)
+    ├── calendar/              # P2-I04: sessions and their UTC times (C001-C002)
+    └── hashes/                # P1-I14: canonical instance of every P1 schema (H001-H020); H021-H027 for Phase 2
 ```
 
 One case is one UTF-8 JSON file, `cases/<area>/<id>.json`. The `id` must equal the file name and look like `S001-short-name`.

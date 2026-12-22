@@ -1,0 +1,15 @@
+{
+  "id": "H024-data-session",
+  "description": "Canonical instance of qeq.data.session v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.session",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"calendar_id\":\"syn\",\"calendar_version\":1,\"day\":\"2026-02-01\",\"kind\":\"special\",\"name\":\"Synthetic special session\",\"phases\":[{\"closes\":\"2026-02-01T10:00:00.000000Z\",\"name\":\"continuous\",\"opens\":\"2026-02-01T03:45:00.000000Z\"}],\"source\":\"doc-1\",\"status\":\"verified\"},\"schema\":\"qeq.data.session\",\"schema_version\":1}",
+    "sha256": "361dd0994ee934b55b90fb05634b5009a4a7f5cf635a6f159da2abaac16c5d92"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

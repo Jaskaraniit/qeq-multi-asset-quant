@@ -39,6 +39,8 @@ qeq = "qeq.bootstrap:main"
 [dependency-groups]
 # Development dependencies approved in P1-D14. Exact versions are pinned by uv.lock.
 dev = [
+    # Second opinion for the calendar seeds, never imported by qeq (P2-I04, P2-D13).
+    "exchange-calendars>=4.13",
     "hypothesis>=6.177",
     "import-linter>=2.18",
     "mypy>=2.5",

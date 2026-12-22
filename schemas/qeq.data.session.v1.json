@@ -1,0 +1,86 @@
+{
+  "$id": "qeq:qeq.data.session:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar_id": {
+          "type": "string"
+        },
+        "calendar_version": {
+          "type": "integer"
+        },
+        "day": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "phases": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "closes": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "opens": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "closes",
+              "name",
+              "opens"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "calendar_id",
+        "calendar_version",
+        "day",
+        "kind",
+        "name",
+        "phases",
+        "source",
+        "status"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.session"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.session v1",
+  "type": "object"
+}

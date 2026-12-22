@@ -19,8 +19,9 @@ from qeq.core.errors import ConflictError, DomainValidationError
 from qeq.core.ports import Clock
 from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import SystemClock
-from qeq.data.facts import Column, FactKind, check_exclusive, numbered
-from qeq.data.model.knowledge import FactTimes
+from qeq.data.calendars.repository import CALENDAR_KINDS, Calendars
+from qeq.data.facts import Column, FactKind, check_exclusive, many_numbered, numbered
+from qeq.data.model.knowledge import FactTimes, Recorder
 from qeq.data.pit.selection import Revision
 from qeq.data.reference import (
     REFERENCE_KINDS,
@@ -48,7 +49,7 @@ class MemoryStore:
     """Committed data, shared by the units of work made from it."""
 
     def __init__(self, registry: SchemaRegistry, clock: Clock | None = None) -> None:
-        for kind in REFERENCE_KINDS:
+        for kind in (*REFERENCE_KINDS, *CALENDAR_KINDS):
             if not registry.is_registered(kind.schema, kind.version):
                 raise DomainValidationError(
                     "registry",
@@ -90,6 +91,7 @@ class MemoryUnitOfWork:
         self.listings = Listings(self)
         self.symbols = ProviderSymbols(self)
         self.specs = ContractSpecs(self)
+        self.calendars = Calendars(self, Recorder(store.clock))
 
     def _open_tables(self) -> _Tables:
         if self._closed:
@@ -111,17 +113,27 @@ class MemoryUnitOfWork:
         if kind.exclusive:
             shared = self.history(kind, **{name: last[name] for name in kind.exclusive})
             check_exclusive(kind, (*shared, *new))
-        encode = self._store.registry.encode
-        rows += [
-            _Row(
-                kind.columns(item.record),
-                item.revision,
-                encode(kind.schema, kind.version, item.record).to_bytes(),
-                item.times,
-            )
-            for item in new
-        ]
+        rows += [self._row(kind, item) for item in new]
         return tuple(item.revision for item in new)
+
+    def _row[T](self, kind: FactKind[T], item: Revision[T]) -> _Row:
+        envelope = self._store.registry.encode(kind.schema, kind.version, item.record)
+        return _Row(kind.columns(item.record), item.revision, envelope.to_bytes(), item.times)
+
+    def append_many[T](
+        self,
+        kind: FactKind[T],
+        records: Sequence[Sequence[tuple[T, FactTimes | None]]],
+        **where: Column,
+    ) -> int:
+        rows = self._open_tables().setdefault(kind.table, [])
+        stored: dict[tuple[Column, ...], int] = {}
+        for row in rows:
+            key = kind.key_of(row.columns)
+            stored[key] = max(stored.get(key, 0), row.revision)
+        new = many_numbered(kind, records, stored, where, self._store.clock.now())
+        rows += [self._row(kind, item) for item in new]
+        return len(new)
 
     def history[T](self, kind: FactKind[T], **where: Column) -> tuple[Revision[T], ...]:
         rows = [

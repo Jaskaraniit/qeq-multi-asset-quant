@@ -1,0 +1,54 @@
+{
+  "id": "C002-us-sessions",
+  "description": "NYSE: a half day, a holiday, and the sessions around both clock changes of 2026",
+  "inputs": {
+    "calendar": "xnys",
+    "days": [
+      "2026-03-06",
+      "2026-03-09",
+      "2026-10-30",
+      "2026-11-02",
+      "2026-11-26",
+      "2026-11-27",
+      "2027-06-18"
+    ]
+  },
+  "expected": {
+    "days": {
+      "2026-03-06": {
+        "kind": "regular",
+        "open": "2026-03-06T14:30:00Z",
+        "close": "2026-03-06T21:00:00Z"
+      },
+      "2026-03-09": {
+        "kind": "regular",
+        "open": "2026-03-09T13:30:00Z",
+        "close": "2026-03-09T20:00:00Z"
+      },
+      "2026-10-30": {
+        "kind": "regular",
+        "open": "2026-10-30T13:30:00Z",
+        "close": "2026-10-30T20:00:00Z"
+      },
+      "2026-11-02": {
+        "kind": "regular",
+        "open": "2026-11-02T14:30:00Z",
+        "close": "2026-11-02T21:00:00Z"
+      },
+      "2026-11-26": {
+        "kind": "closed"
+      },
+      "2026-11-27": {
+        "kind": "half_day",
+        "open": "2026-11-27T14:30:00Z",
+        "close": "2026-11-27T18:00:00Z"
+      },
+      "2027-06-18": {
+        "kind": "closed"
+      }
+    }
+  },
+  "tolerance_tier": "exact",
+  "provenance": "New York times 09:30-16:00 and 13:00 from the NYSE Group calendar; converted to UTC by hand: minus 5 hours of offset in winter, minus 4 between 2026-03-08 and 2026-11-01",
+  "status": "proposed"
+}

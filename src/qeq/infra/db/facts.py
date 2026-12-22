@@ -16,7 +16,7 @@ from hashlib import sha256
 from types import TracebackType
 from typing import Any, Final, Self, cast
 
-from sqlalchemy import Connection, Engine, Row, select, update
+from sqlalchemy import Connection, Engine, Row, func, select, update
 from sqlalchemy.dialects.postgresql import Range, insert
 from sqlalchemy.exc import DBAPIError
 
@@ -25,15 +25,17 @@ from qeq.core.errors import ConflictError
 from qeq.core.ports import Clock
 from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import utc_instant
+from qeq.data.calendars.repository import Calendars
 from qeq.data.facts import (
     VALID_FROM,
     VALID_TO,
     Column,
     FactKind,
     check_exclusive,
+    many_numbered,
     numbered,
 )
-from qeq.data.model.knowledge import FactTimes
+from qeq.data.model.knowledge import FactTimes, Recorder
 from qeq.data.pit.selection import Revision
 from qeq.data.reference import ContractSpecs, Instruments, Listings, ProviderSymbols
 from qeq.infra.db.schema import STORE_VERSION, current_table, table
@@ -108,6 +110,7 @@ class PostgresUnitOfWork:
         self.listings = Listings(self)
         self.symbols = ProviderSymbols(self)
         self.specs = ContractSpecs(self)
+        self.calendars = Calendars(self, Recorder(store.clock))
 
     def connection(self) -> Connection:
         """The open transaction, for the other PostgreSQL adapters."""
@@ -147,6 +150,28 @@ class PostgresUnitOfWork:
                 )
         self.wrote()
         return tuple(item.revision for item in new)
+
+    def append_many[T](
+        self,
+        kind: FactKind[T],
+        records: Sequence[Sequence[tuple[T, FactTimes | None]]],
+        **where: Column,
+    ) -> int:
+        if current_table(kind.table) is not None:
+            raise ValueError(f"{kind.table} has a current-state table; use append_all")
+        source = table(kind.table)
+        keys = [source.c[name] for name in kind.key]
+        statement = select(*keys, func.max(source.c.revision)).group_by(*keys)
+        for name, value in where.items():
+            statement = statement.where(source.c[name] == value)
+        connection = self.connection()
+        stored = {tuple(row[:-1]): row[-1] for row in connection.execute(statement)}
+        new = many_numbered(kind, records, stored, where, self._store.clock.now())
+        if new:
+            with conflicts():
+                connection.execute(insert(source), [self._row(kind, item) for item in new])
+            self.wrote()
+        return len(new)
 
     def _row[T](self, kind: FactKind[T], item: Revision[T]) -> dict[str, object]:
         data = self._store.registry.encode(kind.schema, kind.version, item.record).to_bytes()
