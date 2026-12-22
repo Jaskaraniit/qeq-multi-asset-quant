@@ -1,0 +1,231 @@
+{
+  "$id": "qeq:qeq.data.listing_spec:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "type": "string"
+        },
+        "spec": {
+          "additionalProperties": false,
+          "properties": {
+            "effective_from": {
+              "type": "string"
+            },
+            "effective_to": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "exercise_style": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "expiry": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "exposure_basis": {
+              "type": "string"
+            },
+            "fractional": {
+              "type": "boolean"
+            },
+            "lot_size": {
+              "type": "string"
+            },
+            "margin_model_id": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "multiplier": {
+              "type": "string"
+            },
+            "option_right": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "price_convention": {
+              "type": "string"
+            },
+            "quantity_increment": {
+              "type": "string"
+            },
+            "quantity_unit": {
+              "type": "string"
+            },
+            "quote_currency": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "precision": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "kind",
+                "precision"
+              ],
+              "type": "object"
+            },
+            "settlement": {
+              "additionalProperties": false,
+              "properties": {
+                "currency": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "precision": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "kind",
+                    "precision"
+                  ],
+                  "type": "object"
+                },
+                "cycle_days": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "currency",
+                "cycle_days",
+                "type"
+              ],
+              "type": "object"
+            },
+            "strike": {
+              "additionalProperties": false,
+              "properties": {
+                "convention": {
+                  "type": "string"
+                },
+                "currency": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "precision": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "kind",
+                    "precision"
+                  ],
+                  "type": "object"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "convention",
+                "currency",
+                "value"
+              ],
+              "type": [
+                "null",
+                "object"
+              ]
+            },
+            "tick_table": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "lower": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "tick": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "lower",
+                  "tick"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "effective_from",
+            "effective_to",
+            "exercise_style",
+            "expiry",
+            "exposure_basis",
+            "fractional",
+            "lot_size",
+            "margin_model_id",
+            "multiplier",
+            "option_right",
+            "price_convention",
+            "quantity_increment",
+            "quantity_unit",
+            "quote_currency",
+            "settlement",
+            "strike",
+            "tick_table"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "listing_id",
+        "spec"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.listing_spec"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.listing_spec v1",
+  "type": "object"
+}

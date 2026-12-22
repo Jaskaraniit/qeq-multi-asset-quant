@@ -66,7 +66,7 @@ uv run pre-commit install   # optional
 | `schema_drift` | JSON Schema drift (`tools/export_schemas.py --check`): the committed `schemas/` must equal the export of every registered P1 type, so an encoded form cannot change without a schema-version decision | P1-I14 |
 | `docs_check` | Documentation consistency (`tools/check_docs.py`, `docs/TESTING_STRATEGY.md` §9) | P1-I02 |
 | `tests` | pytest without the database tests (network blocked by pytest-socket) | P1-I01 |
-| `coverage` | Line and branch coverage of `src/qeq` and `tools/`; per-module floors read from `docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md` §4 by `tools/check_coverage.py` | P1-I03 |
+| `coverage` | Line and branch coverage of `src/qeq` and `tools/`; per-module floors read from §4 of both phases' acceptance criteria by `tools/check_coverage.py`. Runs every test, so it needs PostgreSQL 17 (P2-I03) | P1-I03 |
 | `integration` | `tests/integration/` on a real PostgreSQL 17: server guard, engine, append-only protection, range constraints. No server is an error, never a skip | P2-I01 |
 | `migrations` | `tests/integration/migrations/` on a real PostgreSQL 17: empty database, repeated and simultaneous upgrades, refused downgrades, creating a migration, no schema drift | P2-I01 |
 | `lock_check` | `uv lock --check`: `uv.lock` matches `pyproject.toml` | P1-I01 |

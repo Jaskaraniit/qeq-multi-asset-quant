@@ -1,7 +1,8 @@
 """Append-only protection on a real server (P2-I01; AC-P2-02 in part, P2-D07).
 
 The tables are probes that exist only in these tests: P2-I01 creates none. The checks
-bypass every QEQ adapter and send SQL directly.
+bypass every QEQ adapter and send SQL directly. The real tables are checked through the
+catalog, so a new table without protection fails here.
 """
 
 from __future__ import annotations
@@ -11,9 +12,20 @@ from db_support import APPEND_ONLY, NO_PRIVILEGE, connect, refused, rows, run
 from sqlalchemy import Connection
 from sqlalchemy.engine import URL
 
-#: Tables that the application may update (P2-D07: current-state tables). None exists yet;
-#: an increment that adds one names it here, and its reviewer sees it.
-CURRENT_STATE_TABLES: frozenset[str] = frozenset()
+from qeq.infra.db import schema
+
+#: Tables that the application may update (P2-D07: current-state tables). An increment that
+#: adds one names it here, and its reviewer sees it.
+CURRENT_STATE_TABLES: frozenset[str] = frozenset(
+    {
+        "ref.store_version",
+        "ref.instrument_current",
+        "ref.listing_current",
+        "ref.instrument_identifier_current",
+        "ref.provider_symbol_current",
+        "ref.contract_spec_current",
+    }
+)
 
 PROBE = "catalog.probe"
 CHANGES = {
@@ -73,6 +85,12 @@ def _unprotected(connection: Connection) -> set[str]:
 def test_every_table_in_the_migrated_database_is_protected(database: URL) -> None:
     with connect(database) as admin:
         assert _unprotected(admin) == set()
+        stored = "SELECT schemaname || '.' || tablename FROM pg_tables "
+        found = {name for (name,) in rows(admin, stored + "WHERE schemaname IN ('ref', 'catalog')")}
+        assert found >= CURRENT_STATE_TABLES == schema.CURRENT_STATE_TABLES
+        rights = "SELECT has_table_privilege('qeq_app', '{}', 'DELETE, TRUNCATE, TRIGGER')"
+        for name in sorted(CURRENT_STATE_TABLES):
+            assert rows(admin, rights.format(name)) == [(False,)]
 
 
 def test_the_check_finds_an_unprotected_table(probe: URL) -> None:

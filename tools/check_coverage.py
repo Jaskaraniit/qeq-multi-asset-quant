@@ -1,16 +1,17 @@
-"""QEQ coverage gate (P1-I03): per-module floors from PHASE1_ACCEPTANCE_CRITERIA §4.
+"""QEQ coverage gate (P1-I03, P2-I03): per-module floors from the acceptance criteria.
 
-Reads the floors from the table in ``docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md`` §4
-(the single source of truth) and a coverage.py JSON report, and checks every measured
-file against the floor of the row that names it:
+Reads the floors from the tables in §4 of ``docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md``
+and ``docs/phase2/PHASE2_ACCEPTANCE_CRITERIA.md`` (the single source of truth) and a
+coverage.py JSON report, and checks every measured file against the row that names it:
 
 * ```qeq.core.money``` names ``src/qeq/core/money.py`` or the package ``src/qeq/core/money/``;
 * ```qeq.assets.*``` names every file under ``src/qeq/assets/``;
 * ```tools/``` names every file under ``tools/``.
 
-Each file must meet both its line and its branch floor (a file with no branches has 100 %
-branch coverage). A file in no row is reported with "no floor" and never fails. A row
-whose modules do not exist yet is skipped; it applies automatically once they do.
+If rows of both phases name a file, the first in that order applies. Each file must meet
+both its line and its branch floor (a file with no branches has 100 % branch coverage). A
+file in no row is reported with "no floor" and never fails. A row whose modules do not
+exist yet is skipped; it applies automatically once they do.
 
 Usage::
 
@@ -29,7 +30,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-CRITERIA = Path("docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md")
+CRITERIA = (
+    Path("docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md"),
+    Path("docs/phase2/PHASE2_ACCEPTANCE_CRITERIA.md"),
+)
 
 
 @dataclass(frozen=True)
@@ -122,10 +126,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="QEQ per-module coverage gate")
     parser.add_argument("--report", type=Path, required=True, help="coverage.py JSON report")
-    parser.add_argument("--criteria", type=Path, default=root / CRITERIA)
+    parser.add_argument("--criteria", type=Path, action="append", help="default: both phases")
     args = parser.parse_args(argv)
     try:
-        floors = parse_floors(args.criteria.read_text(encoding="utf-8"))
+        floors = [
+            floor
+            for path in args.criteria or [root / criteria for criteria in CRITERIA]
+            for floor in parse_floors(path.read_text(encoding="utf-8"))
+        ]
         files = parse_report(json.loads(args.report.read_text(encoding="utf-8")))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"error: {exc}", file=sys.stderr)

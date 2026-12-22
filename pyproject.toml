@@ -125,6 +125,8 @@ pythonpath = ["tools", "tests/golden", "tests/fixtures/specs", "tests/integratio
 # --disable-socket: no test may use the network (PHASE1_TEST_STRATEGY, pytest-socket).
 addopts = ["-ra", "--strict-markers", "--strict-config", "--disable-socket"]
 xfail_strict = true
+# Set automatically (tests/integration/database_fixtures.py), never by hand.
+markers = ["database: needs a PostgreSQL 17 server (P2-D08); an error without one"]
 filterwarnings = ["error"]
 
 # --------------------------------------------------------------------------- import-linter
