@@ -305,6 +305,10 @@ fact_table(
     _text("state"),
     schema="catalog",
 )
+_commit = fact_table(
+    "batch_commit", ("batch_id",), _text("batch_id"), _text("dataset_id"), schema="catalog"
+)
+Index(None, _commit.c.dataset_id)
 _file = fact_table(
     "curated_file",
     ("path",),

@@ -1,0 +1,112 @@
+{
+  "$id": "qeq:qeq.data.batch_commit:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "complete": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "last": {
+                "type": "string"
+              },
+              "venue": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "first",
+              "last",
+              "venue"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "corrected": {
+          "type": "integer"
+        },
+        "correction": {
+          "type": "string"
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "document": {
+          "additionalProperties": false,
+          "properties": {
+            "published": {
+              "type": "string"
+            },
+            "reference": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "published",
+            "reference"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "first": {
+          "type": "integer"
+        },
+        "outdated": {
+          "type": "integer"
+        },
+        "received_at": {
+          "type": "string"
+        },
+        "rule_set": {
+          "type": "string"
+        },
+        "unchanged": {
+          "type": "integer"
+        },
+        "withdrawn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batch_id",
+        "complete",
+        "corrected",
+        "correction",
+        "dataset_id",
+        "document",
+        "first",
+        "outdated",
+        "received_at",
+        "rule_set",
+        "unchanged",
+        "withdrawn"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.batch_commit"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.batch_commit v1",
+  "type": "object"
+}
