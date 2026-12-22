@@ -92,6 +92,7 @@ def data_commands(config_file: str | None, environ: Mapping[str, str]) -> Iterat
     """The data commands, connected to the database and to the folder ``QEQ_DATA_ROOT``."""
     # Imported here: only these commands need PostgreSQL and Arrow.
     from qeq.app.market_data import MarketData
+    from qeq.core.ids import SystemRandomSource, Uuid7Generator
     from qeq.core.time import SystemClock
     from qeq.infra.db.engine import create_engine_from
     from qeq.infra.db.facts import PostgresStore
@@ -114,6 +115,7 @@ def data_commands(config_file: str | None, environ: Mapping[str, str]) -> Iterat
             FileRawStore(Path(root), registry),
             FileCuratedStore(Path(root)),
             clock,
+            Uuid7Generator(clock, SystemRandomSource()),
         )
         yield _Commands(data)
     finally:

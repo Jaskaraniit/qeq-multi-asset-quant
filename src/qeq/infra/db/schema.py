@@ -262,6 +262,24 @@ _current(
     Column("valid_from", Date, nullable=False),
     Column("valid", DATERANGE, nullable=False),
 )
+_action = fact_table(
+    "corporate_action",
+    ("ca_id",),
+    _uuid("ca_id"),
+    _uuid("instrument_id", ForeignKey("ref.instrument_current.instrument_id")),
+    _text("type"),
+    Column("ex_date", Date, nullable=False),
+    Column("cancelled", Boolean, nullable=False),
+)
+Index(None, _action.c.instrument_id)
+_reference = fact_table(
+    "action_reference",
+    ("dataset_id", "reference"),
+    _text("dataset_id"),
+    _text("reference"),
+    _uuid("ca_id"),
+)
+Index(None, _reference.c.ca_id)
 
 
 for _name, _owner in (

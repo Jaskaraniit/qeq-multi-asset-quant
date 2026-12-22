@@ -69,6 +69,8 @@ class DatasetKind(StrEnum):
     ADJUSTED_BY_PROVIDER = "adjusted_by_provider"
     FX_FIXING = "fx_fixing"
     RATE_SERIES = "rate_series"
+    CORPORATE_ACTION = "corporate_action"
+    UNIVERSE = "universe"
 
 
 class AdjustmentBasis(StrEnum):

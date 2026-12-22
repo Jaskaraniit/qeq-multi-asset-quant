@@ -132,7 +132,12 @@ from qeq.data.model.quality import (
     Severity,
     register_quality_types,
 )
-from qeq.data.model.reference import ListingSpec, ProviderSymbol, register_reference_types
+from qeq.data.model.reference import (
+    ActionReference,
+    ListingSpec,
+    ProviderSymbol,
+    register_reference_types,
+)
 from qeq.data.model.rows import FileFormat, FileMapping, MappedColumn, register_row_types
 from qeq.data.model.sessions import (
     CalendarVersion,
@@ -187,6 +192,7 @@ P1_SCHEMAS: Final = (
 
 #: Schemas and schema versions that Phase 2 adds. Phase 1's entries never change.
 P2_SCHEMAS: Final = (
+    ("qeq.data.action_reference", 1),
     ("qeq.data.approval_decision", 1),
     ("qeq.data.availability_rule", 1),
     ("qeq.data.batch_commit", 1),
@@ -512,6 +518,7 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
     listing_id = ListingId(_uid(2))
     spec = cast(ContractSpec, canonical_instances()["qeq.assets.contract_spec"])
     option = cast(ContractSpec, rich_instances()["qeq.assets.contract_spec"])
+    reference = ActionReference("syn-actions", "17", CorporateActionId(_uid(6)))
     code = ProviderSymbol("nse-eod", "SYNEQ", listing_id, date(2026, 1, 1))
     return {
         ("qeq.data.corporate_action", 2): (split, dividend),
@@ -519,6 +526,7 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
             ListingSpec(listing_id, spec),
             ListingSpec(listing_id, option),
         ),
+        ("qeq.data.action_reference", 1): (reference, replace(reference, reference="CA/2024-17")),
         ("qeq.data.provider_symbol", 1): (code, replace(code, valid_to=date(2027, 1, 1))),
         **_calendar_instances(),
         **_dataset_instances(),

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -175,6 +175,10 @@ Intraday bars (`bar_intraday`, P11) add `bar_start`, `bar_end`, `interval`. Quot
 ### 4.8 Corporate actions
 
 `corporate_action`: `ca_id`, `instrument_id`, `type` (cash_dividend, stock_dividend, split, reverse_split, bonus, rights, spin_off, merger_cash, merger_stock, symbol_change, delisting, special_dividend, return_of_capital), `announcement_date`, `ex_date`, `record_date`, `pay_date`, `ratio_numerator/denominator`, `cash_amount`, `cash_currency`, `new_instrument_id` (spin-offs/mergers), `withholding_tax_rate` (nullable), `recorded_at`, `batch_id`, `revision`. Schema version 2 (P2-I02) adds `available_at`, `availability_class`, `availability_rule`, `cancelled` and `cash_basis` (whether a cash amount refers to shares before or after a split with the same ex-date). Version 1 records decode with availability `UNKNOWN`. Processing is specified in §8.
+
+A ratio says how many shares there are **after** the action for how many **before** it. A split of one share into two is 2:1, and so is a bonus of one new share for each share held, although exchanges announce that bonus as 1:1. A split, bonus or stock dividend that adds no shares is refused.
+
+Actions come from files in the layout `qeq-actions/1` (P2-I11). The file's own `reference` identifies the action, so a later file can change or cancel it. When a revision became public: the end of its announcement day; without one, the close of the session before the ex-date; for a change, the end of the day in `changed_on`, or without it the receipt. If QEQ received the file earlier than that, the receipt counts, class `OBSERVED`. The same action from two datasets is refused, because it would be applied twice.
 
 ### 4.9 Portfolio and trading entities (P5 for simulated, P9 for real)
 
@@ -388,6 +392,13 @@ Each rule has an ID, a version, a severity (`blocking` / `warning` / `info`) and
 | V11 volume anomaly | Volume > 50 × rolling median | info |
 | V12 cross-source | Differences vs. a second source beyond tolerance (when available) | warning |
 
+V06 to V12 look at stored bars and only report: issues are stored, the bars stay as they are. Their thresholds are conventions. They have a name (`statistics/1`) and appear in every report. A rule that could not run is named with the reason. Details:
+
+- V06 raises one issue for each gap, at its first session.
+- V08 removes the effect of recorded actions first. The move must be larger than 5 % and than 10 times the median absolute deviation of the last 60 returns, of which at least 20 must exist.
+- V09 works in both directions: a jump like a common ratio without a recorded action, and a recorded split that the price does not show.
+- V10 runs only for listings whose band is given with its source.
+
 Missing data is **never** forward-filled in curated storage. Engines receive explicit missing markers and apply the policy in QUANT §4.6 or BT §6.6.
 
 ## 8. Corporate-action processing (ADR-0009)
@@ -440,6 +451,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.12.0 (2026-12-22) | §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16) |
 | 0.11.0 (2026-12-22) | §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06) |
 | 0.10.0 (2026-12-22) | §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16) |
 | 0.9.0 (2026-12-22) | §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23) |
