@@ -69,6 +69,22 @@ def test_real_acceptance_criteria_floors() -> None:
     assert floors["qeq.assets.*"] == (90.0, 80.0)
 
 
+def test_the_floors_of_both_phases_apply_by_default(tmp_path: Path) -> None:
+    path = tmp_path / "report.json"
+    pit = {"src/qeq/data/pit/selection.py": report(x_py=(100, 94, 0, 0))["files"]["x.py"]}
+    path.write_text(json.dumps({"files": pit}), encoding="utf-8")
+    assert cc.main(["--report", str(path)]) == 1  # Phase 2 floor: 95 %
+    text = (REPO_ROOT / "docs/phase2/PHASE2_ACCEPTANCE_CRITERIA.md").read_text(encoding="utf-8")
+    phase_2 = {f.pattern: (f.line, f.branch) for f in cc.parse_floors(text)}
+    phase_1 = cc.parse_floors(
+        (REPO_ROOT / "docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md").read_text(encoding="utf-8")
+    )
+    for floor in phase_1:  # a Phase 1 row that comes first is never the weaker one
+        line, branch = phase_2.get(floor.pattern, (0.0, 0.0))
+        assert floor.line >= line
+        assert (floor.branch or 0.0) >= (branch or 0.0)
+
+
 @pytest.mark.parametrize(
     ("pattern", "path", "expected"),
     [

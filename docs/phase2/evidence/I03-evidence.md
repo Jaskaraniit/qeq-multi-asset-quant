@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **In review.** Written by the implementer; not reviewed independently and not accepted |
-| Version | 0.1.0 (2026-12-22) |
+| Version | 0.1.1 (2026-12-22) |
 
 ## Contract suites
 
@@ -26,6 +26,14 @@ The Phase 1 file changed only in its list of store factories and one import. No 
 | Stored bytes match their hash and typed columns; the current state equals the history; five kinds of planted damage are found | `tests/integration/test_reference_database.py` |
 | The three times are enforced by database checks | Same file, 12 cases |
 | Only named current-state tables can be updated by the application, and never deleted from | `tests/integration/test_append_only.py` |
+
+## Coverage
+
+The first CI run of this increment (51172510376) failed the coverage floors on both platforms: the coverage session left out the tests that need a database, so the PostgreSQL adapter looked untested (30.5 % of lines). No floor was changed and no module was exempted. Now:
+
+- the coverage session and the evidence pack measure every test, with and without a database, and CI runs that session after PostgreSQL has started;
+- `tools/check_coverage.py` also reads the Phase 2 floors, which nothing enforced before;
+- `qeq.data.model.reference` got its own unit tests, because 85.9 % was a real gap.
 
 ## Not tested here
 

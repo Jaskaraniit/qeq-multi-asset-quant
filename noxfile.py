@@ -156,17 +156,19 @@ def tests(session: nox.Session) -> None:
 
 @nox.session(python=False)
 def coverage(session: nox.Session) -> None:
-    """Line and branch coverage with per-module floors (PHASE1_ACCEPTANCE_CRITERIA §4).
+    """Line and branch coverage with per-module floors (acceptance criteria §4 of both phases).
 
     Introduced by P1-I03. Floors are read from the acceptance criteria by
-    tools/check_coverage.py; the HTML-free JSON report is kept in reports/.
+    tools/check_coverage.py; the HTML-free JSON report is kept in reports/. Since P2-I03
+    this runs every test, including those that need PostgreSQL 17: without them the
+    database adapters would look untested.
     """
     reports = ROOT / "reports"
     reports.mkdir(exist_ok=True)
     report = reports / "coverage.json"
+    session.run(sys.executable, str(ROOT / "tools" / "check_database.py"), external=True)
     session.run(
         "pytest",
-        *WITHOUT_DATABASE,
         "--cov=src/qeq",
         "--cov=tools",
         "--cov-branch",
@@ -492,6 +494,15 @@ def evidence(session: nox.Session) -> None:
     out = ROOT / "evidence" / f"{stamp}-{commit[:12]}"
     out.mkdir(parents=True, exist_ok=True)
     py = sys.executable
+    # Each test step adds to the same measurement; the last report covers all of them.
+    measure = [
+        "--cov=src/qeq",
+        "--cov=tools",
+        "--cov-branch",
+        "--cov-append",
+        f"--cov-report=json:{out / 'coverage.json'}",
+    ]
+    (ROOT / ".coverage").unlink(missing_ok=True)
     steps: list[tuple[str, int, str]] = [
         ("clean-tree", 0 if not status.strip() else 1, status.strip() or "clean")
     ]
@@ -507,18 +518,8 @@ def evidence(session: nox.Session) -> None:
                 "-p",
                 "no:cacheprovider",
                 f"--junitxml={out / 'junit.xml'}",
-                "--cov=qeq",
-                "--cov=tools",
-                "--cov-branch",
-                f"--cov-report=json:{out / 'coverage.json'}",
+                *measure,
             ],
-            out,
-        )
-    )
-    steps.append(
-        _step(
-            "coverage-floors",
-            [py, "tools/check_coverage.py", "--report", str(out / "coverage.json")],
             out,
         )
     )
@@ -527,8 +528,15 @@ def evidence(session: nox.Session) -> None:
         ("migrations", [MIGRATION_TESTS]),
     ):
         junit = f"--junitxml={out / f'junit-{name}.xml'}"
-        command = [py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *selection, junit]
+        command = [py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *selection, junit, *measure]
         steps.append(_step(name, command, out))
+    steps.append(
+        _step(
+            "coverage-floors",
+            [py, "tools/check_coverage.py", "--report", str(out / "coverage.json")],
+            out,
+        )
+    )
     steps.append(_step("contracts", ["lint-imports"], out))
     steps.append(_step("docs", [py, "tools/check_docs.py"], out))
     steps.append(_step("audit", [py, "-m", "nox", "-s", "audit"], out))

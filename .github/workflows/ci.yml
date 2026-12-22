@@ -86,9 +86,6 @@ jobs:
       - name: Tests without a database (pytest)
         run: uv run --locked nox -s tests
 
-      - name: Coverage floors (PHASE1_ACCEPTANCE_CRITERIA section 4)
-        run: uv run --locked nox -s coverage
-
       # PostgreSQL 17 (P2-I01, P2-D08). Both servers use UTF-8 and the built-in C.UTF-8
       # locale, listen on 127.0.0.1 only and get a random password for this run. A server
       # that does not start, or is not version 17, fails the job; nothing is skipped.
@@ -130,6 +127,10 @@ jobs:
 
       - name: Migration tests (PostgreSQL 17)
         run: uv run --locked nox -s migrations
+
+      # Measures every test, with and without a database (P2-I03).
+      - name: Coverage floors (acceptance criteria section 4, both phases)
+        run: uv run --locked nox -s coverage
 
       - name: Lockfile check (uv lock --check)
         run: uv run --locked nox -s lock_check
