@@ -37,7 +37,7 @@ def _include_name(name: str | None, type_: str, _: Any) -> bool:
     return type_ != "schema" or name is None or name in SCHEMAS
 
 
-def _report(*, step: Any, **_: Any) -> None:
+def _report(ctx: Any, step: Any, heads: Any, run_args: Any) -> None:
     """Say which migration was applied; Alembic itself is silent without a logging setup."""
     context.config.print_stdout("Applied migration %s", step.up_revision_id)
 

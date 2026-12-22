@@ -182,8 +182,10 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             QEQ_POSTGRES_PASSWORD=unused docker compose --file deploy/compose/postgres.yml logs --tail 200
-          else
+          elif [ -f "$RUNNER_TEMP/qeq-postgres.log" ]; then
             tail -n 200 "$RUNNER_TEMP/qeq-postgres.log"
+          else
+            echo "the server was not started"
           fi
 
       - name: Upload test report
