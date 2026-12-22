@@ -75,6 +75,7 @@ from qeq.core.quantity import (
     register_quantity_types,
 )
 from qeq.core.serialization import SchemaRegistry
+from qeq.core.time import SessionDate
 from qeq.data.model.corporate_actions import (
     CashBasis,
     CorporateAction,
@@ -89,6 +90,21 @@ from qeq.data.model.market import (
     register_market_types,
 )
 from qeq.data.model.reference import ListingSpec, ProviderSymbol, register_reference_types
+from qeq.data.model.sessions import (
+    CalendarVersion,
+    ClosingMethod,
+    ClosingRule,
+    Document,
+    GroupMembership,
+    Phase,
+    PhaseName,
+    RuleScope,
+    Session,
+    SessionKind,
+    SourceStatus,
+    YearStatus,
+    register_session_types,
+)
 from qeq.execution.orders import ExecutionReportRecord, Fill, OrderIntent, register_order_types
 
 __all__ = [
@@ -127,9 +143,13 @@ P1_SCHEMAS: Final = (
 
 #: Schemas and schema versions that Phase 2 adds. Phase 1's entries never change.
 P2_SCHEMAS: Final = (
+    ("qeq.data.calendar_version", 1),
+    ("qeq.data.closing_rule", 1),
     ("qeq.data.corporate_action", 2),
+    ("qeq.data.group_membership", 1),
     ("qeq.data.listing_spec", 1),
     ("qeq.data.provider_symbol", 1),
+    ("qeq.data.session", 1),
 )
 SCHEMAS: Final = tuple(sorted(P1_SCHEMAS + P2_SCHEMAS))
 
@@ -146,6 +166,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_order_types(registry)
     register_accounting_types(registry)
     register_reference_types(registry)
+    register_session_types(registry)
     return registry
 
 
@@ -435,6 +456,64 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
             ListingSpec(listing_id, option),
         ),
         ("qeq.data.provider_symbol", 1): (code, replace(code, valid_to=date(2027, 1, 1))),
+        **_calendar_instances(),
+    }
+
+
+def _calendar_instances() -> dict[tuple[str, int], tuple[object, object]]:
+    verified, unverified = SourceStatus.VERIFIED, SourceStatus.UNVERIFIED
+    opens = datetime(2026, 2, 1, 3, 45, tzinfo=UTC)
+    session = Session(
+        "syn",
+        1,
+        SessionDate(date(2026, 2, 1)),
+        SessionKind.SPECIAL,
+        (Phase(PhaseName.CONTINUOUS, opens, opens + timedelta(hours=6, minutes=15)),),
+        "Synthetic special session",
+        "doc-1",
+        verified,
+    )
+    closed = Session(
+        "syn", 1, SessionDate(date(2026, 1, 26)), SessionKind.CLOSED, (), None, None, unverified
+    )
+    calendar = CalendarVersion(
+        "syn",
+        1,
+        "XNSE",
+        "Asia/Kolkata",
+        date(2026, 1, 1),
+        date(2026, 12, 31),
+        "2026.6",
+        (YearStatus(2026, unverified),),
+        (),
+        "0" * 64,
+    )
+    document = Document("doc-1", "Synthetic", "https://example.org/1", date(2025, 12, 1))
+    documents = (document, replace(document, document_id="doc-2", published=None))
+    rule = ClosingRule(
+        "XNSE",
+        RuleScope.ALL,
+        "",
+        date(2015, 1, 1),
+        None,
+        ClosingMethod.AVERAGE_LAST_30_MINUTES,
+        None,
+        unverified,
+    )
+    members = replace(
+        rule,
+        scope=RuleScope.MEMBERS,
+        group="auction",
+        valid_to=date(2027, 1, 1),
+        source="doc-1",
+        status=verified,
+    )
+    member = GroupMembership(ListingId(_uid(2)), "auction", True, date(2026, 8, 3))
+    return {
+        ("qeq.data.calendar_version", 1): (calendar, replace(calendar, documents=documents)),
+        ("qeq.data.closing_rule", 1): (rule, members),
+        ("qeq.data.group_membership", 1): (member, replace(member, valid_to=date(2027, 1, 1))),
+        ("qeq.data.session", 1): (session, closed),
     }
 
 

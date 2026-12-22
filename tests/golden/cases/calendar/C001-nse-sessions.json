@@ -1,0 +1,88 @@
+{
+  "id": "C001-nse-sessions",
+  "description": "NSE: weekend sessions, a late holiday, and the days around both changes of the closing time in 2026",
+  "inputs": {
+    "calendar": "xnse",
+    "days": [
+      "2024-03-01",
+      "2024-03-02",
+      "2024-03-03",
+      "2026-01-15",
+      "2026-01-31",
+      "2026-02-01",
+      "2026-07-31",
+      "2026-08-03",
+      "2026-08-04",
+      "2026-11-08",
+      "2026-12-04",
+      "2026-12-07",
+      "2026-12-08"
+    ]
+  },
+  "expected": {
+    "days": {
+      "2024-03-01": {
+        "kind": "regular",
+        "open": "2024-03-01T03:45:00Z",
+        "close": "2024-03-01T10:00:00Z"
+      },
+      "2024-03-02": {
+        "kind": "special",
+        "open": "2024-03-02T03:45:00Z",
+        "close": "2024-03-02T07:00:00Z"
+      },
+      "2024-03-03": {
+        "kind": null
+      },
+      "2026-01-15": {
+        "kind": "closed"
+      },
+      "2026-01-31": {
+        "kind": null
+      },
+      "2026-02-01": {
+        "kind": "special",
+        "open": "2026-02-01T03:45:00Z",
+        "close": "2026-02-01T10:00:00Z"
+      },
+      "2026-07-31": {
+        "kind": "regular",
+        "open": "2026-07-31T03:45:00Z",
+        "close": "2026-07-31T10:00:00Z"
+      },
+      "2026-08-03": {
+        "kind": "regular",
+        "open": "2026-08-03T03:45:00Z",
+        "close": "2026-08-03T10:05:00Z"
+      },
+      "2026-08-04": {
+        "kind": "regular",
+        "open": "2026-08-04T03:45:00Z",
+        "close": "2026-08-04T10:05:00Z"
+      },
+      "2026-11-08": {
+        "kind": "special",
+        "open": "2026-11-08T08:50:00Z",
+        "close": "2026-11-08T10:05:00Z"
+      },
+      "2026-12-04": {
+        "kind": "regular",
+        "open": "2026-12-04T03:45:00Z",
+        "close": "2026-12-04T10:05:00Z"
+      },
+      "2026-12-07": {
+        "kind": "regular",
+        "open": "2026-12-07T03:45:00Z",
+        "close": "2026-12-07T10:10:00Z"
+      },
+      "2026-12-08": {
+        "kind": "regular",
+        "open": "2026-12-08T03:45:00Z",
+        "close": "2026-12-08T10:10:00Z"
+      }
+    }
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Days and India times typed from the circulars and pages named in configs/venues/xnse.json; converted to UTC by hand (India time minus 5:30). The two parts of 2024-03-02 (09:15-10:00 and 11:30-12:30) are from general knowledge",
+  "status": "proposed"
+}

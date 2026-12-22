@@ -1,0 +1,111 @@
+{
+  "$id": "qeq:qeq.data.calendar_version:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar_id": {
+          "type": "string"
+        },
+        "documents": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "document_id": {
+                "type": "string"
+              },
+              "published": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "document_id",
+              "published",
+              "title",
+              "url"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "first_day": {
+          "type": "string"
+        },
+        "last_day": {
+          "type": "string"
+        },
+        "mic": {
+          "type": "string"
+        },
+        "seed_hash": {
+          "type": "string"
+        },
+        "tzdata": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "years": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "type": "string"
+              },
+              "year": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "status",
+              "year"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "zone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "calendar_id",
+        "documents",
+        "first_day",
+        "last_day",
+        "mic",
+        "seed_hash",
+        "tzdata",
+        "version",
+        "years",
+        "zone"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.calendar_version"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.calendar_version v1",
+  "type": "object"
+}

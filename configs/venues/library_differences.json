@@ -1,0 +1,37 @@
+[
+  {
+    "calendars": ["xnse", "xbom"],
+    "days": ["2015-02-28", "2020-02-01", "2026-02-01"],
+    "field": "session",
+    "explanation": "Weekend session for the Union Budget, missing in the library. The session of 2026 is confirmed by NSE circular NSE/FAOP/72352; the others are from general knowledge"
+  },
+  {
+    "calendars": ["xnse", "xbom"],
+    "days": ["2024-03-02", "2024-05-18"],
+    "field": "session",
+    "explanation": "Saturday session to test disaster recovery, missing in the library. The session of 2 March is confirmed by NSE circular NSE/MSD/60929; the other is from general knowledge"
+  },
+  {
+    "calendars": ["xnse", "xbom"],
+    "days": [
+      "2015-11-11", "2016-10-30", "2017-10-19", "2018-11-07", "2019-10-27", "2020-11-14",
+      "2021-11-04", "2022-10-24", "2023-11-12", "2024-11-01", "2025-10-21", "2026-11-08"
+    ],
+    "field": "session",
+    "explanation": "Muhurat trading on Diwali. The library treats these days as closed"
+  },
+  {
+    "calendars": ["xnse", "xbom"],
+    "from": "2026-08-03",
+    "to": "2026-12-04",
+    "field": "close",
+    "explanation": "Since 3 August 2026 the closing auction ends at 15:35 India time. The library keeps 15:30, the end of continuous trading"
+  },
+  {
+    "calendars": ["xnse", "xbom"],
+    "from": "2026-12-07",
+    "to": "2027-12-31",
+    "field": "close",
+    "explanation": "Since 7 December 2026 the closing auction ends at 15:40 India time. The library keeps 15:30, the end of continuous trading"
+  }
+]

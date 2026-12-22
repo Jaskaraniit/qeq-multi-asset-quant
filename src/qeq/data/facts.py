@@ -36,13 +36,14 @@ __all__ = [
     "by_key",
     "check_exclusive",
     "latest",
+    "many_numbered",
     "numbered",
     "overlap",
     "put_range",
     "unknown_times",
 ]
 
-type Column = UUID | str | int | bool | date | None
+type Column = UUID | str | int | bool | date | datetime | None
 
 #: The columns of a validity range: from the first day, up to but not including the last.
 VALID_FROM = "valid_from"
@@ -99,9 +100,40 @@ class FactStore(Protocol):
         last: an open range that the next revision closes is no conflict by itself."""
         ...
 
+    def append_many[T](
+        self,
+        kind: FactKind[T],
+        records: Sequence[Sequence[tuple[T, FactTimes | None]]],
+        **where: Column,
+    ) -> int:
+        """Store the new revisions of many different records at once and return how many
+        revisions were stored. ``where`` holds column values that all of them share. Not
+        for kinds whose ranges may not overlap."""
+        ...
+
     def history[T](self, kind: FactKind[T], **where: Column) -> tuple[Revision[T], ...]:
         """Every revision whose columns equal ``where``, ordered by key and revision."""
         ...
+
+
+def many_numbered[T](
+    kind: FactKind[T],
+    records: Sequence[Sequence[tuple[T, FactTimes | None]]],
+    stored: Mapping[tuple[Column, ...], int],
+    where: Mapping[str, Column],
+    now: datetime,
+) -> list[Revision[T]]:
+    """The new revisions for ``append_many``. ``stored`` has each key's last revision."""
+    if kind.exclusive:
+        raise ValueError(f"{kind.table} needs its overlaps checked; use append_all")
+    new: dict[tuple[Column, ...], tuple[Revision[T], ...]] = {}
+    for revisions in records:
+        columns = kind.one_key([record for record, _ in revisions])
+        key = kind.key_of(columns)
+        if key in new or any(columns[name] != value for name, value in where.items()):
+            raise ValueError("append_many takes each record once, all with the shared values")
+        new[key] = numbered(kind, revisions, 1 + stored.get(key, 0), now)
+    return [item for group in new.values() for item in group]
 
 
 def unknown_times(columns: Mapping[str, Column], now: datetime) -> FactTimes:

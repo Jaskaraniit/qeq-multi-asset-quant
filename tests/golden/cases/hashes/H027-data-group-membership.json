@@ -1,0 +1,15 @@
+{
+  "id": "H027-data-group-membership",
+  "description": "Canonical instance of qeq.data.group_membership v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.group_membership",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"group\":\"auction\",\"listing_id\":\"019b76da-a800-7000-8000-000000000002\",\"member\":true,\"valid_from\":\"2026-08-03\",\"valid_to\":null},\"schema\":\"qeq.data.group_membership\",\"schema_version\":1}",
+    "sha256": "22a7cebbb6227af5b247bf8748a504b514e6e9e8bbe7d79305ff992b46720118"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

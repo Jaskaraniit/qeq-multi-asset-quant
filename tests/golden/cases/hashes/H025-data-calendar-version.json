@@ -1,0 +1,15 @@
+{
+  "id": "H025-data-calendar-version",
+  "description": "Canonical instance of qeq.data.calendar_version v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.calendar_version",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"calendar_id\":\"syn\",\"documents\":[],\"first_day\":\"2026-01-01\",\"last_day\":\"2026-12-31\",\"mic\":\"XNSE\",\"seed_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"tzdata\":\"2026.6\",\"version\":1,\"years\":[{\"status\":\"unverified\",\"year\":2026}],\"zone\":\"Asia/Kolkata\"},\"schema\":\"qeq.data.calendar_version\",\"schema_version\":1}",
+    "sha256": "18ad2910d346beb38b035f16283b551ac54adb333b45ad24b824db8c69a53c0d"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

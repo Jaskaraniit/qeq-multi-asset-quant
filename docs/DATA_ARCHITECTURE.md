@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -103,8 +103,10 @@ Full column definitions are produced as Alembic migrations in the phase that int
 |---|---|---|
 | `currency` | ISO 4217 code (or digital-asset code with `is_digital`), minor units, display precision | Static; additions only |
 | `exchange` | MIC (ISO 10383), name, country, timezone (IANA), `calendar_id` | `valid_from/valid_to` |
-| `trading_calendar` | calendar_id, version | Versioned (§9) |
-| `session_schedule` | calendar_id, session_date, open/close (venue-local + UTC), session type (regular, half-day, special, closed) | Bitemporal |
+| `trading_calendar` | calendar_id, version, venue, covered days, time zone database, documentation status of each year, cited documents, hash of the seed file | Written once per version (§9) |
+| `session` | calendar_id, session_date (the venue's trade date), calendar version, kind (closed, regular, half-day, special), named phases with UTC instants, source, status | Three times (§5.1); a version stores only the days it changes |
+| `closing_price_rule` | venue, scope (all, members or non-members of a trading group), method, source | Effective range + three times |
+| `trading_group_member` | listing, trading group, member or not | Effective range + three times |
 | `fee_schedule` | venue/broker, asset class, fee components (rate, basis, min/max, applies-to side), tax components | `effective_from/effective_to` + `recorded_at` |
 | `trading_rule` | venue, asset class/instrument, tick-size table, lot size, price-band/circuit rules, short-sale rules, settlement cycle | `effective_from/effective_to` + `recorded_at` |
 
@@ -359,9 +361,13 @@ Missing data is **never** forward-filled in curated storage. Engines receive exp
 
 ## 9. Calendars and sessions
 
-- Calendar = set of sessions with venue-local open/close times, holidays, half days and special sessions (e.g. one-off evening sessions).
-- Source of truth: QEQ's versioned `session_schedule` table, seeded from published exchange holiday lists and, where coverage exists, cross-checked against an open-source calendar library (OD-013).
-- Calendars are bitemporal: a holiday announced late is recorded with its `recorded_at`, so live schedulers and PIT backtests behave correctly.
+- A calendar has one record for every weekday and every special session: closed, regular, half-day or special. An open day has named phases (such as pre-open, continuous, closing auction). `session_open` is the start of continuous trading. `session_close` is the latest moment at which the official closing price is fixed: the end of continuous trading or of the closing auction.
+- `session_date` is the venue's **trade date**, never a date computed from a timestamp. A US session can begin on the evening before.
+- Source of truth: QEQ's own tables, seeded from `configs/venues/`, where each entry cites a document or is marked `unverified` (P2-D13, OD-013). `tools/check_calendars.py` compares them with `exchange-calendars`, and every difference needs an explanation. The library is never a source.
+- **Effective dates.** Hours and closing-price rules apply from their first day to the day before their end. There is no "current rule". A day without a rule raises an error, and so does a day outside the calendar.
+- **Versions.** `CalendarRef` pins a version. A new version stores the days that it changes; old versions stay readable. Opening and closing instants are computed once, with a named time zone database.
+- **Knowledge.** A state of a day is known when the day on which its document was published has ended at the venue (rule `document-day-end`). Without a dated document it is known when the day it concerns begins (`day-start`), which is late rather than early. `calendar_as_of(calendar_id, K)` raises for a weekday whose state was not public at K. It does not treat that day as a holiday.
+- **Closing price.** `ClosingPriceRules.method(listing, day)` answers `unspecified` when the method depends on a trading group and the listing's membership is unknown.
 - 24×7 (digital assets) and 24×5 (FX) calendars define a **conventional daily cut** (e.g. 00:00 UTC for digital assets; 17:00 America/New_York for FX) used for daily bars and valuation, recorded per dataset.
 - Multi-venue portfolios use a **portfolio valuation calendar** (OD-007) with explicit rules for markets closed on a valuation date (carry last valid price, flagged).
 
@@ -391,6 +397,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.5.0 (2026-12-22) | §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13) |
 | 0.4.0 (2026-12-22) | §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04) |
 | 0.3.2 (2026-12-22) | §5.2.3: assessment and owner approval are required before authoritative use of each dataset instead of before P2 (owner decision P2-D15, amending OD-029) |
 | 0.3.1 (2026-12-22) | §8: the dividend factor was called a "total-return" adjustment, which it is not. Wording only; the formula is unchanged. Requested by the owner in the review of PR #17 |

@@ -1,0 +1,51 @@
+{
+  "$id": "qeq:qeq.data.group_membership:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "listing_id": {
+          "type": "string"
+        },
+        "member": {
+          "type": "boolean"
+        },
+        "valid_from": {
+          "type": "string"
+        },
+        "valid_to": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "group",
+        "listing_id",
+        "member",
+        "valid_from",
+        "valid_to"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.group_membership"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.group_membership v1",
+  "type": "object"
+}
