@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.3.3 (2026-12-19) — sequence-based plan freeze and approval verification in the manifest (final review finding 12; see `PHASE0_FINAL_REVIEW_RESPONSE.md` §6) |
+| Version | 0.3.4 (2026-12-22) — configuration schema version stored with the configuration hash (P1-D25). 0.3.3 (2026-12-19) — sequence-based plan freeze and approval verification in the manifest (final review finding 12; see `PHASE0_FINAL_REVIEW_RESPONSE.md` §6) |
 | Owning module | `qeq.backtest` (uses `qeq.accounting`, `qeq.execution.simulation`, `qeq.data` PIT reader) |
 | Related | ADR-0005, ADR-0006, ADR-0008, ADR-0009, ADR-0010 |
 
@@ -311,7 +311,7 @@ Every run writes a manifest (JSON, stored in `backtest_run.run_manifest` and in 
 | `run_id` | UUIDv7 |
 | `code.commit`, `code.dirty` | Git commit; dirty working trees produce **non-authoritative** runs |
 | `env.lock_hash`, `env.python`, `env.platform` | Dependency lock hash, interpreter, OS |
-| `strategy_version_id`, `config`, `config_hash` | Fully resolved configuration |
+| `strategy_version_id`, `config`, `config_hash`, `config_schema_version` | Fully resolved configuration; its hash is stored with the configuration schema version (P1-D25) |
 | `experiment.experiment_id`, `experiment.trial_id`, `experiment.fold_id` | The experiment, trial and walk-forward fold the run belongs to (RV §6). `null` only for ad-hoc runs, which are never authoritative |
 | `experiment.plan_version`, `experiment.plan_hash` | The experiment's frozen plan snapshot: version number and SHA-256 of its canonical JSON, including its approval records (RV §6.1) |
 | `experiment.plan_frozen_seq`, `experiment.plan_frozen_at` | `event_seq` of the `PLAN_FROZEN` event (the ordering key) and its UTC commit time with microsecond precision (audit evidence only) |
@@ -361,6 +361,7 @@ Almgren, Thum, Hauptmann & Li (2005) *Direct Estimation of Equity Market Impact*
 
 | Version | Change |
 |---|---|
+| 0.3.4 (2026-12-22) | §11: `config_schema_version` added next to `config_hash` (owner requirement, P1-D25) |
 | 0.3.3 (2026-12-19) | §11: `plan_frozen_seq`, `first_trial_start_seq`, `first_trial_started_at`, `event_chain_hash` and `approvals[].recorded_seq` added. `verified_before_results` is defined by RV §6.1 (sequence ordering plus hash checks), replacing the v0.3.2 timestamp inequality that could not be satisfied. `EVENT_CLOCK_ANOMALY` blocks authoritative status. Approval rule, warnings, PD-05 and fill models are unchanged |
 | 0.3.2 (2026-12-19) | §11 manifest gains `experiment.*` provenance (experiment, trial, fold, plan version, plan hash, freeze time) and `approvals[]`. The authoritative-run rule now requires a traceable, verified approval record for estimated limit fills, waivers and typical-price fills. §6.2 references the trace. The approval rule, warnings, PD-05 and fill-model behaviour are unchanged |
 | 0.3.1 (2026-12-19) | §6.2: range-inferred resting limit fills are defined as ex-post daily-range estimates, with warning `LIMIT_FILL_ESTIMATED`. They are non-authoritative by default, with an owner-approved override flagged `LIMIT_FILL_ESTIMATED_APPROVED`. Intraday data is stated as the requirement for price-level modelling. A rename of the ID is proposed as OD-031 (ID unchanged). §4.1, §6.4, §11 and §12 updated. PD-05's value is unchanged; only its basis (total session volume) is clarified |

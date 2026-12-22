@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). No increment has started |
-| Version | 0.3.0 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 is in review; no other increment has started |
+| Version | 0.3.1 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
@@ -375,6 +375,7 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.3.1 (2026-12-22) | Status: P2-I01 in review. No other change |
 | 0.3.0 (2026-12-22) | Merge-gate rows in P2-I07, I08, I10 and I16. P2-I05 follows P2-D15 as approved. Increments, order and dependencies unchanged |
 | 0.2.0 (2026-12-22) | Owner's review conditions on PR #17: three separate times (I02, I03), effective-dated market rules (I04), per-field declarations (I05), vintage selection (I10, I12), named methods without a total-return label (I13), batch-independent snapshot IDs and the approval gate (I16). Requirement coverage aligned with the acceptance criteria. No increment added, removed or reordered; no dependency changed |
 | 0.1.0 (2026-12-22) | Initial planning version |

@@ -53,20 +53,22 @@ uv run pre-commit install   # optional
 
 ## Quality gates
 
-`uv run nox` runs every session below in the project's locked environment. Run one with `uv run nox -s <name>`; list them with `uv run nox -l`.
+`uv run nox` runs every session below in the project's locked environment. Since P2-I01, `integration`, `migrations` and `evidence` need a local PostgreSQL 17 and the variable `QEQ_TEST_DATABASE_URL`; see `docs/onboarding/DATABASE.md`. Run one with `uv run nox -s <name>`; list them with `uv run nox -l`.
 
 | Session | What it checks | Gate since |
 |---|---|---|
 | `lint` | `ruff check` | P1-I01 |
 | `format_check` | `ruff format --check` | P1-I01 |
-| `types` | `mypy --strict` on `src`, `tests` and `noxfile.py` | P1-I01 |
-| `contracts` | Import contracts C1–C5, C7 and C9 of `docs/REPOSITORY_STRUCTURE.md` §4 (import-linter): the full `docs/SYSTEM_ARCHITECTURE.md` §5.2 package graph plus the named rules. C6 is deferred to P10 until OD-011 names the broker SDK | P1-I02 |
+| `types` | `mypy --strict` on `src`, `tests`, `tools`, `migrations` and `noxfile.py` | P1-I01 |
+| `contracts` | Import contracts C1–C5, C7 and C9–C11 of `docs/REPOSITORY_STRUCTURE.md` §4 (import-linter): the full `docs/SYSTEM_ARCHITECTURE.md` §5.2 package graph plus the named rules, and third-party packages only in their adapter (C11). C6 is deferred to P10 until OD-011 names the broker SDK | P1-I02 |
 | `static` | Static architecture checks (`tools/check_static.py`): WALL-CLOCK (only `qeq.core.time.SystemClock` reads the wall clock), RANDOMNESS (only `qeq.core.ids.SystemRandomSource` draws OS randomness; no `random`, `numpy.random`, `secrets`, `os.urandom` elsewhere) and UUID-GEN (no `uuid.uuid4` and the like; use an `IdGenerator`), FLOAT-BOUNDARY (Decimal-to-float conversion only in `qeq.core.analytics`). Negative tests in `tests/static/` | P1-I05; P1-I07; P1-I09 |
 | `typing_negative` | Negative typing tests (`tools/check_negative_typing.py`): code in `tests/typing/` must fail `mypy --strict` exactly where marked, e.g. passing an `InstrumentId` where an `OrderId` is required | P1-I07 |
 | `schema_drift` | JSON Schema drift (`tools/export_schemas.py --check`): the committed `schemas/` must equal the export of every registered P1 type, so an encoded form cannot change without a schema-version decision | P1-I14 |
 | `docs_check` | Documentation consistency (`tools/check_docs.py`, `docs/TESTING_STRATEGY.md` §9) | P1-I02 |
-| `tests` | pytest (network blocked by pytest-socket) | P1-I01 |
+| `tests` | pytest without the database tests (network blocked by pytest-socket) | P1-I01 |
 | `coverage` | Line and branch coverage of `src/qeq` and `tools/`; per-module floors read from `docs/phase1/PHASE1_ACCEPTANCE_CRITERIA.md` §4 by `tools/check_coverage.py` | P1-I03 |
+| `integration` | `tests/integration/` on a real PostgreSQL 17: server guard, engine, append-only protection, range constraints. No server is an error, never a skip | P2-I01 |
+| `migrations` | `tests/integration/migrations/` on a real PostgreSQL 17: empty database, repeated and simultaneous upgrades, refused downgrades, creating a migration, no schema drift | P2-I01 |
 | `lock_check` | `uv lock --check`: `uv.lock` matches `pyproject.toml` | P1-I01 |
 | `audit` | `pip-audit` on the locked packages that apply to **the platform it runs on** (markers evaluated; fails unless every applicable package was audited). Windows and Linux are each audited by their own CI job. Evidence: `reports/audit-<platform>.*`. Needs network | P1-I01 |
 | `build` | Builds sdist and wheel with Hatchling and imports the wheel in a clean environment | P1-I01 |

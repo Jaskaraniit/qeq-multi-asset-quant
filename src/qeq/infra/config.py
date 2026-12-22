@@ -10,8 +10,8 @@ Load order (later layers override earlier ones, key by key):
 3. **Environment**: variables named ``QEQ_`` + the dotted key in upper case, with ``__``
    between levels. For example ``QEQ_RISK__MAX_GROSS`` would set ``risk.max_gross``.
 
-Phase 1 defines one key, ``execution.live.enabled``. Later increments add the keys they
-need; the loading rules below apply to every key.
+Phase 1 defines one key, ``execution.live.enabled``. P2-I01 adds the ``database`` section.
+Later increments add the keys they need; the loading rules below apply to every key.
 
 Rules:
 
@@ -21,7 +21,8 @@ Rules:
   boolean is rejected.
 * **Unknown keys are rejected**, in the file and in the environment. Any ``QEQ_*``
   environment variable that is not a configuration key is an error, except the variables
-  in :data:`NON_CONFIG_ENV_VARS`, which the specifications define for other purposes.
+  in :data:`NON_CONFIG_ENV_VARS`, which the specifications define for other purposes, and
+  the single variable :data:`TEST_HARNESS_ENV_VAR`, which only the test harness reads.
 * **Secrets** are fields typed ``SecretStr``. They can come only from the environment
   (from P9 also from the secret store), never from a file, and they are left out of the
   hash and of :func:`public_values`.
@@ -31,7 +32,7 @@ Rules:
   P1-D18).
 
 Every problem raises :class:`qeq.core.errors.ConfigurationError`. Error details name keys
-and types, never values. Phase 1, increment P1-I04.
+and types, never values. Phase 1, increment P1-I04; ``database`` added by P2-I01.
 """
 
 from __future__ import annotations
@@ -61,6 +62,8 @@ __all__ = [
     "FILE_ONLY",
     "HASH_SCHEME",
     "NON_CONFIG_ENV_VARS",
+    "TEST_HARNESS_ENV_VAR",
+    "DatabaseConfig",
     "ExecutionConfig",
     "LiveExecutionConfig",
     "QeqSettings",
@@ -76,10 +79,18 @@ CONFIG_FILE_ENV_VAR: Final = "QEQ_CONFIG_FILE"
 # (owner decision P1-D20): the file path (this module), the live-trading environment gate
 # (EXEC §10 G2) and the runtime data root (REPOSITORY_STRUCTURE §2).
 NON_CONFIG_ENV_VARS: Final = frozenset({CONFIG_FILE_ENV_VAR, "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT"})
+#: The database server of the test harness (owner clarification of P1-D20, 2026-12-22). Only
+#: this variable is tolerated. Windows ignores case in variable names, and Python gives them
+#: in upper case there; on Linux another spelling is another variable and is rejected. The
+#: loader steps over it without reading its value, which is a secret: it never reaches the
+#: settings, the hash, an error or a log.
+TEST_HARNESS_ENV_VAR: Final = "QEQ_TEST_DATABASE_URL"
 #: The configuration hash is the canonical content hash of an envelope (P1-D19, P1-D25).
 HASH_SCHEME: Final = serialization.HASH_SCHEME
 CONFIG_SCHEMA: Final = "qeq.infra.config.QeqSettings"
-CONFIG_SCHEMA_VERSION: Final = 1
+#: Version 2 (P2-I01) adds the ``database`` section. The encoded form changed, so the version
+#: did too (P1-D32); every configuration hash differs from its version 1 value.
+CONFIG_SCHEMA_VERSION: Final = 2
 
 
 class _FileOnly:
@@ -103,6 +114,24 @@ class ExecutionConfig(BaseModel):
     live: LiveExecutionConfig = Field(default_factory=LiveExecutionConfig)
 
 
+class DatabaseConfig(BaseModel):
+    """PostgreSQL access (P2-I01, P2-D07).
+
+    ``url`` is the login of the running application and ``migration_url`` the login that
+    runs migrations; they are separate so that the application cannot change the schema.
+    Both are secrets: they come only from the environment (``QEQ_DATABASE__URL`` and
+    ``QEQ_DATABASE__MIGRATION_URL``) and are never in the configuration hash or a log.
+    """
+
+    model_config: ClassVar[ConfigDict] = _STRICT
+    url: SecretStr | None = None
+    migration_url: SecretStr | None = None
+    pool_size: Annotated[int, Field(ge=1, le=50)] = 5
+    pool_timeout_seconds: Annotated[int, Field(ge=1, le=600)] = 10
+    connect_timeout_seconds: Annotated[int, Field(ge=1, le=600)] = 5
+    statement_timeout_ms: Annotated[int, Field(ge=1, le=86_400_000)] = 60_000
+
+
 class QeqSettings(BaseSettings):
     """The QEQ configuration model. Load it with :func:`resolved_config`.
 
@@ -113,6 +142,7 @@ class QeqSettings(BaseSettings):
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
         strict=True, extra="forbid", frozen=True
     )
+    database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
 
     @classmethod
@@ -222,6 +252,8 @@ class _EnvironmentSource(PydanticBaseSettingsSource):
         leaves = {leaf.path: leaf for leaf in _leaves(self.settings_cls)}
         data: dict[str, Any] = {}
         for raw_name in sorted(request.environ):
+            if raw_name == TEST_HARNESS_ENV_VAR:
+                continue
             name = raw_name.upper()
             if not name.startswith(ENV_PREFIX) or name in NON_CONFIG_ENV_VARS:
                 continue
@@ -229,8 +261,8 @@ class _EnvironmentSource(PydanticBaseSettingsSource):
             leaf = leaves.get(path)
             if leaf is None:
                 raise ConfigurationError(
-                    f"unknown configuration environment variable {name}",
-                    details={"variable": name},
+                    f"unknown configuration environment variable {raw_name}",
+                    details={"variable": raw_name},
                 )
             if leaf.is_file_only:
                 raise ConfigurationError(
@@ -338,8 +370,8 @@ def secret_values(settings: QeqSettings) -> list[str]:
 def config_hash(settings: QeqSettings) -> str:
     """Canonical content hash (scheme :data:`HASH_SCHEME`) of the configuration envelope.
 
-    The envelope is ``{"schema": CONFIG_SCHEMA, "schema_version": 1, "data":
-    public_values(settings)}`` (owner decisions P1-D19 and P1-D25); secrets are never in it.
+    The envelope is ``{"schema": CONFIG_SCHEMA, "schema_version": CONFIG_SCHEMA_VERSION,
+    "data": public_values(settings)}`` (owner decisions P1-D19 and P1-D25); secrets are never in it.
     """
     return serialization.Envelope(
         CONFIG_SCHEMA, CONFIG_SCHEMA_VERSION, public_values(settings)

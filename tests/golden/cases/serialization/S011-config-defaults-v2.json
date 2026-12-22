@@ -1,0 +1,29 @@
+{
+  "id": "S011-config-defaults-v2",
+  "description": "The configuration envelope of the built-in defaults, version 2 with the database section (P2-I01). S009 stays as the version 1 record",
+  "inputs": {
+    "function": "envelope",
+    "schema": "qeq.infra.config.QeqSettings",
+    "schema_version": 2,
+    "data": {
+      "database": {
+        "connect_timeout_seconds": 5,
+        "pool_size": 5,
+        "pool_timeout_seconds": 10,
+        "statement_timeout_ms": 60000
+      },
+      "execution": {
+        "live": {
+          "enabled": false
+        }
+      }
+    }
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"database\":{\"connect_timeout_seconds\":5,\"pool_size\":5,\"pool_timeout_seconds\":10,\"statement_timeout_ms\":60000},\"execution\":{\"live\":{\"enabled\":false}}},\"schema\":\"qeq.infra.config.QeqSettings\",\"schema_version\":2}",
+    "sha256": "aee6790c1bc590f6f6d1ab741fff10bdbb0358ce62b83435a7bfa6f98bc0519a"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Expected bytes written by hand from the P1-D08/P1-D24 rules (keys sorted by code point, no whitespace, Decimal as str(value), instants normalised to UTC with 6-digit microseconds, RFC 8785 string escapes). The SHA-256 was computed from those hand-written bytes with GNU coreutils sha256sum 9.4, not with qeq code.",
+  "status": "proposed"
+}

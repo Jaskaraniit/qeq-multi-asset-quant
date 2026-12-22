@@ -138,6 +138,14 @@ VIOLATIONS = [
     ("C9-portfolio", "portfolio/__init__.py", "qeq.risk"),
     ("C9-assets", "assets/__init__.py", "qeq.accounting"),
     ("C7", "assets/__init__.py", "qeq.accounting"),
+    # P2-I01: third-party packages outside their adapter.
+    ("C11-db", "data/__init__.py", "sqlalchemy"),
+    ("C11-db", "app/__init__.py", "alembic"),
+    ("C11-db", "cli/__init__.py", "psycopg"),
+    ("C11-db", "infra/__init__.py", "sqlalchemy"),  # inside infra, but not in infra.db
+    ("C11-later", "quant/__init__.py", "pandas"),
+    ("C11-later", "execution/__init__.py", "httpx"),
+    ("C11-later", "data/__init__.py", "requests"),
 ]
 
 

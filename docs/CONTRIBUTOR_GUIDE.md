@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Living document, extended by each Phase 1 increment; complete for Phase 1 (P1-I16). Covers P1-I03 to P1-I16 |
-| Version | 0.14.0 (2026-12-21): §16 reproducibility and the evidence pack (P1-I16). 0.13.0: §15 persistence ports and the contract suite (P1-I15); error codes NOT_FOUND and CONFLICT. 0.12.0: §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
+| Version | 0.15.0 (2026-12-22): §4 database keys, configuration schema version 2 (P2-I01). 0.14.0 (2026-12-21): §16 reproducibility and the evidence pack (P1-I16). 0.13.0: §15 persistence ports and the contract suite (P1-I15); error codes NOT_FOUND and CONFLICT. 0.12.0: §14 schema registry, versions and drift (P1-I14). 0.11.0: §13 order, execution and position records (P1-I13). 0.10.0: §12 market-data and corporate-action records (P1-I12). 0.9.0: §11.5 equity and ETF modules with hand-computed examples (P1-I11). 0.8.0: §11 contract specifications and instruments (P1-I10). 0.7.0: §6 rule FLOAT-BOUNDARY; §10 quantities, prices and the float boundary (P1-I09). 0.6.0: §9 money, currencies, FX and the Decimal policy (P1-I08). 0.5.0: §6 rules RANDOMNESS and UUID-GEN, negative typing; §8 identifiers and randomness (P1-I07). 0.4.1: §7.2 registry validation (P1-I06 review). 0.4.0: §4.5 canonical configuration hash; §7 canonical serialization and golden cases (P1-I06). 0.3.1: §6 WALL-CLOCK exemption narrowed to `SystemClock`'s own methods (P1-I05 review). 0.3.0: §5 time, clocks and calendar references; §6 static checks (P1-I05). 0.2.2: §4.6 C10 scope. 0.2.1: §4.2 encoding rule. 0.2.0: configuration and the `qeq` command (§4, P1-I04). 0.1.1: review corrections: JSON conversion of nested values (§2.2), free-text key rule (§3). 0.1.0: errors and logging (P1-I03) |
 | Related | Root `README.md` (quick start and quality gates), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md), [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md) |
 
 ## 1. Errors (`qeq.core.errors`)
@@ -194,7 +194,7 @@ from qeq.infra.config import resolved_config
 resolved = resolved_config(environ=os.environ)  # file from QEQ_CONFIG_FILE, if set
 resolved = resolved_config("deploy/qeq.toml", environ=os.environ)
 resolved.settings.execution.live.enabled  # typed, immutable settings
-resolved.config_hash, resolved.hash_scheme  # recorded with every run
+resolved.config_hash, resolved.hash_scheme  # store them with CONFIG_SCHEMA_VERSION (§4.5)
 ```
 
 Later layers override earlier ones, key by key:
@@ -208,7 +208,7 @@ Later layers override earlier ones, key by key:
 ### 4.2 Strictness
 
 - **No coercion.** File values must have the right TOML type: `"true"` or `1` for a boolean is rejected. An environment value is text. A text field takes it verbatim; any other field reads it as a JSON literal (`true`, `42`, `["a"]`) and then validates it strictly, so `yes`, `"3"` (a string) or `3.5` for an integer are rejected.
-- **Unknown keys are rejected**, in the file and in the environment. Any `QEQ_*` variable that is not a configuration key is an error, so a mistyped key cannot be silently ignored. Exceptions: `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` (EXEC §10 gate G2) and `QEQ_DATA_ROOT` (owner decision P1-D20).
+- **Unknown keys are rejected**, in the file and in the environment. Any `QEQ_*` variable that is not a configuration key is an error, so a mistyped key cannot be silently ignored. Exceptions: `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` (EXEC §10 gate G2) and `QEQ_DATA_ROOT` (owner decision P1-D20). The owner's clarification of 2026-12-22 also permits the exact name `QEQ_TEST_DATABASE_URL`, for the test harness only. The loader steps over it without reading its value, so it cannot change a setting or the hash. Windows ignores case in variable names, so `$env:qeq_test_database_url` is the same variable there and is permitted. On Linux another spelling is another variable, and is rejected.
 - **Errors.** Every problem raises `ConfigurationError`. Its details name the key, the variable or the file, and the kind of problem, never the value.
 - **Encoding.** A configuration file must be UTF-8, as TOML requires, on every platform. Invalid bytes raise `ConfigurationError` reporting only the byte offset of the first invalid byte, never the file's content.
 
@@ -217,6 +217,12 @@ Later layers override earlier ones, key by key:
 | Key | Type | Default | Sources | Notes |
 |---|---|---|---|---|
 | `execution.live.enabled` | bool | `false` | **File only** | EXEC §10 gate G1. Setting it from the environment is an error (owner decision P1-D18), so G1 (committed configuration) and G2 (`QEQ_LIVE_TRADING`) stay independent. Nothing reads it yet; live trading is P10 |
+| `database.url` | secret | not set | Environment only | Login of the running application (P2-I01) |
+| `database.migration_url` | secret | not set | Environment only | Login that runs migrations |
+| `database.pool_size` | int, 1 to 50 | `5` | File, environment | Largest number of open connections; there is no overflow |
+| `database.pool_timeout_seconds` | int, 1 to 600 | `10` | File, environment | Wait for a free connection, then an error |
+| `database.connect_timeout_seconds` | int, 1 to 600 | `5` | File, environment | |
+| `database.statement_timeout_ms` | int, 1 to 86400000 | `60000` | File, environment | Application sessions only; migrations have no statement timeout |
 
 Later increments add keys. Every key follows §4.2.
 
@@ -227,13 +233,17 @@ A field typed `SecretStr` is a secret:
 - **Exclusion.** It is left out of `public_values()`, the hash and `qeq config show`. Its `repr()` shows `**********`.
 - **Logging.** `secret_values(settings)` returns the secrets that are set, for `configure_logging(secret_values=...)`.
 
-Phase 1 defines no secret keys yet; the tests exercise the rules with a test-only model.
+The two database URLs are the first secret keys (P2-I01). The tests also exercise the rules with a test-only model.
 
 ### 4.5 Hash
 
-`config_hash` is the canonical content hash (§7) of the configuration envelope `{"schema": "qeq.infra.config.QeqSettings", "schema_version": 1, "data": <non-secret values>}`. The scheme is `qeq-canonical-json-v1` (owner decisions P1-D19 and P1-D25). It replaced the interim P1-I04 scheme `qeq-config-json-v0` in P1-I06; `test_config_hash_uses_the_p1_i06_canonical_encoding` now passes without a marker.
+`config_hash` is the canonical content hash (§7) of the configuration envelope `{"schema": "qeq.infra.config.QeqSettings", "schema_version": 2, "data": <non-secret values>}`. The scheme is `qeq-canonical-json-v1` (owner decisions P1-D19 and P1-D25). It replaced the interim P1-I04 scheme `qeq-config-json-v0` in P1-I06; `test_config_hash_uses_the_p1_i06_canonical_encoding` now passes without a marker.
 
-The hash of the defaults is `a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96` on every platform. This is golden case S009, computed from hand-written bytes with coreutils `sha256sum`. A hash recorded under the interim scheme cannot be compared with a canonical one.
+The hash of the defaults is `aee6790c1bc590f6f6d1ab741fff10bdbb0358ce62b83435a7bfa6f98bc0519a` on every platform. This is golden case S011, computed from hand-written bytes with coreutils `sha256sum`. **S011 is `proposed`:** its meaning has not been reviewed or approved. P2-I01 added the `database` section, which changes the encoded form, so the schema version went from 1 to 2 (P1-D32). The version 1 value `a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96` stays as golden case S009. Hashes of the two versions cannot be compared.
+
+**Storing a hash (owner requirement, 2026-12-22).** Anything that stores a configuration hash must also store the configuration schema version (`CONFIG_SCHEMA_VERSION`) next to it, together with the hash scheme. The hash alone does not show its version. Nothing stores configuration hashes yet, and `qeq config show` prints the hash and the scheme but not the version; neither has been changed.
+
+**Compatibility of version 2.** Every version 1 file loads unchanged and gives the same `execution` values, with the default `database` values. Its hash becomes the version 2 hash. A version 1 hash can be computed again from the version 1 envelope (`qeq.core.serialization.envelope` with `schema_version` 1 and the version 1 data); `tests/unit/infra/test_config_versions.py` does so for both possible version 1 configurations, and also runs the original version 1 code, which stays in the history of `main` at commit `24f567c`. **There is no conversion:** neither a version 2 hash nor version 2 settings can be turned into a version 1 hash. QEQ of version 1 rejects a file or a variable with `database` keys. A hash recorded under the interim scheme cannot be compared with a canonical one.
 
 ### 4.6 The `qeq` command
 
@@ -554,7 +564,7 @@ Phase 1 defines three protocols in `qeq.assets.base`:
 ## 16. Reproducibility and the evidence pack (P1-I16)
 
 - **`nox -s repro`.** It writes `tools/hash_report.py`'s report twice, in separate processes, and runs the golden suites each time. The two reports must be byte-identical and equal to `tests/golden/hash_report.json`. CI runs it on Windows and Linux against that one file and uploads each platform's report.
-- **`nox -s evidence`.** It writes `evidence/<UTC date>-<commit>/` with a summary, the JUnit XML, the coverage JSON and one log per step. It fails when the tree is not clean, when any step fails, or when a step cannot run (for example, gitleaks missing).
+- **`nox -s evidence`.** It writes `evidence/<UTC date>-<commit>/` with a summary, the JUnit XML, the coverage JSON and one log per step. Since P2-I01 it also runs the database tests and records the server version and the newest migration. It fails when the tree is not clean, when any step fails, or when a step cannot run (for example, gitleaks missing).
 - **Owner-local evidence.** An evidence pack the owner produces on Windows is the owner-local evidence for an increment (IG-3, AC-P1-17). CI's pack is CI evidence; the two are never confused.
 - **Starting out.** New contributors start with `docs/onboarding/QUICKSTART.md`, `CONTRIBUTING.md` and `ARCHITECTURE_MAP.md`.
 
@@ -562,6 +572,7 @@ Phase 1 defines three protocols in `qeq.assets.base`:
 
 | Version | Change |
 |---|---|
+| 0.15.0 (2026-12-22) | §4: database keys, configuration schema version 2 and its hash; §16: database steps (P2-I01) |
 | 0.14.0 (2026-12-21) | §16 added by P1-I16: reproducibility gate, evidence pack, onboarding pointers |
 | 0.13.0 (2026-12-21) | §15 added by P1-I15: persistence ports and the contract suite; error codes `NOT_FOUND` and `CONFLICT` |
 | 0.12.0 (2026-12-21) | §14 added by P1-I14: schema registration, the schema-version rule, golden hashes and the drift gate |

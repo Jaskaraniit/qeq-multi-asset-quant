@@ -68,7 +68,7 @@ jobs:
       - name: Type check (mypy --strict)
         run: uv run --locked nox -s types
 
-      - name: Import contracts C1-C5, C7, C9 (import-linter; C6 deferred to P10)
+      - name: Import contracts C1-C5, C7, C9-C11 (import-linter; C6 deferred to P10)
         run: uv run --locked nox -s contracts
 
       - name: Static architecture checks (tools/check_static.py; WALL-CLOCK, RANDOMNESS, UUID-GEN, FLOAT-BOUNDARY)
@@ -83,11 +83,53 @@ jobs:
       - name: Documentation check (tools/check_docs.py)
         run: uv run --locked nox -s docs_check
 
-      - name: Tests (pytest)
+      - name: Tests without a database (pytest)
         run: uv run --locked nox -s tests
 
       - name: Coverage floors (PHASE1_ACCEPTANCE_CRITERIA section 4)
         run: uv run --locked nox -s coverage
+
+      # PostgreSQL 17 (P2-I01, P2-D08). Both servers use UTF-8 and the built-in C.UTF-8
+      # locale, listen on 127.0.0.1 only and get a random password for this run. A server
+      # that does not start, or is not version 17, fails the job; nothing is skipped.
+      - name: Start PostgreSQL 17 (Linux, official image pinned by digest)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          QEQ_POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$QEQ_POSTGRES_PASSWORD"
+          export QEQ_POSTGRES_PASSWORD
+          docker compose --file deploy/compose/postgres.yml up --detach --wait --wait-timeout 120
+          echo "QEQ_TEST_DATABASE_URL=postgresql://postgres:${QEQ_POSTGRES_PASSWORD}@127.0.0.1:5432/qeq_test" >> "$GITHUB_ENV"
+
+      - name: Start PostgreSQL 17 (Windows, preinstalled server, new cluster)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $bin = 'C:\Program Files\PostgreSQL\17\bin'
+          & "$bin\postgres.exe" --version
+          $password = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+          Write-Output "::add-mask::$password"
+          $data = Join-Path $env:RUNNER_TEMP 'qeq-postgres'
+          $file = Join-Path $env:RUNNER_TEMP 'qeq-postgres-password'
+          Set-Content -Path $file -Value $password -Encoding ascii
+          & "$bin\initdb.exe" --pgdata=$data --username=postgres --pwfile=$file --auth=scram-sha-256 `
+            --encoding=UTF8 --locale=C --locale-provider=builtin --builtin-locale=C.UTF-8 --data-checksums
+          Remove-Item $file
+          & "$bin\pg_ctl.exe" start --pgdata=$data --wait --timeout=120 --log="$data.log" `
+            --options="-c listen_addresses=127.0.0.1 -c port=5432"
+          $env:PGPASSWORD = $password
+          & "$bin\createdb.exe" --host=127.0.0.1 --port=5432 --username=postgres qeq_test
+          Add-Content -Path $env:GITHUB_ENV -Value "QEQ_TEST_DATABASE_URL=postgresql://postgres:${password}@127.0.0.1:5432/qeq_test"
+
+      - name: Integration tests (PostgreSQL 17)
+        run: uv run --locked nox -s integration
+
+      - name: Migration tests (PostgreSQL 17)
+        run: uv run --locked nox -s migrations
 
       - name: Lockfile check (uv lock --check)
         run: uv run --locked nox -s lock_check
@@ -134,11 +176,41 @@ jobs:
       - name: Evidence pack (nox -s evidence; evidence/<date>-<commit>/)
         run: uv run --locked nox -s evidence
 
+      - name: PostgreSQL log (after a failure)
+        if: failure()
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            QEQ_POSTGRES_PASSWORD=unused docker compose --file deploy/compose/postgres.yml logs --tail 200
+          elif [ -f "$RUNNER_TEMP/qeq-postgres.log" ]; then
+            tail -n 200 "$RUNNER_TEMP/qeq-postgres.log"
+          else
+            echo "the server was not started"
+          fi
+
+      # GitHub hides the password in the log, but not in uploaded files (P1-D20).
+      - name: No database password in the files to upload
+        id: secrets
+        if: always() && env.QEQ_TEST_DATABASE_URL != ''
+        shell: bash
+        run: |
+          password="${QEQ_TEST_DATABASE_URL#postgresql://postgres:}"
+          password="${password%@127.0.0.1:5432/qeq_test}"
+          [ "${#password}" -eq 48 ] || { echo "cannot read the password"; exit 1; }
+          mkdir -p reports evidence
+          found="$(grep -rlF -- "$password" reports evidence || [ $? -eq 1 ])"
+          if [ -n "$found" ]; then
+            echo "$found"
+            echo "the files above hold the database password; nothing is uploaded"
+            exit 1
+          fi
+          echo "$(find reports evidence -type f | wc -l) files checked"
+
       - name: Upload test report
-        if: always()
+        if: always() && steps.secrets.outcome != 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          # junit.xml, the per-platform audit evidence (audit-<platform>.*), the
+          # junit*.xml, the per-platform audit evidence (audit-<platform>.*), the
           # platform's hash report (hashes-<platform>.json) and the evidence pack
           name: reports-${{ matrix.os }}
           path: |

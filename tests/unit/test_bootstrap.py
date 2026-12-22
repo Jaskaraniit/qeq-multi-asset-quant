@@ -13,8 +13,9 @@ import pytest
 import qeq
 from qeq import bootstrap
 
-# Canonical configuration hash of the defaults (golden case S009, P1-D19/P1-D25).
-DEFAULT_HASH = "a71206a3df7bcc557fe4116f0364383ca0767d1d8e2cdafdebd6b8a909358f96"
+# Canonical configuration hash of the defaults (golden case S011, P1-D19/P1-D25; version 2
+# since P2-I01).
+DEFAULT_HASH = "aee6790c1bc590f6f6d1ab741fff10bdbb0358ce62b83435a7bfa6f98bc0519a"
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -29,7 +30,15 @@ def test_config_show_defaults(capsys: pytest.CaptureFixture[str]) -> None:
         "config_file": None,
         "config_hash": DEFAULT_HASH,
         "hash_scheme": "qeq-canonical-json-v1",
-        "values": {"execution": {"live": {"enabled": False}}},
+        "values": {
+            "database": {
+                "connect_timeout_seconds": 5,
+                "pool_size": 5,
+                "pool_timeout_seconds": 10,
+                "statement_timeout_ms": 60_000,
+            },
+            "execution": {"live": {"enabled": False}},
+        },
     }
 
 

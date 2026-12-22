@@ -28,7 +28,7 @@ Snapshot IDs, plan hashes (RV §6.1), audit chains, run manifests and the resolv
 - **Hash.** `content_hash` is the lowercase hex SHA-256 of the canonical bytes. The scheme identifier is `qeq-canonical-json-v1`.
 - **Decoding.** Decoding accepts only bytes that are already canonical. Values are read through typed accessors chosen by the caller, so no type is guessed.
 - **Registry.** `SchemaRegistry` maps `(schema, version)` to an encoder and a decoder. There is no global registry and nothing registers at import.
-- **Configuration hash.** The resolved-configuration hash is the content hash of the envelope `qeq.infra.config.QeqSettings`, version 1, with the non-secret values as `data` (P1-D19, P1-D25).
+- **Configuration hash.** The resolved-configuration hash is the content hash of the envelope `qeq.infra.config.QeqSettings`, version 1, with the non-secret values as `data` (P1-D19, P1-D25). P2-I01 changes it to version 2 (pull request #18, not yet approved). Anything that stores a configuration hash must also store the configuration schema version (`CONFIG_SCHEMA_VERSION`) next to it.
 
 ## Alternatives considered
 

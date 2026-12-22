@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). **P2-D15 is an owner decision.** The other 24 were decided by the implementer under the owner's delegation of 2026-12-22; approval of the package in principle does not turn them into individual owner approvals. No independent review of the package has been recorded. Items that only the owner can settle are in section 5 |
-| Version | 0.3.0 (2026-12-22) |
+| Version | 0.3.1 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Implementation plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Task breakdown](PHASE2_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · `OPEN_DECISIONS.md` · `DATA_ARCHITECTURE.md` |
 
@@ -199,6 +199,7 @@ When no announcement date is documented, QEQ uses a time close to the event, not
 | Consequences | QEQ needs a running server from P2-I03 on. Two representations of a reference record must agree, so the integrity command compares them. Forward-only migrations mean that recovery is a restore |
 | Migration | Forward-only migrations, each tested on an empty and on a seeded database |
 | Tests | The Phase 1 persistence contract suite against PostgreSQL; constraint and permission tests that bypass the adapter |
+| Details fixed by P2-I01 | Encoding UTF8 and the built-in locale `C.UTF-8` are required, because libc and ICU collations differ between Windows and Linux. The roles `qeq_app` and `qeq_migrator` cannot log in; logins are members of them. Migrations are numbered `0001`, `0002`, …, and a merged one is fixed by its SHA-256 in `migrations/checksums.json`. `catalog.make_append_only(table)` applies the protection. A statement-level trigger refuses even a change of zero rows, and also when `session_replication_role` is `replica`. The owner of a table and a superuser can still drop it, or remove the trigger, on purpose |
 
 ### 3.8 P2-D08 — PostgreSQL in CI on both platforms
 
@@ -212,6 +213,7 @@ When no announcement date is documented, QEQ uses a time close to the event, not
 | No silent skip | A missing `QEQ_TEST_DATABASE_URL` is an **error** with setup instructions, not a skip. The URL must point to a loopback host and a database whose name ends in `_test`, because the tests drop objects |
 | Owner's machine | Needs PostgreSQL 17, from the official Windows installer or Docker Desktop. This is a new prerequisite of `uv run nox`, documented in P2-I01 |
 | Tests | Tests of the guard itself: wrong major version, non-loopback host, wrong name, missing URL |
+| Details fixed by P2-I01 | On Windows, CI uses the preinstalled PostgreSQL 17 **programs** with a new cluster in the runner's temporary folder, not the preinstalled service. That gives a known encoding and locale, SCRAM passwords and a random password per run. The tests connect as a superuser, create databases and logins with random names, and drop them. `QEQ_TEST_DATABASE_URL` is permitted by the owner's clarification of P1-D20 (2026-12-22), for the test harness only |
 | Consequences | CI gets a few platform-specific set-up steps, and the owner needs a local server. Minor versions may differ between the platforms; only the major version is guaranteed equal |
 | Migration | None |
 
@@ -528,7 +530,7 @@ Other NSE stocks keep the 30-minute average, so the rule also depends on the sto
 | Selected | `qeq.data` stays free of I/O: ports, records, decoders from bytes, mappings, rules, point-in-time selection and adjustment. `qeq.infra` holds PostgreSQL, file stores and HTTP. `qeq.app` orchestrates and owns transactions. `qeq.cli` calls `qeq.app`. `qeq.bootstrap` wires them |
 | Alternatives | Provider adapters with I/O in `qeq.data.providers` (REPO §3) |
 | Reasons | Decoders become pure functions that are easy to test with bytes. The Phase 1 rule that only `qeq.infra` touches files, network and databases stays true |
-| Contracts | No existing import contract changes. New contracts forbid `sqlalchemy`, `alembic`, `psycopg`, `httpx` and `pandas` outside their allowed packages, closing a gap listed in REPO §4. `pyarrow` is allowed in `qeq.data` (tables in memory) and `qeq.infra` |
+| Contracts | Contract C11 since P2-I01. No existing import contract changes. New contracts forbid `sqlalchemy`, `alembic`, `psycopg`, `httpx` and `pandas` outside their allowed packages, closing a gap listed in REPO §4. `pyarrow` is allowed in `qeq.data` (tables in memory) and `qeq.infra` |
 | Consequences | REPO §3 changes: transport code moves out of the planned `qeq.data.providers`. Adding a provider touches two packages |
 | Migration | REPO §3 is amended as modules are created |
 | Tests | A deliberate violation of each new contract fails the check |
@@ -573,8 +575,8 @@ Other NSE stocks keep the 30-minute average, so the rule also depends on the sto
 | DATA §5.3 | Correction causes | P2-D06 | P2-I10 |
 | DATA §5.4 | Snapshot identity from logical partition hashes; determinism separated from completeness, checks and approval | P2-D10 | P2-I16 |
 | DATA §6.1, §6.2, §7 | A batch may hold several raw files; adapters split into decoder and transport; rule scope and rejection threshold | P2-D14, D16, D23 | P2-I06, I08, I09 |
-| TECH §2 | PostgreSQL 17; pandas and DuckDB not in Phase 2 | P2-D07, D20 | P2-I01 |
-| TESTING §3, §11 | Integration tests on Windows and Linux on every pull request | P2-D08 | P2-I01 |
+| TECH §2 | PostgreSQL 17; pandas and DuckDB not in Phase 2 | P2-D07, D20 | P2-I01 (**done**) |
+| TESTING §3, §11 | Integration tests on Windows and Linux on every pull request | P2-D08 | P2-I01 (**done**) |
 | REPO §3, §4 | New modules; third-party import contracts | P2-D23 | Each |
 | ADR-0003, ADR-0004, ADR-0005 | Amendments for P2-D03 and P2-D04; a new ADR for P2-D10 | P2-D03, D04, D10 | P2-I02, I07, I16 |
 
@@ -595,6 +597,7 @@ The rule in question 3 was decided on 2026-12-22. None of the open questions blo
 
 | Version | Change |
 |---|---|
+| 0.3.1 (2026-12-22) | Implementation details of P2-I01 recorded in P2-D07, P2-D08 and P2-D23. No decision changed |
 | 0.3.0 (2026-12-22) | **P2-D15 approved by the owner** with four clarifications, and rewritten to carry them out. NSE field semantics marked as not verified, with a merge gate. Package approved in principle; the other 24 decisions keep their delegated label |
 | 0.2.0 (2026-12-22) | Owner's review conditions on PR #17. **Changed:** P2-D02 (ownership table), P2-D04 (three times, separate revision for the end of a range), P2-D05, P2-D06 (selection rule corrected), P2-D07 (overlap constraint moved to a current-state table), P2-D10 (hash per partition; determinism separated from completeness and accuracy), P2-D11 (per-field findings), P2-D12, P2-D13 (effective dates, no fallback), P2-D15 (from decided to **proposed**), P2-D17 (method table, no total-return label), P2-D19 (status rule). No decision added or removed |
 | 0.1.0 (2026-12-22) | Initial planning version |

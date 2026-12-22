@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). No Phase 2 production code exists |
-| Version | 0.3.0 (2026-12-22) |
+| Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). The first increment, P2-I01, is in review |
+| Version | 0.3.1 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Phase | P2 — Market data infrastructure v1 |
 | Baseline | `main` at `6eff5f80bc06cec5b8048e783dec240f84f9a675` |
@@ -228,6 +228,7 @@ The roadmap sizes P2 as L. The first milestone that shows a full path from file 
 
 | Version | Change |
 |---|---|
+| 0.3.1 (2026-12-22) | Status: P2-I01 in review. No other change |
 | 0.3.0 (2026-12-22) | Package approved in principle and P2-D15 approved by the owner. Merge gates referenced. Scope, increments and order unchanged |
 | 0.2.0 (2026-12-22) | Owner's review conditions on PR #17: three times, PostgreSQL and Parquet ownership, effective-dated rules, P2-D15 shown as proposed, limits of snapshot determinism. Scope and increments unchanged |
 | 0.1.0 (2026-12-22) | Initial planning version |

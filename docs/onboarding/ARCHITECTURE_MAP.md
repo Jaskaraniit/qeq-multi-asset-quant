@@ -24,7 +24,7 @@ The other packages (`quant`, `portfolio`, `risk`, `backtest`, `research`, `valid
 
 | Rule | Enforced by |
 |---|---|
-| Import graph (24 contracts) | `nox -s contracts` (import-linter) |
+| Import graph (26 contracts) | `nox -s contracts` (import-linter) |
 | No wall clock, randomness or UUID generation outside their components; no float conversion outside `qeq.core.analytics` | `nox -s static` (`tools/check_static.py`) |
 | Types that must not mix (IDs, money, prices and quantities) | `nox -s typing_negative` |
 | Encoded forms do not drift | `nox -s schema_drift`, `nox -s repro` |
