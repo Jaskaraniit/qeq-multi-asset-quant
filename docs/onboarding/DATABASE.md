@@ -66,7 +66,7 @@ Neither role can log in. Create a login for each purpose and make it a member, f
 uv run --locked alembic revision -m "add listings"
 ```
 
-This needs a migrated database, because the environment checks the server first. The file gets the next number. Rules:
+This needs the variable of section 3 and a reachable database, because the environment checks the server first. The file gets the next number. Rules:
 
 1. **Forward-only.** `downgrade()` always raises. Recovery is a restore from a backup (P2-D07).
 2. **Never edit a merged migration.** Add its SHA-256 (of the file with LF line ends) to `migrations/checksums.json`; a test compares them.
