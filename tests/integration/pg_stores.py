@@ -69,6 +69,10 @@ class _Databases:
         self.engines.append(engine)
         return engine
 
+    def login(self, store: PostgresStore) -> str:
+        """The connection text of a store made here, for another process."""
+        return store.engine.url.render_as_string(hide_password=False)
+
     def close_test(self) -> None:
         while self.engines:
             self.engines.pop().dispose()

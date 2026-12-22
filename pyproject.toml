@@ -19,11 +19,12 @@ classifiers = [
     "Typing :: Typed",
 ]
 # Runtime dependencies approved in P1-D14; alembic, psycopg and sqlalchemy added by P2-I01
-# (P2-D07). Exact versions are pinned by uv.lock.
+# (P2-D07) and pyarrow by P2-I07 (P2-D02). Exact versions are pinned by uv.lock.
 dependencies = [
     "alembic>=1.20",
     "numpy>=2.5",
     "psycopg[binary]>=3.3.10",
+    "pyarrow>=27",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
     "sqlalchemy>=2.1",
@@ -115,6 +116,12 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 # tests/typing/ holds code that must NOT type-check (negative typing tests, P1-I07).
 # It is checked by tools/check_negative_typing.py (nox session typing_negative).
 exclude = ["^tests/typing/"]
+
+# PyArrow ships no type information; its objects are used as Any at the two places that
+# contract C11-arrow allows.
+[[tool.mypy.overrides]]
+module = ["pyarrow.*"]
+ignore_missing_imports = true
 
 # --------------------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
@@ -278,6 +285,18 @@ name = "C11 nothing imports httpx, requests or pandas yet"
 type = "forbidden"
 source_modules = ["qeq"]
 forbidden_modules = ["httpx", "requests", "pandas"]
+
+[[tool.importlinter.contracts]]
+id = "C11-arrow"
+name = "C11 only qeq.data and qeq.infra.store import pyarrow"
+type = "forbidden"
+source_modules = ["qeq"]
+forbidden_modules = ["pyarrow"]
+ignored_imports = [
+    "qeq.data.** -> pyarrow",
+    "qeq.infra.store.** -> pyarrow",
+]
+unmatched_ignored_imports_alerting = "none"
 
 # C9: the directed dependency graph of SYSTEM_ARCHITECTURE §5.2, one contract per
 # package. Each package may directly import only the packages the graph allows it.

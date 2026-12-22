@@ -11,12 +11,15 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from pathlib import Path
 
-from qeq.cli.main import ConfigView, build_app
+from qeq.cli.main import ConfigView, DataCommands, build_app
+from qeq.core.errors import ConfigurationError
 from qeq.infra.config import public_values, resolved_config
 
-__all__ = ["load_config_view", "main"]
+__all__ = ["data_commands", "load_config_view", "main"]
 
 
 def load_config_view(config_file: str | None, environ: Mapping[str, str]) -> ConfigView:
@@ -29,10 +32,35 @@ def load_config_view(config_file: str | None, environ: Mapping[str, str]) -> Con
     )
 
 
+@contextmanager
+def data_commands(config_file: str | None, environ: Mapping[str, str]) -> Iterator[DataCommands]:
+    """The data commands, connected to the database and to the folder ``QEQ_DATA_ROOT``."""
+    # Imported here: only these commands need PostgreSQL and Arrow.
+    from qeq.app.market_data import MarketData
+    from qeq.core.time import SystemClock
+    from qeq.infra.db.engine import create_engine_from
+    from qeq.infra.db.facts import PostgresStore
+    from qeq.infra.store.curated import FileCuratedStore
+    from qeq.schema_catalog import build_schema_registry
+
+    root = environ.get("QEQ_DATA_ROOT")
+    if not root or not Path(root).is_dir():
+        raise ConfigurationError(
+            "QEQ_DATA_ROOT must name an existing folder", details={"reason": "no_data_root"}
+        )
+    settings = resolved_config(config_file, environ=environ).settings
+    engine = create_engine_from(settings.database)
+    try:
+        store = PostgresStore(engine, build_schema_registry(), SystemClock())
+        yield MarketData(store.unit_of_work, FileCuratedStore(Path(root)))
+    finally:
+        engine.dispose()
+
+
 def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = None) -> int:
     """Run the CLI and return its exit status (0 success, 2 usage or QEQ error)."""
     env = dict(os.environ) if environ is None else dict(environ)
-    app = build_app(lambda path: load_config_view(path, env))
+    app = build_app(lambda path: load_config_view(path, env), lambda path: data_commands(path, env))
     args = list(sys.argv[1:] if argv is None else argv)
     code: object = 0
     try:

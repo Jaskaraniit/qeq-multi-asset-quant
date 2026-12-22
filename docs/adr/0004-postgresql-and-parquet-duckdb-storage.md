@@ -28,3 +28,15 @@ PostgreSQL is the system of record for reference data, catalog/lineage, research
 + ACID guarantees where they matter (trading, catalog).
 − Two stores to keep consistent (write-then-register protocol, garbage collection of unregistered files).
 − Parquet is unsuited to high-frequency small writes; live data is micro-batched.
+
+## Amendment 1 (2026-12-22, proposed) — exact values, and who decides what exists
+
+*Reason:* decisions P2-D02, P2-D03, P2-D09 and P2-D20.
+
+*Decision changed:*
+- Prices, volumes and turnover are stored as `decimal128(38, 9)`, not `float64`. A value with more digits is refused.
+- PostgreSQL decides whether a file exists for QEQ; the file decides what the values are. A disagreement is an error and is never resolved by picking one.
+- A file is written to `staging/`, flushed, read back, renamed to a name that was never used, and then registered in one transaction.
+- DuckDB is not used in Phase 2. PyArrow reads the files.
+
+*Consequences:* a crash leaves an unregistered file, which no reader sees and a command can remove after 24 hours. Every read checks the checksum of the whole file. The ADR remains **Proposed**.

@@ -1,0 +1,85 @@
+{
+  "$id": "qeq:qeq.data.curated_file:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "first_session": {
+          "type": "string"
+        },
+        "last_session": {
+          "type": "string"
+        },
+        "logical_hash": {
+          "type": "string"
+        },
+        "partition": {
+          "additionalProperties": false,
+          "properties": {
+            "dataset_id": {
+              "type": "string"
+            },
+            "venue": {
+              "type": "string"
+            },
+            "year": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "dataset_id",
+            "venue",
+            "year"
+          ],
+          "type": "object"
+        },
+        "path": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "integer"
+        },
+        "schema_version": {
+          "type": "integer"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batch_id",
+        "first_session",
+        "last_session",
+        "logical_hash",
+        "partition",
+        "path",
+        "rows",
+        "schema_version",
+        "sha256",
+        "size"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.curated_file"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.curated_file v1",
+  "type": "object"
+}

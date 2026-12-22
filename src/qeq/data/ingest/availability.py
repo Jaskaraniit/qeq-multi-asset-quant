@@ -48,5 +48,5 @@ def _term(rule: AvailabilityRule, session: SessionDate) -> AvailabilityTerm:
             return term
     raise DataValidationError(
         f"{rule.rule_id} has no term for {session}",
-        details={"rule": rule.rule_id, "session": session.isoformat(), "reason": "no_term"},
+        details={"rule": rule.rule_id, "day": session.isoformat(), "reason": "no_term"},
     )

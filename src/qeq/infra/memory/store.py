@@ -21,6 +21,7 @@ from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import SystemClock
 from qeq.data.batches import BATCH_KINDS, Batches
 from qeq.data.calendars.repository import CALENDAR_KINDS, Calendars
+from qeq.data.curated import CURATED_KINDS, CuratedFiles
 from qeq.data.datasets import DATASET_KINDS, Datasets
 from qeq.data.facts import Column, FactKind, check_exclusive, many_numbered, numbered
 from qeq.data.model.knowledge import FactTimes, Recorder
@@ -51,7 +52,13 @@ class MemoryStore:
     """Committed data, shared by the units of work made from it."""
 
     def __init__(self, registry: SchemaRegistry, clock: Clock | None = None) -> None:
-        for kind in (*REFERENCE_KINDS, *CALENDAR_KINDS, *DATASET_KINDS, *BATCH_KINDS):
+        for kind in (
+            *REFERENCE_KINDS,
+            *CALENDAR_KINDS,
+            *DATASET_KINDS,
+            *BATCH_KINDS,
+            *CURATED_KINDS,
+        ):
             if not registry.is_registered(kind.schema, kind.version):
                 raise DomainValidationError(
                     "registry",
@@ -96,6 +103,7 @@ class MemoryUnitOfWork:
         self.calendars = Calendars(self, Recorder(store.clock))
         self.datasets = Datasets(self, store.registry)
         self.batches = Batches(self, store.clock)
+        self.curated = CuratedFiles(self)
 
     def _open_tables(self) -> _Tables:
         if self._closed:

@@ -1,0 +1,15 @@
+{
+  "id": "H036-data-curated-file",
+  "description": "Canonical instance of qeq.data.curated_file v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.curated_file",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"batch_id\":\"b-4a6802ed50883ff9634fc83a80b4071d\",\"first_session\":\"2024-03-01\",\"last_session\":\"2024-03-04\",\"logical_hash\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"partition\":{\"dataset_id\":\"syn-bars\",\"venue\":\"XNSE\",\"year\":2024},\"path\":\"curated/bar_daily/syn-bars/venue=xnse/year=2024/part-b-4a6802ed50883ff9634fc83a80b4071d-0.parquet\",\"rows\":2,\"schema_version\":1,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"size\":4096},\"schema\":\"qeq.data.curated_file\",\"schema_version\":1}",
+    "sha256": "73e774826033c5fd705029ae3ad3bd5ec752a5b27e8397a91ec69d13ff422ec5"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes. Batch ID as in H034.",
+  "status": "proposed"
+}

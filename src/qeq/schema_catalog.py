@@ -89,6 +89,7 @@ from qeq.data.model.corporate_actions import (
     CorporateAction,
     register_corporate_action_types,
 )
+from qeq.data.model.curated import CuratedFile, Partition, register_curated_types
 from qeq.data.model.dataset import (
     AdjustmentBasis,
     ApprovalDecision,
@@ -176,6 +177,7 @@ P2_SCHEMAS: Final = (
     ("qeq.data.calendar_version", 1),
     ("qeq.data.closing_rule", 1),
     ("qeq.data.corporate_action", 2),
+    ("qeq.data.curated_file", 1),
     ("qeq.data.dataset_assessment", 1),
     ("qeq.data.dataset_declaration", 1),
     ("qeq.data.group_membership", 1),
@@ -204,6 +206,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_session_types(registry)
     register_dataset_types(registry)
     register_batch_types(registry)
+    register_curated_types(registry)
     return registry
 
 
@@ -504,7 +507,20 @@ def _batch_instances() -> dict[tuple[str, int], tuple[object, object]]:
     raw = RawObject("synthetic", "syn-bars", "a" * 64, 120, "bars.csv", "file import", at)
     batch = batch_for("syn-bars", ["a" * 64], "syn/1")
     event = BatchEvent(batch.batch_id, 1, BatchState.LANDED, at, None)
+    file = CuratedFile(
+        path=f"curated/bar_daily/syn-bars/venue=xnse/year=2024/part-{batch.batch_id}-0.parquet",
+        partition=Partition("syn-bars", "XNSE", 2024),
+        schema_version=1,
+        batch_id=batch.batch_id,
+        rows=2,
+        first_session=date(2024, 3, 1),
+        last_session=date(2024, 3, 4),
+        size=4096,
+        sha256="b" * 64,
+        logical_hash="c" * 64,
+    )
     return {
+        ("qeq.data.curated_file", 1): (file, file),
         ("qeq.data.batch_event", 1): (
             event,
             replace(event, sequence=2, state=BatchState.QUARANTINED, detail="V01: no header"),

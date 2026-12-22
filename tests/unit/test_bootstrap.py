@@ -108,3 +108,12 @@ def test_process_help_and_usage_errors_render_in_the_default_encoding(
     assert result.returncode == code, result.stderr
     assert "Traceback" not in result.stdout + result.stderr
     assert "UnicodeEncodeError" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("root", [None, "", "/no/such/folder"])
+def test_data_commands_need_a_data_folder(
+    root: str | None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    environ = {} if root is None else {"QEQ_DATA_ROOT": root}
+    assert bootstrap.main(["data", "verify"], environ=environ) == 2
+    assert "QEQ_DATA_ROOT must name an existing folder" in capsys.readouterr().err

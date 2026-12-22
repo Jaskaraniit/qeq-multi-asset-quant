@@ -27,6 +27,7 @@ from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import utc_instant
 from qeq.data.batches import Batches
 from qeq.data.calendars.repository import Calendars
+from qeq.data.curated import CuratedFiles
 from qeq.data.datasets import Datasets
 from qeq.data.facts import (
     VALID_FROM,
@@ -115,6 +116,7 @@ class PostgresUnitOfWork:
         self.calendars = Calendars(self, Recorder(store.clock))
         self.datasets = Datasets(self, store.registry)
         self.batches = Batches(self, store.clock)
+        self.curated = CuratedFiles(self)
 
     def connection(self) -> Connection:
         """The open transaction, for the other PostgreSQL adapters."""

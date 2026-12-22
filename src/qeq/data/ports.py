@@ -20,19 +20,23 @@ checks them against each adapter):
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Protocol, runtime_checkable
 
 from qeq.assets.base import ContractSpec
 from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier, Listing
 from qeq.core.ids import InstrumentId, ListingId
+from qeq.data.model.bar_table import BarTable
 from qeq.data.model.batch import RawObject, RawPayload
+from qeq.data.model.curated import CuratedFile
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.model.reference import ProviderSymbol
 
 __all__ = [
     "ContractSpec",
     "ContractSpecRepository",
+    "CuratedStore",
     "IdentifierScheme",
     "Instrument",
     "InstrumentIdentifier",
@@ -153,4 +157,18 @@ class RawStore(Protocol):
 
     def open(self, raw: RawObject) -> bytes:
         """The bytes; ``DataIntegrityError`` if they are missing or no longer match."""
+        ...
+
+
+@runtime_checkable
+class CuratedStore(Protocol):
+    """Reads the curated files that the catalog names (P2-I07)."""
+
+    def read(self, files: Sequence[CuratedFile]) -> BarTable:
+        """All rows; ``DataIntegrityError`` if a file is missing or altered or a row
+        identity occurs twice. Never a partial result."""
+        ...
+
+    def verify(self, file: CuratedFile) -> None:
+        """Check one file completely; ``DataIntegrityError`` names what is wrong."""
         ...

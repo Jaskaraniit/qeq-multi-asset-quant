@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -55,9 +55,9 @@ flowchart TB
 | runs | Immutable per run | Policy OD-016 | Referenced from `backtest_run` |
 | quarantine | Batch state in the catalog (§6.1); the bytes stay in `raw/` | 1 year | For investigation |
 
-**Parquet partitioning (curated bars):** `curated/bars_daily/asset_class=<ac>/venue=<mic>/year=<yyyy>/part-<batch_id>.parquet`. Files are written once; new revisions are new files in the same partition. Partition-level manifests list the files belonging to each snapshot.
+**Parquet partitioning (curated bars):** `curated/bar_daily/<dataset_id>/venue=<mic>/year=<yyyy>/part-<batch_id>-<n>.parquet`. The dataset comes first because a row's identity belongs to a dataset (P2-D05); `<n>` makes a name that was never used before. Files are written once; new revisions are new files in the same partition. Partition-level manifests list the files belonging to each snapshot.
 
-**Write ordering (consistency between files and catalog):** (1) write Parquet file to a temporary name; (2) fsync and rename into place; (3) register the file and its checksum in the catalog inside a transaction. A file not registered in the catalog is invisible to readers and is garbage-collected after 24 h.
+**Write ordering (consistency between files and catalog):** (1) write the Parquet file to `staging/`, flush it and read it back; (2) rename it into place under a new name; (3) register the file and its checksum in the catalog inside a transaction. A file not registered in the catalog is invisible to readers. A command can remove it after 24 h; nothing is removed by itself (P2-D09).
 
 ## 4. Canonical data model
 
@@ -137,17 +137,23 @@ Symbol resolution is always **as-of a date**: `resolve(scheme, value, as_of)` �
 |---|---|---|
 | `listing_id` | string | Venue-specific listing |
 | `session_date` | date | Exchange-local trading date |
-| `open, high, low, close` | float64 | **Unadjusted** prices in trading currency |
-| `volume` | float64 | Units traded (shares/contracts/coins) |
-| `turnover` | float64 nullable | Traded value in trading currency |
-| `vwap` | float64 nullable | If provided |
-| `open_interest` | float64 nullable | Futures/options |
+| `currency` | string | Trading currency of the prices |
+| `open, high, low, close` | decimal128(38, 9) | **Unadjusted** prices in trading currency. Null only in a withdrawn row |
+| `volume` | decimal128(38, 9) | Units traded (shares) |
+| `turnover` | decimal128(38, 9) nullable | Traded value in trading currency |
+| `vwap` | decimal128(38, 9) nullable | If provided |
 | `event_time` | timestamp UTC | Bar end (session close) |
 | `available_at` | timestamp UTC | Knowledge time (§5.2) |
-| `revision` | int | 0 for first version, increments on correction |
+| `availability_class` | int8 | 0 O, 1 P, 2 M, 3 U (§5.2.1) |
+| `availability_rule` | string nullable | Name and version of the rule, for class M |
+| `recorded_at` | timestamp UTC | When QEQ stored the row. Audit only |
+| `revision` | int32 | 0 for first version, increments on correction |
+| `status` | int8 | 0 active, 1 withdrawn |
+| `cause` | int8 | Why the revision exists: 0 first, 1 provider correction, 2 mapping correction, 3 manual correction, 4 withdrawal |
 | `batch_id` | string | Provenance |
-| `quality_flags` | int bitmask | Validation flags (§7) |
-| `availability_class` | int8 | O/P/M/U (§5.2.1) |
+| `quality_flags` | int32 bitmask | Validation flags (§7) |
+
+This is schema version 1 of `bar_daily` (P2-I07, P2-D03). A value with more than nine decimals is refused, never rounded. The **logical hash** of rows is SHA-256 over their canonical JSON (ADR-0019) in key order, each followed by a newline, without `batch_id` and `recorded_at`. It is the same on every platform and for every split into files. `open_interest` comes with futures (P11).
 
 **Field-level availability.** `available_at` is the time the *whole record* becomes visible to decision views. Execution models use **per-field** availability (e.g. the open is executable at the open, the high, low, volume and VWAP only at the close). These rules are declared per dataset in its metadata and specified in BT §4.1. They are dataset metadata, not per-row columns, except for `OBSERVED` live data, where QEQ stores receipt times per field.
 
@@ -407,6 +413,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.8.0 (2026-12-22) | §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09) |
 | 0.7.0 (2026-12-22) | §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09) |
 | 0.6.0 (2026-12-22) | §5.2.1: one availability rule per dataset (P2-I05, P2-D12) |
 | 0.5.0 (2026-12-22) | §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13) |
