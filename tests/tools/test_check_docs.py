@@ -208,6 +208,14 @@ def test_missing_sections_are_reported(reference: str) -> None:
     assert rules(cd.check_section_refs(ds)) == [("DOC-SECTION", "extra.md", 5)]
 
 
+@pytest.mark.parametrize("folder", cd.PHASE_FOLDERS)
+def test_phase_document_stems_are_section_prefixes(folder: str) -> None:
+    ds = with_extra(f"{folder}PHASEX_PLAN.md", "# Plan\n\n## 1. Only section\n\nPHASEX_PLAN §1\n")
+    assert cd.check_section_refs(ds) == []
+    ds = with_extra(f"{folder}PHASEX_PLAN.md", "# Plan\n\n## 1. Only section\n\nPHASEX_PLAN §9\n")
+    assert rules(cd.check_section_refs(ds)) == [("DOC-SECTION", f"{folder}PHASEX_PLAN.md", 5)]
+
+
 def test_abbreviation_to_unknown_document_is_reported() -> None:
     readme = README.replace("| `REPO` |", "| `GHOST` | [GHOST.md](GHOST.md) |\n| `REPO` |")
     problems = cd.check_section_refs(make(README_md=readme))

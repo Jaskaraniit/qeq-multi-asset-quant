@@ -71,7 +71,10 @@ README = "README.md"
 
 # Point-in-time records: their counts describe the tree when they were written,
 # so DOC-COUNT does not apply to them (all other rules do).
-HISTORICAL_PREFIXES = ("PHASE0_", "phase1/evidence/")
+HISTORICAL_PREFIXES = ("PHASE0_", "phase1/evidence/", "phase2/evidence/")
+
+# Folders of phase planning documents; their stems work as section-reference prefixes.
+PHASE_FOLDERS = ("phase1/", "phase2/")
 
 NUMBER_WORDS = {
     word: value
@@ -532,12 +535,12 @@ def abbreviations(ds: DocSet) -> tuple[dict[str, str], list[Problem]]:
     """Map reference prefixes to documents.
 
     Prefixes are the abbreviations defined in the docs README table whose header
-    starts with "Abbreviation", plus the stem of every top-level and phase1
-    document (e.g. ``SYSTEM_ARCHITECTURE``).
+    starts with "Abbreviation", plus the stem of every top-level and phase-planning
+    (``PHASE_FOLDERS``) document (e.g. ``SYSTEM_ARCHITECTURE``).
     """
     mapping: dict[str, str] = {}
     for doc in ds:
-        if doc.path.count("/") == 0 or doc.path.startswith("phase1/"):
+        if doc.path.count("/") == 0 or doc.path.startswith(PHASE_FOLDERS):
             mapping.setdefault(doc.stem, doc.path)
     readme = ds.get(README)
     if readme is None:
