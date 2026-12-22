@@ -1,0 +1,74 @@
+{
+  "$id": "qeq:qeq.data.quality_issue:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "finding": {
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reason",
+            "rule"
+          ],
+          "type": "object"
+        },
+        "listing_id": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "session_date": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "severity": {
+          "type": "string"
+        },
+        "venue": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "dataset_id",
+        "finding",
+        "listing_id",
+        "session_date",
+        "severity",
+        "venue"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.quality_issue"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.quality_issue v1",
+  "type": "object"
+}

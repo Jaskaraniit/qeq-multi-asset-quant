@@ -1,0 +1,15 @@
+{
+  "id": "H040-data-quality-issue",
+  "description": "Canonical instance of qeq.data.quality_issue v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.quality_issue",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"dataset_id\":\"syn-bars\",\"finding\":{\"reason\":\"the high is not the highest price\",\"rule\":\"V02/1\"},\"listing_id\":null,\"session_date\":null,\"severity\":\"warning\",\"venue\":null},\"schema\":\"qeq.data.quality_issue\",\"schema_version\":1}",
+    "sha256": "6a835513c6ecf396963af0dc320b431213dcc910ed891f084101ee3d65af40a9"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

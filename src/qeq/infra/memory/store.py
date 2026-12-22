@@ -26,6 +26,7 @@ from qeq.data.datasets import DATASET_KINDS, Datasets
 from qeq.data.facts import Column, FactKind, check_exclusive, many_numbered, numbered
 from qeq.data.model.knowledge import FactTimes, Recorder
 from qeq.data.pit.selection import Revision
+from qeq.data.quality import QUALITY_KINDS, Quality
 from qeq.data.reference import (
     REFERENCE_KINDS,
     ContractSpecs,
@@ -58,6 +59,7 @@ class MemoryStore:
             *DATASET_KINDS,
             *BATCH_KINDS,
             *CURATED_KINDS,
+            *QUALITY_KINDS,
         ):
             if not registry.is_registered(kind.schema, kind.version):
                 raise DomainValidationError(
@@ -104,6 +106,7 @@ class MemoryUnitOfWork:
         self.datasets = Datasets(self, store.registry)
         self.batches = Batches(self, store.clock)
         self.curated = CuratedFiles(self)
+        self.quality = Quality(self)
 
     def _open_tables(self) -> _Tables:
         if self._closed:

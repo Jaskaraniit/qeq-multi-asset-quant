@@ -117,6 +117,14 @@ from qeq.data.model.market import (
     QuoteObservation,
     register_market_types,
 )
+from qeq.data.model.quality import (
+    BatchReport,
+    Finding,
+    QualityIssue,
+    RowRejection,
+    Severity,
+    register_quality_types,
+)
 from qeq.data.model.reference import ListingSpec, ProviderSymbol, register_reference_types
 from qeq.data.model.rows import FileFormat, FileMapping, MappedColumn, register_row_types
 from qeq.data.model.sessions import (
@@ -175,6 +183,7 @@ P2_SCHEMAS: Final = (
     ("qeq.data.approval_decision", 1),
     ("qeq.data.availability_rule", 1),
     ("qeq.data.batch_event", 1),
+    ("qeq.data.batch_report", 1),
     ("qeq.data.calendar_version", 1),
     ("qeq.data.closing_rule", 1),
     ("qeq.data.corporate_action", 2),
@@ -187,7 +196,9 @@ P2_SCHEMAS: Final = (
     ("qeq.data.listing_spec", 1),
     ("qeq.data.provider", 1),
     ("qeq.data.provider_symbol", 1),
+    ("qeq.data.quality_issue", 1),
     ("qeq.data.raw_object", 1),
+    ("qeq.data.row_rejection", 1),
     ("qeq.data.session", 1),
 )
 SCHEMAS: Final = tuple(sorted(P1_SCHEMAS + P2_SCHEMAS))
@@ -210,6 +221,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_batch_types(registry)
     register_curated_types(registry)
     register_row_types(registry)
+    register_quality_types(registry)
     return registry
 
 
@@ -536,7 +548,21 @@ def _batch_instances() -> dict[tuple[str, int], tuple[object, object]]:
     )
     extra = tuple(MappedColumn(name, name, Decimal(1)) for name in ("venue", "currency"))
     whole = replace(mapping, columns=mapping.columns + extra, venue=None, currency=None)
+    finding = Finding("V02/1", "the high is not the highest price")
+    report = BatchReport(batch.batch_id, 1, "blocking/1", ("xnse@1",), 3, 2, 1, None)
+    rejection = RowRejection(batch.batch_id, 1, 3, '{"code": "SYN"}', (finding,), None, None)
+    issue = QualityIssue("syn-bars", finding, Severity.WARNING, None, None, None)
+    listing_id, day = ListingId(_uid(2)), date(2024, 3, 1)
     return {
+        ("qeq.data.batch_report", 1): (report, replace(report, quarantined="V01/1: empty")),
+        ("qeq.data.row_rejection", 1): (
+            rejection,
+            replace(rejection, listing_id=listing_id, session_date=day),
+        ),
+        ("qeq.data.quality_issue", 1): (
+            issue,
+            replace(issue, venue="XNSE", listing_id=listing_id, session_date=day),
+        ),
         ("qeq.data.file_mapping", 1): (mapping, whole),
         ("qeq.data.curated_file", 1): (file, file),
         ("qeq.data.batch_event", 1): (

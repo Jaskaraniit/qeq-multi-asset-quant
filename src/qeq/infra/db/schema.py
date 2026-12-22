@@ -319,6 +319,40 @@ _file = fact_table(
     schema="catalog",
 )
 Index(None, _file.c.dataset_id, _file.c.venue, _file.c.year)
+fact_table(
+    "batch_report",
+    ("batch_id", "attempt"),
+    _text("batch_id"),
+    Column("attempt", Integer, nullable=False),
+    Column("records", BigInteger, nullable=False),
+    Column("accepted", BigInteger, nullable=False),
+    Column("rejected", BigInteger, nullable=False),
+    Column("quarantined", Boolean, nullable=False),
+    schema="catalog",
+)
+_rejection = fact_table(
+    "row_rejection",
+    ("batch_id", "attempt", "record"),
+    _text("batch_id"),
+    Column("attempt", Integer, nullable=False),
+    Column("record", BigInteger, nullable=False),
+    Column("listing_id", Uuid),
+    Column("session_date", Date),
+    schema="catalog",
+)
+Index(None, _rejection.c.listing_id, _rejection.c.session_date)
+_issue = fact_table(
+    "quality_issue",
+    ("issue_id",),
+    _text("issue_id"),
+    _text("dataset_id"),
+    _text("rule"),
+    _text("severity"),
+    Column("listing_id", Uuid),
+    Column("session_date", Date),
+    schema="catalog",
+)
+Index(None, _issue.c.dataset_id)
 
 
 def table(name: str) -> Table:
