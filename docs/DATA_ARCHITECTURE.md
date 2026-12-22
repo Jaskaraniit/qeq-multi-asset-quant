@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -347,7 +347,7 @@ Missing data is **never** forward-filled in curated storage. Engines receive exp
 - **Storage:** raw prices + `corporate_action` rows.
 - **Adjustment factors** for price series, for a split/bonus with ratio $n:d$ (n new shares per d old), effective on ex-date $e$:
   $$f^{\text{split}} = \frac{d}{n} \quad \text{applied to prices strictly before } e$$
-- **Cash dividend** $D$ (in trading currency) with ex-date $e$ and previous close $P_{e-1}$ (multiplicative "total-return" adjustment):
+- **Cash dividend** $D$ (in trading currency) with ex-date $e$ and previous close $P_{e-1}$ (multiplicative dividend adjustment; the adjusted price is **not** a total return, see `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.17):
   $$f^{\text{div}} = 1 - \frac{D}{P_{e-1}}$$
 - **Cumulative factor** at date $t$: product of all factors with ex-date $> t$, **using only corporate actions with `recorded_at` ≤ knowledge time K** (PIT-correct adjustment).
 - Adjusted price: $P^{adj}_t = P_t \cdot \prod_{e>t} f_e$. Volumes are divided by split factors.
@@ -388,6 +388,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.3.1 (2026-12-22) | §8: the dividend factor was called a "total-return" adjustment, which it is not. Wording only; the formula is unchanged. Requested by the owner in the review of PR #17 |
 | 0.3.0 (2026-12-19) | §5.2.3: OD-029 recorded as provisional acceptance, with mandatory per-provider and per-dataset assessment before P2 |
 | 0.2.0 (2026-12-19) | §5.2 rewritten with availability classes (O/P/M/U), revision basis, eligibility for authoritative results, PIT confidence labels and their placement in metadata, manifests and reports. Field-level availability note in §4.5. `contract_spec` entity added (§4.3). §5.3 and §11 extended |
 | 0.1.0 (2026-12-18) | Initial draft |

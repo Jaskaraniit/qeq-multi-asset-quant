@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — plan only. P0 is accepted. P1 is merged but **not accepted**. P2 is authorised to begin, with planning first (owner, 2026-12-22). No later phase is authorised |
-| Version | 0.3.12 (2026-12-22) — P1 and P2 status; 0.3.11 (2026-12-20) — P1 status: P1-I05 merged, P1-I06 authorised; 0.3.10 — P1-I04 merged, P1-I05 authorised; 0.3.9 — P1-I03 merged, P1-I04 authorised; 0.3.8 — P1-I02 merged, P1-I03 authorised; 0.3.7 — P1-I01 merged, P1-I02 authorised; 0.3.6 — P1 scope amended (P1-D01) |
+| Version | 0.3.13 (2026-12-22) — P2-D15 shown as proposed; 0.3.12 (2026-12-22) — P1 and P2 status; 0.3.11 (2026-12-20) — P1 status: P1-I05 merged, P1-I06 authorised; 0.3.10 — P1-I04 merged, P1-I05 authorised; 0.3.9 — P1-I03 merged, P1-I04 authorised; 0.3.8 — P1-I02 merged, P1-I03 authorised; 0.3.7 — P1-I01 merged, P1-I02 authorised; 0.3.6 — P1 scope amended (P1-D01) |
 | Related | `PRD.md` §5–§8, `TESTING_STRATEGY.md` §12, `OPEN_DECISIONS.md` |
 
 ## 1. Rules for every phase
@@ -76,7 +76,7 @@ Critical path to the first useful release (R1): P1 → P2 → P3 → P4 → P5 �
 
 ### P2 — Market data infrastructure v1 (size L) — **planning, awaiting review (2026-12-22)**
 
-Planned in `phase2/PHASE2_IMPLEMENTATION_PLAN.md`. The owner authorised beginning P2 although rule 2 of §1 asks for an accepted P1; P2 cannot be accepted before P1 (P2-D01). The dependencies below stand for *acceptance*: real datasets still need the owner's choices under OD-004 and OD-029.
+Planned in `phase2/PHASE2_IMPLEMENTATION_PLAN.md`. The owner authorised beginning P2 although rule 2 of §1 asks for an accepted P1; P2 cannot be accepted before P1 (P2-D01). The dependencies below are unchanged. OD-029 stands as written; P2-D15 proposes to require its assessments and approvals before *authoritative use* of each dataset instead, and awaits the owner's decision. Implementation has not started.
 
 | Item | Content |
 |---|---|
@@ -260,6 +260,7 @@ Planned in `phase2/PHASE2_IMPLEMENTATION_PLAN.md`. The owner authorised beginnin
 
 | Version | Change |
 |---|---|
+| 0.3.13 (2026-12-22) | P2 note: OD-029 stands as written while P2-D15 is only proposed. No phase content changed |
 | 0.3.12 (2026-12-22) | P1 status (merged, not accepted) and P2 status (planning). No phase content changed |
 | 0.3.11 (2026-12-20) | P1 status line updated (P1-I05 merged, P1-I06 authorised). No phase content changed |
 | 0.3.10 (2026-12-20) | P1 status line updated (P1-I04 merged, P1-I05 authorised). No phase content changed |

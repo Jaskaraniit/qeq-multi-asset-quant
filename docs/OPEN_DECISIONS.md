@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Decision register. Section 2 records owner decisions; section 3 lists decisions that are still **open** |
-| Version | 0.3.22 (2026-12-22) — P2-D01 to P2-D25 decided under delegation (§2.2); OD-003, OD-013 and OD-024 no longer block P2; OD-004 and OD-029 still need the owner; 0.3.21 (2026-12-21) — P1-D11, P1-D34 decided under delegation (§2.1); 0.3.20 — P1-D06, P1-D33 decided under delegation (§2.1); 0.3.19 — P1-D32 decided under delegation (§2.1); 0.3.18 — P1-D31 decided under delegation (§2.1); 0.3.17 — P1-D30 decided under delegation (§2.1); 0.3.16 — P1-D29 decided under delegation (§2.1); 0.3.15 — P1-D07, P1-D12, P1-D28 decided under delegation (§2.1); 0.3.14 — P1-D27 decided under delegation (§2.1); 0.3.13 — P1-D04 decided under delegation (§2.1, ADR-0020); 0.3.12 — P1-I06 to P1-I16 authorised; pending decisions delegated; P1-D03 and P1-D26 decided under delegation (§2.1); 0.3.11 — P1-I06 authorised; P1-D08, P1-D10 approved and P1-D24, P1-D25 recorded (§2.1); 0.3.10 — P1-I05 authorised; P1-D02, P1-D05, P1-D16 approved and P1-D21 to P1-D23 recorded (§2.1); 0.3.9 — P1-I04 authorised; P1-D17 to P1-D20 recorded (§2.1); 0.3.8 — P1-I03 authorised (§2.1); 0.3.7 — P1-D15 approved and P1-I02 authorised (§2.1); 0.3.6 — Phase 1 decisions P1-D01, P1-D09, P1-D13, P1-D14 recorded (§2.1); 0.3.5 (2026-12-19) — Phase 0 acceptance noted in §3; 0.3.1 — OD-031 added (final review finding 11); 0.3.0: owner decisions of 2026-12-19 recorded (OD-001, OD-018 in part, OD-019, OD-027–OD-030, PD-01–PD-05); see `PHASE0_OWNER_DECISIONS.md` |
+| Version | 0.3.23 (2026-12-22) — P2-D15 changed from decided to proposed; Phase 2 decisions revised after the owner's review conditions (§2.2); 0.3.22 (2026-12-22) — Phase 2 decisions recorded (§2.2); OD-003, OD-013 and OD-024 no longer block P2; OD-004 and OD-029 still need the owner; 0.3.21 (2026-12-21) — P1-D11, P1-D34 decided under delegation (§2.1); 0.3.20 — P1-D06, P1-D33 decided under delegation (§2.1); 0.3.19 — P1-D32 decided under delegation (§2.1); 0.3.18 — P1-D31 decided under delegation (§2.1); 0.3.17 — P1-D30 decided under delegation (§2.1); 0.3.16 — P1-D29 decided under delegation (§2.1); 0.3.15 — P1-D07, P1-D12, P1-D28 decided under delegation (§2.1); 0.3.14 — P1-D27 decided under delegation (§2.1); 0.3.13 — P1-D04 decided under delegation (§2.1, ADR-0020); 0.3.12 — P1-I06 to P1-I16 authorised; pending decisions delegated; P1-D03 and P1-D26 decided under delegation (§2.1); 0.3.11 — P1-I06 authorised; P1-D08, P1-D10 approved and P1-D24, P1-D25 recorded (§2.1); 0.3.10 — P1-I05 authorised; P1-D02, P1-D05, P1-D16 approved and P1-D21 to P1-D23 recorded (§2.1); 0.3.9 — P1-I04 authorised; P1-D17 to P1-D20 recorded (§2.1); 0.3.8 — P1-I03 authorised (§2.1); 0.3.7 — P1-D15 approved and P1-I02 authorised (§2.1); 0.3.6 — Phase 1 decisions P1-D01, P1-D09, P1-D13, P1-D14 recorded (§2.1); 0.3.5 (2026-12-19) — Phase 0 acceptance noted in §3; 0.3.1 — OD-031 added (final review finding 11); 0.3.0: owner decisions of 2026-12-19 recorded (OD-001, OD-018 in part, OD-019, OD-027–OD-030, PD-01–PD-05); see `PHASE0_OWNER_DECISIONS.md` |
 | Decision-maker | Owner (Jaskaran Singh) |
 
 ## 1. How to use this document
@@ -77,27 +77,27 @@ The owner authorised Phase 1 to begin with increment P1-I01 **only**, and approv
 
 ### 2.2 Phase 2 planning decisions (2026-12-22)
 
-On 2026-12-22 the owner authorised Phase 2 to begin with planning, and delegated routine architecture and implementation decisions. The implementer decided the following under that delegation. **They are not owner approvals, and nobody else has reviewed them yet.** Production code starts only after the planning review. Phase 1 has not been accepted; the owner's brief does not mention it, so its open items stay open (P2-D01).
+On 2026-12-22 the owner authorised Phase 2 to begin with planning, and delegated routine architecture and implementation decisions. The implementer decided the following under that delegation, **except P2-D15, which is only proposed**. They are not owner approvals. On 2026-12-22 the owner set review conditions on PR #17, and the decisions were revised to meet them; the owner has not yet reviewed the revision. Production code starts only after the planning review. Phase 1 has not been accepted; the owner's brief does not mention it, so its open items stay open (P2-D01).
 
 | ID | Decision | Type | Reflected in |
 |---|---|---|---|
 | P2-D01 | Entering Phase 2 while Phase 1 is not accepted: Proceed on the owner's authorisation; record the open items | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.1 |
 | P2-D02 | Storage model: PostgreSQL for reference data and catalog, Parquet for bulk series (ADR-0004 kept) | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.2 |
 | P2-D03 | Numeric type of stored prices: Exact `decimal128`, not `float64` | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.3 |
-| P2-D04 | Clocks: `available_at` (world) and `recorded_at` (QEQ) on every fact | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.4 |
+| P2-D04 | Times of a fact: Three, modelled separately: when it happened or takes effect, when it became publicly knowable, when QEQ recorded it | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.4 |
 | P2-D05 | Keys, revisions and withdrawals: Append-only revisions; a withdrawn bar is a revision, not a deletion | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.5 |
-| P2-D06 | What a correction means: Three causes with different availability rules | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.6 |
+| P2-D06 | What a correction means: Three causes with different availability rules; the latest knowable vintage wins, not the highest revision number | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.6 |
 | P2-D07 | Database stack: PostgreSQL 17, SQLAlchemy Core, Alembic, psycopg 3 | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.7 |
 | P2-D08 | PostgreSQL in CI: Same major version on Windows and Linux from official sources, on every pull request | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.8 |
 | P2-D09 | Atomicity across files and database: Write, fsync, rename, then register in one transaction | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.9 |
-| P2-D10 | Snapshot identity: Hash of logical content, not of file bytes | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.10 |
-| P2-D11 | Meaning of provider fields: Per-field declaration; undeclared means rejected | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.11 |
+| P2-D10 | Snapshot identity: Hash of logical content per partition, independent of files and batches; no claim about completeness or accuracy | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.10 |
+| P2-D11 | Meaning of provider fields: Adjustment declared for each field on its own; undeclared means rejected | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.11 |
 | P2-D12 | Modelled availability: One rule per dataset, never earlier than the provider's correction window | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.12 |
-| P2-D13 | Calendars (OD-013): Own versioned tables with session phases and closing-price rules | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.13 |
+| P2-D13 | Calendars (OD-013): Own versioned tables; every market rule has an effective date and is never applied outside it | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.13 |
 | P2-D14 | Data sources (OD-004): File import first; one network adapter only after the owner accepts its terms | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.14 |
-| P2-D15 | Dataset assessments (OD-029): Unapproved datasets can be ingested but never support authoritative results | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.15 |
+| P2-D15 | Dataset assessments (OD-029): Revision-risk assessment and owner approval are mandatory before authoritative use | **Proposed — awaiting owner approval** (2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.15 |
 | P2-D16 | Validation outcome: Detect, record, reject or flag; never repair | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.16 |
-| P2-D17 | Price adjustment: Derived on read, exact rational factors, three named methods | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.17 |
+| P2-D17 | Price adjustment: Derived on read by a named, versioned method; raw observations never change; no total-return label | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.17 |
 | P2-D18 | Survivorship and hidden future facts: Whole-market files preferred; readers mask facts not yet known | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.18 |
 | P2-D19 | Missing data: The reader returns a reason, never a filled value | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.19 |
 | P2-D20 | Dataframe and query engine (OD-003): PyArrow and NumPy only; pandas and DuckDB deferred | Decided (delegated, 2026-12-22) | `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.20 |
@@ -137,7 +137,7 @@ On 2026-12-22 the owner authorised Phase 2 to begin with planning, and delegated
 | OD-026 | Multi-user scope | Number of users, roles, whether users trade their own accounts | Small trusted group; each user's accounts isolated | P13 |
 | OD-031 | Rename `fill_limit_conservative@1`, whose word "conservative" describes only its trade-through price rule and not its quantity estimate | Keep the ID; rename before first implementation under OD-030 (proposed name: fill_limit_range_estimate, version 1); rename later as a new ID | Rename before P5 implementation, logged under OD-030. Until decided, the ID is unchanged and BT §6.2 explains its meaning (final review finding 11) | P5 |
 
-No open decision blocks the start of Phase 2 implementation. Real datasets need the owner's answers in §5. No open decision blocks Phase 1. Phase 0 was accepted by the owner on 2026-12-19. On 2026-12-20 the owner authorised Phase 1 increment P1-I01 only (§2.1); every later increment needs its own authorisation and any pending decisions it depends on.
+Phase 2 implementation starts only after the owner has reviewed the revised planning package and decided on P2-D15. Real datasets also need the owner's other answers in §5. No open decision blocks Phase 1. Phase 0 was accepted by the owner on 2026-12-19. On 2026-12-20 the owner authorised Phase 1 increment P1-I01 only (§2.1); every later increment needs its own authorisation and any pending decisions it depends on.
 
 ## 4. Assumptions in force
 
@@ -155,7 +155,7 @@ No open decision blocks the start of Phase 2 implementation. Real datasets need 
 
 ## 5. Questions for the owner about Phase 2
 
-Updated on 2026-12-22. Question 4 includes a confirmation needed in the planning review: may OD-029's approval come before authoritative use of each dataset, instead of before P2 (P2-D15)? The others do not block the first increments; `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §5 says when each answer is needed.
+Updated on 2026-12-22. Question 4 needs an answer in the planning review: P2-D15 proposes that a revision-risk assessment and the owner's approval are mandatory before authoritative use of each dataset, instead of before P2. Until the owner decides, OD-029 stands as written. The others do not block the first increments; `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §5 says when each answer is needed.
 
 1. Which historical data can you obtain for India and US equities/ETFs, and does it include delisted securities and corporate actions (OD-004)? This decides how much survivorship control P2 can deliver.
 2. Your default base currency (OD-024). Not needed before P5.
@@ -167,6 +167,7 @@ Updated on 2026-12-22. Question 4 includes a confirmation needed in the planning
 
 | Version | Change |
 |---|---|
+| 0.3.23 (2026-12-22) | §2.2: P2-D15 is now *proposed, awaiting owner approval*, not decided. P2-D04, P2-D06, P2-D10, P2-D11, P2-D13 and P2-D17 reworded after the owner's review conditions on PR #17. No owner decision changed |
 | 0.3.22 (2026-12-22) | §2.2 added: P2-D01 to P2-D25, decided under delegation during Phase 2 planning. §3: OD-003, OD-004, OD-013 and OD-024 annotated. §5 updated. No owner decision is edited. P2-D15 proposes to apply OD-029 before authoritative use of a dataset instead of before P2, which the owner is asked to confirm |
 | 0.3.21 (2026-12-21) | §2.1: P1-D11 and P1-D34 decided under delegation for P1-I16. No earlier decision changed |
 | 0.3.20 (2026-12-21) | §2.1: P1-D06 and P1-D33 decided under delegation for P1-I15. No earlier decision changed |

@@ -2,8 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning complete, awaiting planning review.** The owner authorised beginning Phase 2 on 2026-12-22 with planning first. No Phase 2 production code exists, and none starts before the planning review is complete |
-| Version | 0.1.0 (2026-12-22) |
+| Status | **Revised after the owner's review conditions; awaiting the owner's review of this revision.** The owner authorised beginning Phase 2 on 2026-12-22 with planning first. No Phase 2 production code exists, and none starts before the planning review is complete |
+| Version | 0.2.0 (2026-12-22) |
+| Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Phase | P2 — Market data infrastructure v1 |
 | Baseline | `main` at `6eff5f80bc06cec5b8048e783dec240f84f9a675` |
 | Companion documents | [Task breakdown](PHASE2_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Architecture decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
@@ -15,7 +16,7 @@ Build a reliable, provider-neutral foundation for **daily equity and ETF data in
 - turn it into exact, validated, unadjusted bars with full provenance;
 - answer "what was known at time K?" for prices, corporate actions, listings, calendars and universes;
 - derive adjusted prices without look-ahead;
-- pin all of it in a snapshot that can be rebuilt to the same ID.
+- pin all of it in a snapshot that can be rebuilt to the same ID. That shows the inputs are the same, not that they are complete or right.
 
 Phase 2 contains no metrics, portfolio construction, backtesting, strategies or trading.
 
@@ -29,7 +30,7 @@ Phase 2 contains no metrics, portfolio construction, backtesting, strategies or 
 | OD-024 base currency | Phase 2 made independent of it (P2-D21); the owner's default is still open for P5 |
 | OD-003 dataframes | Decided for Phase 2 under delegation (P2-D20) |
 | OD-004 data sources | File import decided under delegation (P2-D14). **Network provider, account and terms: owner** |
-| OD-029 dataset assessments | **Not met: owner approval is needed per dataset, and OD-029 asks for it before P2.** The plan moves the check to before authoritative use and enforces it in software (P2-D15). The owner is asked to confirm that change of timing |
+| OD-029 dataset assessments | **Not met: owner approval is needed per dataset, and OD-029 asks for it before P2.** P2-D15 **proposes** a rule: a revision-risk assessment and the owner's approval are mandatory before authoritative use of each dataset, while infrastructure and non-authoritative testing may proceed. It awaits the owner's decision, and until then OD-029 stands as written |
 
 ## 3. Scope
 
@@ -38,16 +39,16 @@ Phase 2 contains no metrics, portfolio construction, backtesting, strategies or 
 | # | Area | Content | Increments |
 |---|---|---|---|
 | 1 | Platform | PostgreSQL 17 gate on both CI platforms, migrations, database configuration | P2-I01 |
-| 2 | Time semantics | Two clocks on every fact; corporate-action schema version 2 | P2-I02 |
+| 2 | Time semantics | Three separate times on every fact: event, public knowledge, QEQ's record; corporate-action schema version 2 | P2-I02 |
 | 3 | Reference data | Instruments, listings, identifiers, contract specifications and provider symbols in PostgreSQL | P2-I03 |
-| 4 | Calendars | NSE, BSE and US venues; session phases; closing-price rules; versions | P2-I04 |
-| 5 | Dataset declarations | Field meaning, availability rules, capabilities, assessments | P2-I05 |
+| 4 | Calendars | NSE, BSE and US venues; session phases; effective-dated closing-price and market rules; versions | P2-I04 |
+| 5 | Dataset declarations | Meaning and adjustment of each field, availability rules, capabilities, assessments | P2-I05 |
 | 6 | Raw store | Immutable landing with checksums and receipt metadata; batch lifecycle | P2-I06 |
 | 7 | Curated store | Exact decimal Parquet, write-then-register, logical hashes, recovery | P2-I07 |
 | 8 | Providers | Adapter interface, generic file import, NSE end-of-day decoder | P2-I08 |
 | 9 | Quality | Rules V01 to V12, rejections, thresholds, reports | P2-I09, P2-I11 |
 | 10 | Ingestion | Idempotent pipeline, revisions, withdrawals | P2-I10 |
-| 11 | Corporate actions | Storage, reconciliation with prices, point-in-time adjustment | P2-I11, P2-I13 |
+| 11 | Corporate actions | Storage, reconciliation with prices, point-in-time adjustment by named, versioned methods | P2-I11, P2-I13 |
 | 12 | Point-in-time reads | `PitReader`, execution view, missing-data reasons, availability profile | P2-I12 |
 | 13 | Universes | Point-in-time membership, completeness | P2-I14 |
 | 14 | FX and rates | Fixings and risk-free series | P2-I15 |
@@ -86,6 +87,8 @@ flowchart LR
     PIT --> ADJ["Adjusted series<br/>named method"]
 ```
 
+**PostgreSQL and Parquet.** Observations in bulk (bars, FX fixings, rates) live only in Parquet. Facts about instruments and markets, and the catalog of what exists and counts, live only in PostgreSQL. P2-D02 has the full table.
+
 ### 4.2 Modules
 
 All existing import contracts stay as they are (P2-D23).
@@ -94,7 +97,7 @@ All existing import contracts stay as they are (P2-D23).
 |---|---|
 | `qeq.core.analytics` | Exact columnar decimal-to-float conversion; exact ratio-to-float conversion |
 | `qeq.core.errors` | `DataError` family: provider, validation, integrity and quarantine errors with stable codes |
-| `qeq.data.model` | Knowledge metadata, corporate action version 2, sessions, dataset declarations, FX and rate records |
+| `qeq.data.model` | The three times, corporate action version 2, sessions, dataset declarations, FX and rate records |
 | `qeq.data.ports` | `ProviderAdapter`, `RawStore`, `CuratedStore`, `Catalog`, `PitReader`, further repositories |
 | `qeq.data.providers` | Pure decoders and mappings |
 | `qeq.data.ingest`, `qeq.data.validate` | Normalisation, rules, rule sets |
@@ -148,15 +151,16 @@ Main constraints:
 - `raw_object`: unique by dataset and SHA-256, so the same file is never landed twice for one dataset.
 - `ingest_batch`: unique by dataset, set of raw checksums and mapping version. A second run returns the first batch.
 - `curated_file`: unique path; a foreign key to its batch; row count, key range, checksum and logical hash required.
-- `instrument_identifier` and `provider_symbol`: exclusion constraint on scheme, value, venue and validity range.
+- `instrument_identifier`, `provider_symbol` and `listing`: append-only history of revisions. A current-state table for each holds the latest revision only and carries the exclusion constraint on scheme, value, venue and validity range (P2-D07).
+- `session_phase`, `closing_price_rule` and `trading_group_member`: effective range required; ranges of one rule may not overlap in the current state.
 - `corporate_action`: unique by ID and revision; type-specific checks repeat the kernel's rules.
-- Every fact table: `available_at` is null exactly when the class is `unknown`; `recorded_at` is never null.
+- Every fact table: the event time is never null; `available_at` is null exactly when the class is `unknown`; `recorded_at` is never null and is set by QEQ.
 
 ## 5. How the plan enforces the non-negotiable rules
 
 | Rule in the brief | Mechanism | Decision | Proof |
 |---|---|---|---|
-| No look-ahead | Every read names K; visibility by `available_at`; provider-specific availability rules; masked future facts | P2-D04, D12, D18 | AC-P2-12, AC-P2-13 |
+| No look-ahead | Every read names K; visibility only by `available_at`; provider-specific availability rules; future facts hidden; market rules used only from their effective date | P2-D04, D06, D12, D13, D18 | AC-P2-03, AC-P2-05, AC-P2-12, AC-P2-13 |
 | No survivorship bias | Delisted history kept; completeness recorded and shown | P2-D18 | AC-P2-16 |
 | No silent missing-data substitution | A reason for every missing cell; no filling anywhere | P2-D16, D19 | AC-P2-14 |
 | No mixing of adjusted and unadjusted prices | Declared basis per field; separate types; named method | P2-D11, D17 | AC-P2-07, AC-P2-15 |
@@ -164,8 +168,8 @@ Main constraints:
 | No time-zone ambiguity | UTC instants; `session_date` is the exchange's trade date; IANA zones | P2-D13 | AC-P2-05 |
 | No duplicate bars | Commit check, reader check, integrity scan | P2-D05 | AC-P2-09 |
 | No silent provider revisions | Overlap re-reads; new revisions; withdrawals | P2-D05, D06 | AC-P2-10 |
-| No unrecorded transformations | Versioned mappings, rules and methods in lineage and manifest | P2-D10, D16 | AC-P2-11, AC-P2-18 |
-| No assumption that provider data is right | Validation, rejection, assessment gate, cross-source check | P2-D15, D16 | AC-P2-08, AC-P2-19 |
+| No unrecorded transformations | Versioned mappings, rules and methods in lineage and manifest | P2-D10, D16, D17 | AC-P2-06, AC-P2-15, AC-P2-18 |
+| No assumption that provider data is right | Validation, rejection, assessment gate, cross-source check | P2-D11, D15, D16 | AC-P2-07, AC-P2-08, AC-P2-19 |
 
 ## 6. Delivery approach
 
@@ -211,17 +215,18 @@ Not added: pandas at run time, Polars, DuckDB, an ORM, a retry library, Testcont
 
 ## 9. Indicative size
 
-The roadmap sizes P2 as L. The first milestone that shows a full path from file to point-in-time read is P2-I12.
+The roadmap sizes P2 as L. The first milestone that shows a full path from file to point-in-time read is P2-I12, the twelfth increment.
 
 ## 10. Conditions for starting P2-I01
 
-1. The planning pull request has been reviewed, and its comments are resolved.
+1. The owner has reviewed the revised planning package, and all comments are resolved. This includes a decision on P2-D15.
 2. The planning pull request is merged by, or with the authorisation of, the owner.
 
-**First increment: P2-I01 — PostgreSQL platform and migration harness.** It has no dependency on an open owner decision.
+**First increment: P2-I01 — PostgreSQL platform and migration harness.** Apart from the review itself and the decision on P2-D15, it depends on no open owner decision.
 
 ## Change log
 
 | Version | Change |
 |---|---|
+| 0.2.0 (2026-12-22) | Owner's review conditions on PR #17: three times, PostgreSQL and Parquet ownership, effective-dated rules, P2-D15 shown as proposed, limits of snapshot determinism. Scope and increments unchanged |
 | 0.1.0 (2026-12-22) | Initial planning version |

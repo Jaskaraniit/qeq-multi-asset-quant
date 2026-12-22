@@ -2,8 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Status | **Awaiting planning review.** No increment has started |
-| Version | 0.1.0 (2026-12-22) |
+| Status | **Awaiting the owner's review of the revised package.** No increment has started |
+| Version | 0.2.0 (2026-12-22) |
+| Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
 Every increment also passes the general gate in `PHASE2_ACCEPTANCE_CRITERIA.md` §2. "Evidence" lists only what the increment adds to it. Module and class names are proposals until the increment fixes them. The canaries DC-01 to DC-14 are defined in `PHASE2_TEST_STRATEGY.md` §5.
@@ -13,8 +14,8 @@ Every increment also passes the general gate in `PHASE2_ACCEPTANCE_CRITERIA.md` 
 | ID | Increment | Depends on | Decisions |
 |---|---|---|---|
 | P2-I01 | PostgreSQL platform and migration harness | Planning review | P2-D02, D07, D08, D23 |
-| P2-I02 | Knowledge time and corporate actions, version 2 | Planning review | P2-D04 |
-| P2-I03 | Reference data in PostgreSQL | I01, I02 | P2-D02, D05, D07 |
+| P2-I02 | The three times and corporate actions, version 2 | Planning review | P2-D04 |
+| P2-I03 | Reference data in PostgreSQL | I01, I02 | P2-D02, D04, D05, D07 |
 | P2-I04 | Calendars, session phases and closing-price rules | I03 | P2-D13 |
 | P2-I05 | Dataset declarations, availability rules and assessments | I04 | P2-D11, D12, D15, D25 |
 | P2-I06 | Raw store and batch lifecycle | I05 | P2-D09, D14 |
@@ -23,7 +24,7 @@ Every increment also passes the general gate in `PHASE2_ACCEPTANCE_CRITERIA.md` 
 | P2-I09 | Normalisation and blocking validation (V01–V05) | I04, I08 | P2-D16 |
 | P2-I10 | Ingestion pipeline and revisions | I06, I07, I09 | P2-D05, D06 |
 | P2-I11 | Corporate-action store and statistical rules (V06–V12) | I10 | P2-D04, D16 |
-| P2-I12 | Point-in-time reader | I11 | P2-D04, D12, D18, D19, D20 |
+| P2-I12 | Point-in-time reader | I11 | P2-D04, D06, D12, D18, D19, D20 |
 | P2-I13 | Price adjustment | I12 | P2-D17 |
 | P2-I14 | Universes and completeness | I12 | P2-D18 |
 | P2-I15 | FX fixings and rate series | I12 | P2-D21 |
@@ -74,16 +75,16 @@ flowchart LR
 | Risks and failure conditions | The Windows service does not start or is not version 17: stop and report, never skip. Exclusion constraints were not probed during planning and are proved here |
 | Out of scope | Business tables; repositories |
 
-## P2-I02 — Knowledge time and corporate actions, version 2
+## P2-I02 — The three times and corporate actions, version 2
 
 | Item | Content |
 |---|---|
-| Objective | Every fact can state when the world could know it and when QEQ stored it |
-| Scope | `KnowledgeTime` metadata type; `CorporateAction` schema version 2 with `available_at` and class; ISO dates unchanged; ADR-0005 amendment; `DataError` family |
+| Objective | Every fact states separately when it happened or takes effect, when the public could know it, and when QEQ stored it |
+| Scope | `FactTimes` metadata type; `CorporateAction` schema version 2 with `available_at` and class; ISO dates unchanged; rules for backfilled records (P2-D04); ADR-0005 and DATA §5.1 amendments; `DataError` family |
 | Dependencies | Planning review |
 | Files | `src/qeq/data/model/knowledge.py`, `src/qeq/data/model/corporate_actions.py`, `src/qeq/core/errors.py`, `src/qeq/schema_catalog.py`, `schemas/`, golden cases, `docs/DATA_ARCHITECTURE.md`, ADR-0005 |
-| Interfaces | `KnowledgeTime(available_at, availability_class, recorded_at)`; version 1 decodes to class `unknown` |
-| Tests | Presence rules; an `OBSERVED` fact is never available later than it was recorded, while a modelled time may be later; version 1 golden bytes still decode; version 2 round-trip, golden hash and JSON Schema |
+| Interfaces | `FactTimes(event, available_at, availability_class, availability_rule, recorded_at)`, where `event` is a venue date or an instant and never converted silently; version 1 decodes to class `unknown` |
+| Tests | Presence rules; the allowed order of the three times per kind of record; `recorded_at` comes only from the injected clock; an `OBSERVED` fact is never available later than it was recorded, while a modelled time may be later; version 1 golden bytes still decode; version 2 round-trip, golden hash and JSON Schema |
 | Acceptance | No existing golden hash changes; the schema-drift gate shows only the added version |
 | Evidence | Before-and-after hash report |
 | Risks and failure conditions | Changing version 1 bytes is a failure |
@@ -97,8 +98,8 @@ flowchart LR
 | Scope | PostgreSQL `UnitOfWork`, `InstrumentRepository`, `ContractSpecRepository`; new `ListingRepository` and `ProviderSymbolRepository` ports with in-memory and PostgreSQL adapters; reference data for INR and USD, and for XNSE, XBOM, XNYS, XNAS, ARCX, XASE and BATS |
 | Dependencies | P2-I01, P2-I02 |
 | Files | `src/qeq/data/ports.py`, `src/qeq/infra/db/`, `src/qeq/infra/memory/`, `migrations/`, `tests/contracts/persistence/`, `configs/venues/` |
-| Interfaces | `ListingRepository.resolve(mic, symbol, *, on)`; `ProviderSymbolRepository.resolve(provider, code, *, on)`; both raise `NotFoundError` and never guess |
-| Tests | The existing contract suite passes unchanged against PostgreSQL; ticker reuse and ISIN change; overlapping ranges refused by the adapter **and** by the database; concurrent commits conflict; stored bytes equal canonical bytes |
+| Interfaces | `ListingRepository.resolve(mic, symbol, *, on)`; `ProviderSymbolRepository.resolve(provider, code, *, on)`; both raise `NotFoundError` and never guess. `ReferenceHistory.as_of(id, K)` returns the revision known at K. Importing a closed range creates one revision for its start and one for its end |
+| Tests | The existing contract suite passes unchanged against PostgreSQL; ticker reuse and ISIN change; overlapping ranges refused by the adapter **and**, on the current-state tables, by the database; old revisions with overlapping ranges accepted; current state rebuilt from history is identical; start and end of a backfilled listing have separate `available_at`; concurrent commits conflict; stored bytes equal canonical bytes |
 | Acceptance | `FACTORIES` contains the PostgreSQL adapters; no existing contract test is modified |
 | Evidence | Contract-suite counts per adapter and platform |
 | Risks and failure conditions | A contract test that fails on PostgreSQL shows a wrong contract or a wrong adapter; the test is not weakened |
@@ -108,12 +109,12 @@ flowchart LR
 
 | Item | Content |
 |---|---|
-| Objective | QEQ knows, per venue and version, when sessions happen and how the official close is set |
-| Scope | Session, phase, closing-rule and trading-group tables; seed files with source references; `VersionedCalendar` implementing the `Calendar` port; cross-check tool; DATA §9 amendment |
+| Objective | QEQ knows, per venue, date and version, when sessions happened and how the official close was set, using the rules in force on that date |
+| Scope | Session, phase, closing-rule and trading-group tables, each with an effective range, `available_at` and `recorded_at`; seed files with source references; `VersionedCalendar` implementing the `Calendar` port; cross-check tool; DATA §9 amendment |
 | Dependencies | P2-I03 |
 | Files | `src/qeq/data/calendars/`, `src/qeq/data/model/sessions.py`, `src/qeq/infra/db/`, `configs/venues/*.json`, `tools/check_calendars.py`, `tests/integration/` |
-| Interfaces | `Calendar` (P1-D21) unchanged; `SessionSchedule.phases(day)`; `ClosingPriceRules.method(listing, day)` returning a method or `unspecified`; `calendar_as_of(calendar_id, K)` |
-| Tests | Regular, half-day, special weekend and evening sessions; both 2026 NSE closing changes; US daylight saving; the US overnight trade date; holiday announced late; library differences all explained |
+| Interfaces | `Calendar` (P1-D21) unchanged; `SessionSchedule.phases(day)`; `ClosingPriceRules.method(listing, day)` returning a method or `unspecified`, and raising when no rule covers the day; `calendar_as_of(calendar_id, K)` |
+| Tests | Regular, half-day, special weekend and evening sessions; the sessions before, on and after both 2026 NSE closing changes; a new rule changes no earlier session; a day without a rule raises; old calendar versions stay readable; US daylight saving; the US overnight trade date; holiday announced late; library differences all explained |
 | Acceptance | Seeds cover 2015 to 2027 for each venue, every session outside the regular pattern cites a document, and the cross-check has no unexplained difference |
 | Evidence | Difference report against `exchange-calendars`; list of source documents |
 | Risks and failure conditions | Old circulars may be hard to find. A year without sources is marked `unverified`, and the calendar says so |
@@ -128,10 +129,10 @@ flowchart LR
 | Dependencies | P2-I04 |
 | Files | `src/qeq/data/model/dataset.py`, `src/qeq/data/ingest/availability.py`, `src/qeq/infra/db/`, `migrations/`, `docs/phase2/assessments/` |
 | Interfaces | `DatasetDeclaration` (frequency, asset classes, field declarations, scale, contemporaneity window, rejection threshold); `ProviderCapabilities` (venues, history depth, delisted coverage, corporate actions, licence notes, limits); `AvailabilityRule.available_at(session, calendar)`; `DatasetAssessment` |
-| Tests | Refusal of undeclared, adjusted or non-daily fields; rules on half days and across time changes; no rule earlier than the documented correction window; approval requires a reference to the owner's decision |
+| Tests | Refusal, field by field, of undeclared, unspecified, unsourced and adjusted entries; refusal of non-daily data; rules on half days and across time changes; no rule earlier than the documented correction window; approval requires a reference to the owner's decision |
 | Acceptance | DC-05 passes; no code path creates an approved assessment |
 | Evidence | Draft assessments for the generic file dataset and NSE end-of-day files, status `proposed` |
-| Risks and failure conditions | Provider documentation is silent: the field is declared `unspecified` and refused, not assumed |
+| Risks and failure conditions | Provider documentation is silent. If it is silent about adjustment, the field is refused. If it is silent about something else, such as session scope, the gap goes into the assessment. Nothing is assumed. The approval rule itself (P2-D15) is still proposed; until the owner decides, no real dataset is registered |
 | Out of scope | Approving any assessment |
 
 ## P2-I06 — Raw store and batch lifecycle
@@ -203,7 +204,7 @@ flowchart LR
 | Dependencies | P2-I06, P2-I07, P2-I09 |
 | Files | `src/qeq/app/market_data/ingest.py`, `src/qeq/data/ingest/revisions.py`, `src/qeq/bootstrap.py`, `src/qeq/cli/` |
 | Interfaces | `IngestBatch.run(request) -> IngestResult` (batch ID, counts, issues, whether it was already done); `qeq data ingest` |
-| Tests | Same file twice; overlapping files; changed value; withdrawn and returning bar; mapping version change; crash at each state and re-run; two processes at once; batch order does not change logical content for non-conflicting data |
+| Tests | Same file twice; overlapping files; changed value; mapping repair after a provider correction; withdrawn and returning bar; mapping version change; crash at each state and re-run; two processes at once; batch order does not change logical content for non-conflicting data |
 | Acceptance | DC-02, DC-03 and DC-07 pass; every stored row leads to a raw checksum |
 | Evidence | Lineage example from bar to raw file; throughput |
 | Risks and failure conditions | Absence is treated as withdrawal only when the provider's file is declared complete for that scope. A partial file must not withdraw bars |
@@ -229,11 +230,11 @@ flowchart LR
 | Item | Content |
 |---|---|
 | Objective | One guarded way to read data as known at K |
-| Scope | `PitReader` decision view; execution view with field-level availability (BT §4.1); masking of future facts; missing-data reasons; read accounting by availability class |
+| Scope | `PitReader` decision view, selecting the latest vintage known at K (P2-D06); execution view with field-level availability (BT §4.1); masking of future facts; missing-data reasons; read accounting by availability class |
 | Dependencies | P2-I11 |
 | Files | `src/qeq/data/pit/`, `src/qeq/data/ports.py`, `benchmarks/` |
 | Interfaces | See the plan, section 4.3; `BarPanel` (values, status, availability profile) |
-| Tests | Properties: nothing with `available_at` > K is ever returned; adding later facts never changes an earlier read; reads are monotone in K. Execution view refuses the close at the open. Reference-model comparison with a simple exhaustive implementation |
+| Tests | Properties: nothing with `available_at` > K is ever returned; adding later facts never changes an earlier read; changing `recorded_at` changes no read; an old vintage repaired later does not hide a newer one. Execution view refuses the close at the open. Reference-model comparison with a simple exhaustive implementation |
 | Acceptance | DC-01, DC-06, DC-11 and DC-12 pass; 500 listings × 10 years within 2 s on the CI runner |
 | Evidence | Property-test counts; benchmark |
 | Risks and failure conditions | A second read path would defeat the guard: a contract rule keeps the curated store out of engine packages |
@@ -244,15 +245,15 @@ flowchart LR
 | Item | Content |
 |---|---|
 | Objective | Adjusted series that are exact, reproducible and free of look-ahead |
-| Scope | Exact factors; three methods; refusal conditions; separate adjusted type; DATA §8 amendment |
+| Scope | Three named, versioned methods with exact factors; refusal conditions; separate adjusted type; DATA §8 amendment |
 | Dependencies | P2-I12 |
 | Files | `src/qeq/data/corporate_actions/`, `src/qeq/core/analytics.py`, `tests/golden/cases/adjustment/` |
-| Interfaces | `AdjustmentMethod`; `factors(…, as_of) -> tuple[AdjustmentFactor, …]`; `AdjustedPanel` |
-| Tests | Hand-worked goldens: 2:1 split, 1:10 reverse split, 1:1 bonus, dividend, special dividend, split and dividend in sequence and on one day; each refusal; K around each action; order independence |
+| Interfaces | `AdjustmentMethod(name, version)`, required in every call; `factors(…, as_of) -> tuple[AdjustmentFactor, …]`; `AdjustedPanel` |
+| Tests | Hand-worked goldens: 2:1 split, 1:10 reverse split, 1:1 bonus, dividend, special dividend, split and dividend in sequence and on one day; each refusal; K around each action; order independence; raw rows unchanged; the example of P2-D17 in which the adjusted return differs from the total return; no "total return" label |
 | Acceptance | DC-13 passes; goldens have shown working and status `proposed` until independently verified |
 | Evidence | Worked calculations |
 | Risks and failure conditions | Conventions differ between vendors; cross-checks against provider-adjusted series are informative, never expected values |
-| Out of scope | Rights, spin-offs, mergers |
+| Out of scope | Rights, spin-offs, mergers; any total-return series (P3, P5) |
 
 ## P2-I14 — Universes and completeness
 
@@ -274,7 +275,7 @@ flowchart LR
 | Item | Content |
 |---|---|
 | Objective | Dated, sourced conversion and risk-free inputs |
-| Scope | Fixing and rate records, storage, file import, explicit conversion. Reads reuse the selection logic of P2-I12, so there is one definition of "known at K" |
+| Scope | Fixing and rate records in the Parquet store (P2-D02), file import, explicit conversion. Reads reuse the selection logic of P2-I12, so there is one definition of "known at K" |
 | Dependencies | P2-I12 |
 | Files | `src/qeq/data/fx/`, `src/qeq/data/model/rates.py`, `src/qeq/infra/` |
 | Interfaces | `FxReader.fixing(pair, *, as_of, max_age)`; `convert(money, fixing, rounding)`; `RateSeriesReader` |
@@ -289,11 +290,11 @@ flowchart LR
 | Item | Content |
 |---|---|
 | Objective | A single ID pins every input of a later run and can be rebuilt |
-| Scope | Manifest; snapshot ID; availability profile; labels; rebuild from raw; new ADR; DATA §5.4 amendment |
+| Scope | Manifest; partition hashes and snapshot ID; availability profile; separate statements for reproducible, complete, checked and approved; gate for authoritative use; rebuild from raw; new ADR; DATA §5.4 amendment |
 | Dependencies | P2-I13, P2-I14, P2-I15 |
 | Files | `src/qeq/data/pit/snapshot.py`, `src/qeq/app/market_data/snapshot.py`, `src/qeq/infra/db/`, `schemas/` |
-| Interfaces | `CreateSnapshot.run(…) -> SnapshotId`; `PitReader` opened **from a snapshot**; `RebuildSnapshot.verify(id)` |
-| Tests | Golden manifest; rebuild gives the same ID; every single change gives another ID; ingesting later data leaves old snapshots unchanged; pending assessment and incomplete universe reach the label |
+| Interfaces | `CreateSnapshot.run(…) -> SnapshotId`; `PitReader` opened **from a snapshot**; `RebuildSnapshot.verify(id)`; `open_authoritative(id)`, which raises unless every dataset is approved |
+| Tests | Golden manifest; rebuild gives the same ID; any row order, file split and batch split gives the same ID; the wrong-and-incomplete control keeps a stable ID and its warning labels; every single change gives another ID; ingesting later data leaves old snapshots unchanged; pending assessment and incomplete universe reach the label |
 | Acceptance | Same ID on Windows and Linux; referenced files cannot be collected |
 | Evidence | Rebuild transcript on both platforms |
 | Risks and failure conditions | Anything that influences a read but is missing from the manifest is a defect; a test changes each input in turn |
@@ -324,7 +325,7 @@ flowchart LR
 | Dependencies | P2-I17; section 5 of the decisions, question 2 |
 | Files | `src/qeq/data/providers/<provider>.py`, `docs/phase2/assessments/`, tests |
 | Interfaces | `ProviderAdapter` only |
-| Tests | Provider contract suite on synthetic responses shaped after the documentation; provider-adjusted fields kept out of `bar_daily`; dividends and split factors turned into corporate actions with modelled availability |
+| Tests | Provider contract suite on synthetic responses shaped after the documentation; provider-adjusted fields kept out of `bar_daily`; dividends turned into corporate actions with modelled availability; a `splitFactor` alone never becomes a split, because the provider also uses it for distributions |
 | Acceptance | A live check run **by the owner** with their own key; CI never calls the provider |
 | Evidence | The owner's run summary without provider data |
 | Risks and failure conditions | Terms change; documentation and behaviour differ: `contract_drift` stops the fetch |
@@ -352,16 +353,16 @@ flowchart LR
 | FR-DATA-001 | P2-I06, I08, I10 (I18) |
 | FR-DATA-002 | P2-I03, I04, I09 |
 | FR-DATA-003 | P2-I09, I11 |
-| FR-DATA-004 | P2-I07, I09, I11 |
-| FR-DATA-005 | P2-I07, I11, I13 |
-| FR-DATA-006 | P2-I02, I12 |
+| FR-DATA-004 | P2-I07, I09, I10, I11, I12 |
+| FR-DATA-005 | P2-I05, I07, I08, I11, I13 |
+| FR-DATA-006 | P2-I02, I10, I12, I14, I15 |
 | FR-DATA-007 | P2-I04 |
-| FR-DATA-008 | P2-I14 |
+| FR-DATA-008 | P2-I12, I14 |
 | FR-DATA-009 | P2-I15 |
 | FR-DATA-013 | P2-I16 |
-| FR-DATA-014 | P2-I05, I12, I16 |
+| FR-DATA-014 | P2-I02, I03, I04, I05, I10, I11, I12, I16 |
 | NFR-002, NFR-003 | P2-I07, I13, I16 |
-| NFR-004 | P2-I01, I06, I07, I10 |
+| NFR-004 | P2-I01, I03, I06, I07, I10, I17 |
 | NFR-009 | P2-I01, I17 |
 | NFR-010, NFR-011 | P2-I01 onwards |
 | NFR-013 | P2-I19 |
@@ -370,4 +371,5 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.2.0 (2026-12-22) | Owner's review conditions on PR #17: three separate times (I02, I03), effective-dated market rules (I04), per-field declarations (I05), vintage selection (I10, I12), named methods without a total-return label (I13), batch-independent snapshot IDs and the approval gate (I16). Requirement coverage aligned with the acceptance criteria. No increment added, removed or reordered; no dependency changed |
 | 0.1.0 (2026-12-22) | Initial planning version |

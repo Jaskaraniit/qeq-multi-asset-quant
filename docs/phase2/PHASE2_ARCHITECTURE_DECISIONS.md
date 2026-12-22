@@ -2,16 +2,18 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning record, awaiting planning review.** P2-D01 to P2-D25 were decided by the implementer under the owner's delegation of 2026-12-22. **None of them is an owner approval**, and nothing here has been reviewed by the owner or an independent reviewer. Items that only the owner can settle are in section 5 |
-| Version | 0.1.0 (2026-12-22) |
+| Status | **Planning record, awaiting planning review.** The implementer decided 24 of the 25 decisions under the owner's delegation of 2026-12-22. **P2-D15 is only proposed and awaits the owner.** None of the 25 is an owner approval. Version 0.2.0 answers the owner's review conditions of 2026-12-22 on PR #17; the owner has not yet reviewed this revision. Items that only the owner can settle are in section 5 |
+| Version | 0.2.0 (2026-12-22) |
+| Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Implementation plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Task breakdown](PHASE2_TASK_BREAKDOWN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · `OPEN_DECISIONS.md` · `DATA_ARCHITECTURE.md` |
 
 ## 1. How to read this document
 
-- **Authority.** The owner's Phase 2 brief (2026-12-22) delegates routine architecture and implementation decisions. Every decision below carries the label *Decided (delegated)*. The owner or a reviewer can overturn any of them in the planning review at no cost, because no Phase 2 code exists.
+- **Authority.** The owner's Phase 2 brief (2026-12-22) delegates routine architecture and implementation decisions. Every decision below carries the label *Decided (delegated)*, except P2-D15, which is *Proposed*: it changes the timing of an owner decision, so delegation does not cover it. The owner or a reviewer can overturn any of them in the planning review at no cost, because no Phase 2 code exists.
 - **Format.** Each decision gives the alternatives, the selection, the reasons, the consequences, the migration implications and the tests it needs.
 - **Specifications.** Where a decision changes an accepted Phase 0 document, section 4 lists the change. The document is amended in the increment that implements the change, through the process in the docs README, never silently.
 - **ADRs.** Three decisions (P2-D03, P2-D04 and P2-D10) are architectural and get a new or amended ADR in the increment that implements them. By P1-D11 each stays *Proposed* until the owner accepts the phase.
+- **Design model.** `tests/planning/test_phase2_design_model.py` is a small executable model of the rules for time, ranges, calendars, adjustment and snapshots. It runs in CI on Windows and Linux. It shows that the rules are consistent and that rejected alternatives fail. It is not production code, and it is not acceptance evidence.
 - **Evidence labels.** "Probe" means a throwaway measurement that the implementer ran in a Linux cloud workspace on 2026-12-22. A probe informs the decision; it is not acceptance evidence, and the increment repeats it as a test or benchmark.
 
 ## 2. Summary
@@ -21,20 +23,20 @@
 | P2-D01 | Entering Phase 2 while Phase 1 is not accepted | Proceed on the owner's authorisation; record the open items | Planning |
 | P2-D02 | Storage model | PostgreSQL for reference data and catalog, Parquet for bulk series (ADR-0004 kept) | P2-I01, I03, I07 |
 | P2-D03 | Numeric type of stored prices | Exact `decimal128`, not `float64` | P2-I07 |
-| P2-D04 | Clocks | `available_at` (world) and `recorded_at` (QEQ) on every fact | P2-I02 |
+| P2-D04 | Times of a fact | Three, modelled separately: when it happened or takes effect, when it became publicly knowable, when QEQ recorded it | P2-I02, I03, I11 |
 | P2-D05 | Keys, revisions and withdrawals | Append-only revisions; a withdrawn bar is a revision, not a deletion | P2-I07, I10 |
-| P2-D06 | What a correction means | Three causes with different availability rules | P2-I10 |
+| P2-D06 | What a correction means | Three causes with different availability rules; the latest knowable vintage wins, not the highest revision number | P2-I10, I12 |
 | P2-D07 | Database stack | PostgreSQL 17, SQLAlchemy Core, Alembic, psycopg 3 | P2-I01, I03 |
 | P2-D08 | PostgreSQL in CI | Same major version on Windows and Linux from official sources, on every pull request | P2-I01 |
 | P2-D09 | Atomicity across files and database | Write, fsync, rename, then register in one transaction | P2-I07 |
-| P2-D10 | Snapshot identity | Hash of logical content, not of file bytes | P2-I07, I16 |
-| P2-D11 | Meaning of provider fields | Per-field declaration; undeclared means rejected | P2-I05 |
+| P2-D10 | Snapshot identity | Hash of logical content per partition, independent of files and batches; no claim about completeness or accuracy | P2-I07, I16 |
+| P2-D11 | Meaning of provider fields | Adjustment declared for each field on its own; undeclared means rejected | P2-I05 |
 | P2-D12 | Modelled availability | One rule per dataset, never earlier than the provider's correction window | P2-I05, I12 |
-| P2-D13 | Calendars (OD-013) | Own versioned tables with session phases and closing-price rules | P2-I04 |
+| P2-D13 | Calendars (OD-013) | Own versioned tables; every market rule has an effective date and is never applied outside it | P2-I04 |
 | P2-D14 | Data sources (OD-004) | File import first; one network adapter only after the owner accepts its terms | P2-I08, I18 |
-| P2-D15 | Dataset assessments (OD-029) | Unapproved datasets can be ingested but never support authoritative results | P2-I05, I16 |
+| P2-D15 | Dataset assessments (OD-029) — **proposed, awaiting the owner** | Revision-risk assessment and owner approval are mandatory before authoritative use | P2-I05, I16 |
 | P2-D16 | Validation outcome | Detect, record, reject or flag; never repair | P2-I09, I11 |
-| P2-D17 | Price adjustment | Derived on read, exact rational factors, three named methods | P2-I13 |
+| P2-D17 | Price adjustment | Derived on read by a named, versioned method; raw observations never change; no total-return label | P2-I13 |
 | P2-D18 | Survivorship and hidden future facts | Whole-market files preferred; readers mask facts not yet known | P2-I12, I14 |
 | P2-D19 | Missing data | The reader returns a reason, never a filled value | P2-I12 |
 | P2-D20 | Dataframe and query engine (OD-003) | PyArrow and NumPy only; pandas and DuckDB deferred | P2-I07, I12 |
@@ -66,9 +68,22 @@
 | Alternatives | (a) PostgreSQL for everything. (b) PostgreSQL plus Parquet (ADR-0004). (c) Parquet only. (d) TimescaleDB or ClickHouse |
 | Selected | (b) |
 | Reasons | (a) has one real advantage: a unique index would enforce "no duplicate bars" natively. But bars then become mutable rows, snapshots need copies or long-lived version predicates, and backups grow with history. Immutable files make a snapshot a list of files. (c) loses constraints on reference data. (d) adds an extension or server without a measured need: DATA §12 estimates about 6×10⁷ daily rows |
-| Consequences | Two stores must be kept consistent (P2-D09). Parquet cannot enforce uniqueness, so QEQ must (P2-D05) |
+| Consequences | Two stores must be kept consistent (P2-D09). Parquet cannot enforce uniqueness, so QEQ must (P2-D05). Each kind of data has exactly one home, given in the table below |
 | Migration | New schemas only; there is no existing data. Moving bars into PostgreSQL later stays possible because the logical row format (P2-D10) is independent of Parquet |
 | Tests | Crash and recovery tests; uniqueness tests; benchmark against TESTING §8 |
+
+**Who owns what.** Each kind of data has one authoritative home. Nothing is copied from one store to the other, except the references named here.
+
+| Store | Is authoritative for | Never holds |
+|---|---|---|
+| Raw file store | The exact bytes received from a provider, and their receipt metadata | Anything derived |
+| Parquet (curated) | **Observations in bulk:** daily bars, FX fixings and rate series, with their three times, revision, status and flags | Instruments, listings, corporate actions, calendars, universes, approvals, or whether a file counts |
+| PostgreSQL `ref` | **Facts about instruments and markets:** instruments, listings, identifiers, contract specifications, corporate actions, calendars, market rules, universes, each with its history | Bar, fixing or rate values |
+| PostgreSQL `catalog` | **Which data exist and count:** datasets, declarations, assessments, raw checksums, batches, registered files, snapshots, issues and rejections | Accepted bar values. A rejected row is kept here as raw text, because it was never accepted |
+
+- A Parquet file refers to PostgreSQL only through IDs (`listing_id`, `dataset_id`, `batch_id`).
+- PostgreSQL refers to a Parquet file only through path, key range, row count and hashes.
+- PostgreSQL decides whether a file exists for QEQ. The file decides what the values are. A disagreement is an integrity error and is never resolved by picking one.
 
 ### 3.3 P2-D03 — Numeric type of stored prices
 
@@ -84,25 +99,64 @@
 | Migration | None now. A later change of scale is a new dataset schema version, rewritten with a recorded transformation (SEC §9) |
 | Tests | Property test: columnar conversion equals `float(Decimal)` bit for bit. Rejection of excess digits. Negative test for the extended static rule |
 
-### 3.4 P2-D04 — Two clocks on every fact
+### 3.4 P2-D04 — Three times on every fact
 
 | Item | Content |
 |---|---|
 | Question | Which time decides whether a past decision may see a fact? |
-| Defect found | `CorporateAction` has one knowledge field, `recorded_at`, defined as when QEQ recorded the action. DATA §8 filters adjustments by `recorded_at` ≤ K. A 2015 split loaded in 2027 would therefore be invisible to every simulated decision before 2027, and unadjusted prices would be used without any error. The same applies to backfilled listings, identifiers, calendars and memberships. DATA §5.2.1 already describes the right rule for corporate actions (announcement date, or the session before the ex-date), but the record has nowhere to store the result |
-| Alternatives | (a) Overwrite `recorded_at` with a modelled time. (b) Two separate clocks. (c) Ignore knowledge time for reference data |
-| Selected | (b). `available_at` with an `availability_class` says when the world could have known the fact, and **decides visibility** at knowledge time K. `recorded_at` says when QEQ stored it, and **decides snapshot membership** |
-| Reasons | (a) destroys the audit trail. (c) is look-ahead. With two clocks, a historical read stays reproducible (snapshot) and honest (availability) at the same time |
-| Consequences | `CorporateAction` gets schema version 2 with both fields. Version 1 still decodes, with class `UNKNOWN`, because its availability was never stated. Reference tables carry both columns. Corporate actions with `UNKNOWN` availability make a run non-authoritative (DATA §5.2.3) |
+| Defect found | `CorporateAction` has one knowledge field, `recorded_at`, defined as when QEQ recorded the action. DATA §5.1 uses `recorded_at` as the knowledge time of all reference data and corrections, and DATA §8 filters adjustments by it. A 2015 split loaded in 2026 would therefore be invisible to every simulated decision before 2026, and unadjusted prices would be used without any error. The same holds for backfilled listings, identifiers, calendars and memberships |
+| Alternatives | (a) Overwrite `recorded_at` with a modelled time. (b) Model the three times separately. (c) Ignore knowledge time for reference data. (d) Keep one row with one `available_at` for a whole validity range |
+| Selected | (b), with the definitions below |
+| Reasons | (a) destroys the audit trail. (c) is look-ahead. (d) cannot work: the start and the end of a listing become known years apart. With three times, a historical read is both honest (public knowledge) and reproducible (snapshot) |
+| Consequences | `CorporateAction` gets schema version 2 with `available_at` and its class. Version 1 still decodes, with class `UNKNOWN`, because its availability was never stated. Phase 1's instrument, listing and identifier records keep their encoding; their three times are stored beside them. A closed range loaded today becomes at least two revisions. Records of class `UNKNOWN` are not eligible for authoritative results (DATA §5.2.3) |
 | Migration | No stored version 1 data exists outside tests. The version 1 golden cases stay, and version 2 gets its own |
-| Tests | Canary: an action backfilled today is visible at a past K after its modelled availability, and invisible before it. Snapshot test: a later backfill does not change an earlier snapshot |
+| Tests | DC-01, DC-03, DC-06, DC-10, DC-11; one table-driven test per row of the backfill table; snapshot test: a later backfill does not change an earlier snapshot |
+
+**The three times**
+
+| Time | Question it answers | Field | Set by | Used for |
+|---|---|---|---|---|
+| Event time | When did it happen, or from when does it apply? | `session_date` and `event_time` for bars; `ex_date` for corporate actions; `valid_from` and `valid_to` for reference data; the fixing time for FX | The provider or exchange document | Placing the fact on the time axis. **Never** used as knowledge time |
+| Public knowledge | When could anyone first have known it? | `available_at`, `availability_class`, and the ID and version of the rule that set it | Observation, provider timestamp or documented rule (DATA §5.2.1) | **The only** test of visibility at knowledge time K |
+| QEQ's record | When did QEQ store it? | `recorded_at` | QEQ's clock, never a provider or an importer's input | Audit, and which facts existed when a snapshot was built. **Never** used for visibility at K |
+
+**Order of the times**
+- For an `OBSERVED` fact, `available_at` is not later than `recorded_at`.
+- A bar, a fixing or a rate is never available before its event time.
+- A corporate action, a listing change or a holiday may be available *before* its event time, because it is announced in advance.
+- `recorded_at` years after the other two is normal. It marks a backfill and changes nothing about visibility.
+
+**Applied to each kind of record, including backfills**
+
+| Record | Event time | `available_at` when backfilled | `recorded_at` |
+|---|---|---|---|
+| Daily bar | Session date; official close | The dataset's rule (P2-D12), class `MODELLED` | Import time |
+| Corporate action | Ex-date (record and pay dates are kept too) | End of the announcement date in the venue's time zone; if unknown, the close of the session before the ex-date. Class `MODELLED` | Import time |
+| Changed or cancelled corporate action | Ex-date of the changed action | When the change was announced. It is a new revision, and the earlier terms stay visible before that | Import time |
+| Correction of a bar | **Unchanged:** the original session | By cause (P2-D06) | When QEQ stored the correction |
+| Start of a listing, symbol or ISIN | `valid_from` | Announcement if documented; otherwise the start of the effective date | Import time |
+| End of a listing, symbol or ISIN | `valid_to` | **Its own revision**, with its own announcement; otherwise the effective date itself | Import time |
+| Contract specification (lot, tick, settlement) | Effective date | As for a listing change | Import time |
+| Session, holiday, market rule | The day or effective date concerned | Date of the circular; if unknown, the start of the day concerned | Import time |
+| Universe membership | Membership date | Announcement; otherwise the effective date | Import time |
+
+When no announcement date is documented, QEQ uses a time close to the event, not an earlier guess. That can delay knowledge that was public, but it never invents foresight.
+
+**Worked example.** A 2-for-1 split is announced on 2015-05-20, takes effect on 2015-06-10, and is loaded into QEQ on 2026-12-22.
+
+| Read at K | Visible? | Why |
+|---|---|---|
+| 2015-05-19 | No | Not yet public |
+| 2015-05-21 | Yes, as a future action | Public; prices before the ex-date are not adjusted yet, because no later session exists at K |
+| 2015-06-10, after the close | Yes, and applied | The ex-date session is in the data |
+| Any K, using a snapshot built before 2026-12-22 | No | QEQ did not have the record. The snapshot stays as it was |
 
 ### 3.5 P2-D05 — Keys, revisions and withdrawals
 
 | Item | Content |
 |---|---|
 | Question | What identifies a bar, and how is it changed? |
-| Selected | Key: `(dataset_id, listing_id, session_date)`. Row identity: the key plus `revision`, starting at 0 (DATA §4.5). Rows are never updated or deleted. If a provider stops serving a bar that QEQ holds, the next revision has status `withdrawn` and no values |
+| Selected | **Raw observations are immutable.** Key: `(dataset_id, listing_id, session_date)`. Row identity: the key plus `revision`, starting at 0 (DATA §4.5). Rows are never updated or deleted, and no adjusted value is ever written to them. If a provider stops serving a bar that QEQ holds, the next revision has status `withdrawn` and no values |
 | Alternatives | (a) Overwrite. (b) Delete withdrawn bars. (c) Key without the dataset |
 | Reasons | (a) and (b) are silent provider revisions. (c) would merge two providers' bars for one listing; choosing between sources must be explicit |
 | Uniqueness | Enforced three times: (1) at commit, under a lock per dataset and partition, new keys are checked against registered files; (2) the reader raises on a repeated row identity, and never picks one; (3) the integrity command scans all partitions |
@@ -112,20 +166,22 @@
 
 ### 3.6 P2-D06 — What a correction means
 
-| Cause | Example | `available_at` of the new revision |
-|---|---|---|
-| `provider_correction` | A later download returns a different close | Receipt time of the changed value. Class `OBSERVED` only if the previous successful check was within the dataset's contemporaneity window; otherwise `MODELLED`, because the receipt is then only an upper bound |
-| `mapping_correction` | QEQ read volume in lots as shares | Same as the revision it replaces: the world knew the right value all along. Only snapshots taken afterwards include it |
-| `manual_correction` | The owner corrects a value from an exchange document | Stated by the owner with a source reference; otherwise as `mapping_correction`. Always listed in the quality report |
+| Cause | Example | Event time | `available_at` of the new revision | `recorded_at` |
+|---|---|---|---|---|
+| `provider_correction` | A later download returns a different close | Unchanged | Receipt time of the changed value. Class `OBSERVED` only if the previous successful check was within the dataset's contemporaneity window; otherwise `MODELLED`, because the receipt is then only an upper bound | Now |
+| `mapping_correction` | QEQ read volume in lots as shares | Unchanged | Same as the vintage it repairs: the world knew the right value all along | Now |
+| `manual_correction` | The owner corrects a value from an exchange document | Unchanged | Date of the document, with its reference. Without a dated document the correction is refused | Now |
 
 | Item | Content |
 |---|---|
-| Alternatives | One rule for all causes (DATA §5.3 describes only the first) |
+| Selection rule | At K, the reader takes the visible revision with the **latest `available_at`**. If several share that time, it takes the highest revision number |
+| Defect corrected | Version 0.1.0 of this document and DATA §5.1 take the highest revision number. That fails when QEQ repairs its own mapping of an old value after the provider has already corrected it: the repaired *old* value has the highest number and would replace the provider's newer one. The design model shows both outcomes |
+| Alternatives | One rule for all causes (DATA §5.3 describes only the first); highest revision number; re-issuing every later vintage after each mapping repair |
 | Reasons | Treating QEQ's own mapping error as new market information would leave the wrong value in every historical decision |
-| Detecting silent revisions | Every incremental fetch re-reads an overlap window (default 30 sessions). A scheduled full re-verification compares history. Differences become revisions and quality issues, never replacements. EODHD, for example, [documents](https://eodhd.com/help/methodology) that corrections overwrite earlier values and are not versioned |
-| Consequences | `LATEST_ONLY` sources become partly vintaged from the day QEQ starts observing them. Earlier history stays `LATEST_ONLY` |
-| Migration | None |
-| Tests | One case per cause at K before, at and after the correction; an unchanged re-fetch writes nothing |
+| Detecting silent revisions | Every incremental fetch re-reads an overlap window (default 30 sessions). A full re-verification, run by command, compares history. Differences become revisions and quality issues, never replacements. EODHD, for example, [documents](https://eodhd.com/help/methodology) that corrections overwrite earlier values and are not versioned |
+| Consequences | `LATEST_ONLY` sources become partly vintaged from the day QEQ starts observing them. Earlier history stays `LATEST_ONLY`: corrections made before QEQ's first download cannot be recovered, and the label says so |
+| Migration | DATA §5.1 and DATA §5.3 are amended before any data exist |
+| Tests | One case per cause at K before, at and after the correction; the mapping repair after a provider correction; an unchanged re-fetch writes nothing |
 
 ### 3.7 P2-D07 — Database stack
 
@@ -134,9 +190,10 @@
 | Selected | PostgreSQL **17**; SQLAlchemy 2 Core (no ORM); Alembic; psycopg 3 with binary wheels |
 | Alternatives | PostgreSQL 16 or 18; raw SQL; an ORM; asyncpg or pg8000; SQLite |
 | Reasons | Version: 17 is the major version preinstalled on GitHub's Windows runner today (17.12), so both CI platforms can match it without third-party builds (P2-D08). Core keeps SQL explicit, and domain records stay the frozen dataclasses of ADR-0018. An ORM's identity map and change tracking work against append-only data. SQLite was rejected in ADR-0004 |
-| Schema rules | Schemas `ref` and `catalog`. Exact `numeric`, `date`, `timestamptz`, `uuid`; no float columns. Validity ranges use `daterange` with exclusion constraints (extension `btree_gist`), so overlapping identifiers are refused by the database as well as the adapter. Foreign keys everywhere |
+| Schema rules | Schemas `ref` and `catalog`. Exact `numeric`, `date`, `timestamptz`, `uuid`; no float columns. Validity ranges use `daterange`. Foreign keys everywhere |
+| Overlapping ranges | History tables are append-only and hold every revision, so ranges of *old* revisions may overlap legitimately (a listing without an end, and its later revision with one). An exclusion constraint on the history would refuse valid data. The constraint (extension `btree_gist`) therefore sits on a **current-state table** that holds only the latest revision of each range. It is written in the same transaction, can be rebuilt from the history, and is the only table the application may update. The adapter also checks that no earlier knowledge time had two owners for one identifier |
 | Record of truth | Each reference record is stored as its canonical bytes and content hash (ADR-0019) plus typed columns derived from it by one function. The integrity command re-derives and compares them |
-| Append-only | The application role has `INSERT` and `SELECT` on append-only tables, no `UPDATE`, `DELETE` or `TRUNCATE`. Triggers refuse those statements for other roles too. Migrations run under a separate role |
+| Append-only | The application role has `INSERT` and `SELECT` on append-only tables, no `UPDATE`, `DELETE` or `TRUNCATE` (the current-state tables are the named exception). Triggers refuse those statements for other roles too. Migrations run under a separate role |
 | Transactions | Serialisable isolation. Serialisation failures are retried by the application service, at most three times, for idempotent operations only |
 | Licences | SQLAlchemy and Alembic MIT; psycopg LGPL-3.0-only, used unmodified as a library. The owner should note it when choosing QEQ's licence (OD-018) |
 | Consequences | QEQ needs a running server from P2-I03 on. Two representations of a reference record must agree, so the integrity command compares them. Forward-only migrations mean that recovery is a restore |
@@ -171,34 +228,74 @@
 | Migration | None |
 | Tests | Fault injection after each numbered step, followed by recovery and re-ingestion |
 
-### 3.10 P2-D10 — Snapshot identity
+### 3.10 P2-D10 — Snapshot identity and determinism
 
 | Item | Content |
 |---|---|
 | Question | DATA §5.4 hashes file IDs and checksums. File IDs are random, and Parquet bytes depend on the writer version, so rebuilding identical data from raw files would give a new ID |
-| Alternatives | (a) As specified. (b) A hash of logical content. (c) Both in one ID |
-| Selected | (b). Each curated file has a **logical hash**: SHA-256 over its rows in key order, each in canonical encoding, with values, `available_at`, class, revision, status and flags. Batch IDs, `recorded_at` and file names are left out. `snapshot_id` is the content hash of a canonical manifest |
-| Manifest content | Dataset and schema version; sorted partition hashes; knowledge ceiling; hash of the reference records used (instruments, listings, identifiers, calendars, corporate actions, memberships); availability-rule, mapping and rule-set versions; raw-file checksums; assessment status; availability profile |
-| Physical integrity | File checksums are kept in the catalog and verified separately |
-| Reasons | The ID then answers "is this the same data?", not "is this the same file?". It survives a PyArrow upgrade and a restore |
+| Alternatives | (a) As specified. (b) A hash of logical content per curated file. (c) A hash of logical content per partition |
+| Selected | (c). For each partition, SHA-256 over all rows the snapshot contains, in key and revision order, each in canonical encoding (ADR-0019), whatever files they are in. `snapshot_id` is the content hash of a canonical manifest |
+| Defect corrected | Version 0.1.0 hashed each file. The same raw data ingested in one batch or in two would then have had two IDs. The per-file hash stays, but only as an integrity check |
+| In the ID | Dataset and schema version; partition hashes (values, event time, `available_at`, class, revision, status, flags); knowledge ceiling; hash of the reference records used (instruments, listings, identifiers, specifications, calendars, market rules, corporate actions, memberships); versions of the availability rules, mappings and rule set; sorted raw-file checksums; assessment status; completeness; availability profile |
+| Stored beside it, not in the ID | Batch IDs, file names, file checksums, `recorded_at` values, build time, library versions. They are lineage. None of them changes what a read returns |
+| Reasons | The ID answers "is this the same data under the same rules?". It survives a PyArrow upgrade, a different batch split and a restore |
 | Limits | Rebuilding needs the same reference data, because internal IDs are generated once. Raw files plus a reference backup are therefore the minimum for reconstruction |
-| Consequences | Every curated row is hashed once at ingestion, which costs time on large backfills. Losing the reference data means losing reproducibility, so it belongs in every backup |
+| Consequences | Rows are hashed again when a snapshot is built, which costs time on long histories. Losing the reference data means losing reproducibility, so it belongs in every backup |
 | Migration | Amends DATA §5.4 before any snapshot exists |
-| Tests | Golden manifest and ID, equal on Windows and Linux; same ID after rebuilding from raw; a different ID when any single value, time, flag or rule version changes |
+| Tests | Fixed expected ID on Windows and Linux; same ID for any row order, file split or batch split, and after a rebuild from raw; a different ID when any single input changes; the wrong-and-incomplete control below |
+
+**Why the ID is deterministic**
+1. The manifest is a function of a *set* of rows, a set of reference records and a set of versions. Sorting by a unique key removes any order.
+2. The canonical encoding gives each value exactly one byte form (ADR-0019). No float, local time or platform path enters it.
+3. Everything that varies between runs is kept out of the ID and listed above.
+
+**What was shown in planning.** The design model computes the ID of a small synthetic snapshot. The expected value was calculated separately from hand-typed JSON, and both CI platforms must reproduce it. Hypothesis varies row order and batch split. This proves the *rule* on synthetic rows. The proof for the real store, including Parquet, PostgreSQL and rebuild from raw, is AC-P2-18 and does not exist yet.
+
+**What determinism does not show.** A stable ID means "the same data again". It does **not** mean that the data are complete, accurate, unbiased or approved. Wrong prices and missing years rebuild to a stable ID just as well, and a control test in the design model shows that. Four statements are therefore always reported separately and never derived from one another:
+
+| Statement | Source |
+|---|---|
+| Reproducible | Rebuild gives the same ID |
+| Complete | `complete`, `incomplete` or `unknown` per venue and year (P2-D18) |
+| Checked | Rule-set version, issues and rejections (P2-D16). Passing the rules means "no known defect found", not "correct" |
+| Approved | Owner's assessment status (P2-D15) |
 
 ### 3.11 P2-D11 — Declared meaning of provider fields
 
 | Item | Content |
 |---|---|
-| Question | What does a provider's "volume" or "close" mean? |
-| Evidence | [EODHD's methodology page](https://eodhd.com/help/methodology) says its open, high, low and close are raw, but its volume is split-adjusted. "This provider is unadjusted" would be true for prices and false for volume |
-| Selected | Every dataset has a versioned declaration, and it states for **each field**: adjustment basis (raw, split, split and dividend); unit and scale; currency rule; session scope (regular session, or including extended and overnight trading); price source (auction, last trade, consolidated, average); and whether the value is reported or derived |
-| Rule | `bar_daily` accepts only fields declared raw. A field with any other or no declaration is refused at registration. Provider-adjusted fields may go to a separate `adjusted_by_provider` dataset, which cannot feed authoritative results |
-| Undoing an adjustment | Not done automatically. Dividing a split-adjusted volume back to raw needs the provider's exact split list. If ever done, it is a derived dataset with its own transformation record |
+| Question | What does a provider's "volume", "close" or "unadjusted" mean? |
+| Selected | Every dataset has a versioned declaration with one entry **per field**: open, high, low, close, volume, and every other field that is read. An entry gives the adjustment basis (`raw`, `split`, `split_and_dividend` or `unspecified`), unit and scale, currency rule, session scope, price source, reported or derived, and the document that says so |
+| Rule 1 | **A label for a whole dataset proves nothing about a field.** "Unadjusted" on a product page is recorded as a claim and never copied to the fields |
+| Rule 2 | A field enters `bar_daily` only if its own entry is `raw` **with a source**. `split`, `split_and_dividend`, `unspecified` or a missing entry is refused at registration |
+| Rule 3 | Other attributes may be `unspecified`, for example the session scope. The dataset can then be ingested, but the gap is listed in its assessment, and the owner decides about it (P2-D15) |
+| Rule 4 | Provider-adjusted fields may go only to a separate `adjusted_by_provider` dataset, which cannot feed authoritative results |
+| Check against data | A declaration can be wrong. V09 and V11 compare prices and volume around ex-dates, per field. A field that behaves as adjusted although declared raw raises an issue on the declaration |
+| Undoing an adjustment | Not done automatically. Turning a split-adjusted volume back to raw needs the provider's exact split list. If ever done, it is a derived dataset with its own transformation record |
 | Alternatives | One adjusted/unadjusted flag per dataset; prose documentation |
+| Reasons | The table below: two providers call their open, high, low and close raw, but treat volume differently |
 | Consequences | A new provider needs real assessment work before its first row |
 | Migration | None |
-| Tests | Registration refuses undeclared and adjusted fields; a statistical check flags volume that jumps by exactly the split ratio on ex-dates |
+| Tests | DC-05 for each of the five fields; a missing entry; `unspecified`; raw without a source; a planted mismatch between declaration and data |
+
+**What the candidate providers document.** Pages read on 2026-12-22. "Not stated" is recorded as such and never filled in. These are findings for the assessments, not approved declarations.
+
+| Field | [EODHD](https://eodhd.com/help/methodology) | [Tiingo end-of-day](https://www.tiingo.com/documentation/end-of-day) | NSE end-of-day file |
+|---|---|---|---|
+| `open` | Raw | Raw | To be taken from the exchange's format catalogue in P2-I08 |
+| `high` | Raw | Raw | As above |
+| `low` | Raw | Raw | As above |
+| `close` | Raw | Raw | As above; method depends on the date (P2-D13) |
+| `volume` | **Adjusted for splits**, not for dividends | Raw | As above |
+| Adjusted close | Split and dividend | `adjClose`: split and dividend | None known |
+| Adjusted open, high, low | Not in the end-of-day feed; the page describes how to derive them | `adjOpen`, `adjHigh`, `adjLow`: split and dividend | None known |
+| Adjusted volume | Not a separate field | `adjVolume`: **method not stated** | None known |
+| Dividend | Separate data | `divCash`, on the ex-date | Not in the price file |
+| Split | Separate data | `splitFactor`: also used when a company "pays a distribution", so it is **not always a share split** | Not in the price file |
+| Session scope | US: regular session. Other markets: not stated | Not stated | To be taken from exchange circulars |
+| Source of the close | Not stated | Not stated | Closing-price rule by date (P2-D13) |
+
+Two consequences for later work. EODHD's volume cannot enter `bar_daily`. Tiingo's `splitFactor` must not be turned into a `split` record without a second source, because the field also covers distributions.
 
 ### 3.12 P2-D12 — Modelled availability per dataset
 
@@ -206,27 +303,42 @@
 |---|---|
 | Question | DATA §5.2.1 models daily bars as available 30 minutes after the close |
 | Evidence | [Tiingo documents](https://www.tiingo.com/documentation/end-of-day) that most US prices are ready around 17:30 Eastern, 90 minutes after the close, and that exchange corrections may arrive until 20:00 Eastern. With the default, a backtest would trade at 16:30 on values that did not exist |
-| Selected | Each dataset has its own named, versioned rule. The rule is never earlier than the provider's documented publication time **or** the end of its same-day correction window, because the stored value may already contain those corrections. Without documentation, the rule is the open of the next session |
+| Selected | Each dataset has its own named, versioned rule. The rule itself has an effective range, because publication times change. The rule is never earlier than the provider's documented publication time **or** the end of its same-day correction window, because the stored value may already contain those corrections. Without documentation, the rule is the open of the next session |
 | Alternatives | Keep one global default; one lag per venue |
+| Reasons | A value cannot have been known before its provider published it. One lag for all providers is wrong for at least one of them, and the error always favours the backtest |
 | Consequences | The 30-minute default remains only as a lower bound. Decisions based on such data are timed in the evening or before the next open, which still allows next-open execution (BT §4). BT's timing rule T5 already reads the lag from configuration, so no backtest rule changes |
 | Migration | Changing a rule creates new snapshots, never edits old ones: `available_at` is stored in the row |
 | Tests | Rule tests across daylight-saving changes, half days and special sessions; a dataset without a rule cannot be registered |
 
-### 3.13 P2-D13 — Calendars and closing prices (resolves OD-013 under delegation)
+### 3.13 P2-D13 — Calendars and market rules (resolves OD-013 under delegation)
 
 | Item | Content |
 |---|---|
-| Selected | QEQ's own bitemporal tables, seeded from exchange publications, each session citing its source document. `exchange-calendars` (Apache-2.0) is used as a **test-only** cross-check. Every disagreement must be listed with an explanation, or the check fails |
-| Alternatives | Use the library as the source; buy a vendor calendar |
+| Selected | QEQ's own tables, seeded from exchange publications, each entry citing its source document. `exchange-calendars` (Apache-2.0) is used as a **test-only** cross-check. Every disagreement must be listed with an explanation, or the check fails |
+| Alternatives | Use the library as the source; buy a vendor calendar; store only today's opening hours per venue |
 | Evidence | Probe of `exchange-calendars` 4.13.4: it has a BSE calendar (`XBOM`) but none for NSE. The BSE calendar reports no session on 2024-03-02 and 2026-02-01, when NSE and BSE did trade ([NSE circular](https://nsearchives.nseindia.com/content/circulars/MSD60929.pdf), [NSE circular](https://nsearchives.nseindia.com/content/circulars/FAOP72352.pdf)). Using it as the source would reject real bars |
+| Effective dates | Every schedule and market rule has a range `[effective_from, effective_to)`: regular hours, session phases, closing-price method, trading groups, price bands, settlement cycle, and the time zone rule used. A session on day D uses the rule in force **on D** |
+| No retroactive use | There is no "current rule" lookup. A day with no rule, or with two, raises an error. QEQ never falls back to the nearest or latest rule. Seeds start only where a source document exists, and earlier years are `unverified` |
+| Two different questions | "Which rule governed D?" uses the effective range. "Was that rule already announced at K?" uses `available_at` (P2-D04). Both are asked: a decision at K may only use future hours that were announced by K |
+| Stored instants | Each session stores its opening and closing instants in UTC, computed once with a named time zone database version. A later change to that database cannot move old sessions silently |
 | Session phases | A session has several named phases (pre-open, continuous, closing auction, post-close), not only an open and a close |
-| Closing-price rule | Reference data by venue, trading group and effective date. NSE needs this now. The close was the average price of the last 30 minutes. From 3 August 2026, stocks with futures and options closed by auction [between 15:15 and 15:35](https://www.kotakneo.com/bulletins/closing-auction-session-explained/). From 7 December 2026 the auction runs [between 15:30 and 15:40](https://support.zerodha.com/category/trading-and-markets/trading-faqs/general/articles/closing-auction-session). One series therefore contains three kinds of close. When a listing's group on a date is unknown, the method is `unspecified` and the latest possible time is used. These broker pages are leads; P2-I04 seeds from the SEBI and exchange circulars |
-| US session date | Since 6 December 2026 Nasdaq and NYSE Arca trade 23 hours a day. [Trades from 21:00 to midnight Eastern carry the next day's trade date](https://www.nyse.com/publicdocs/nyse/NYSE_Extended_Hours_Trading_FAQ.pdf). `session_date` is therefore the exchange's **trade date**, never a date computed from a timestamp. Regular hours and the closing auction are unchanged |
-| Versions | `CalendarRef(calendar_id, version)` pins content (P1-D21). Any change creates a new version. A late holiday carries its own `available_at` |
+| US session date | Since 6 December 2026 Nasdaq and NYSE Arca trade 23 hours a day. [Trades from 21:00 to midnight Eastern carry the next day's trade date](https://www.nyse.com/publicdocs/nyse/NYSE_Extended_Hours_Trading_FAQ.pdf). `session_date` is therefore the exchange's **trade date**, never a date computed from a timestamp. The new rule applies only from its effective date |
+| Versions | `CalendarRef(calendar_id, version)` pins content (P1-D21). Any change creates a new version, and old versions stay readable. A late holiday carries its own `available_at` |
 | Outside a session | `session_open` and `session_close` raise `NotFoundError` for a day that is not a session. An empty range returns an empty sequence; a reversed range raises |
+| Reasons | In 2026 alone the NSE close changed its method once and its time twice. Applying today's rule to 2025 would give every bar a wrong close time and a wrong meaning |
 | Consequences | QEQ carries the work of maintaining calendars, including each new circular. In return, a wrong session is a data correction with a source, not a hidden library change |
 | Migration | None |
-| Tests | Named special sessions, half days, daylight saving, late holidays at K before and after the announcement, explained cross-check differences |
+| Tests | Named special sessions, half days, daylight saving; the day before, on and after each rule change; a day without a rule; late holidays at K before and after the announcement; an old calendar version returns old results; explained cross-check differences |
+
+**Example of effective dating: closing price of NSE stocks that have futures and options**
+
+| Effective from | Effective to | Method | Determined between (India time) | Source status |
+|---|---|---|---|---|
+| Start of the seeded history | 2026-08-03 | Average price of the last 30 minutes | 15:00 and 15:30 | Broker page; circular needed |
+| 2026-08-03 | 2026-12-07 | Closing auction | [15:15 and 15:35](https://www.kotakneo.com/bulletins/closing-auction-session-explained/) | Broker page; circular needed |
+| 2026-12-07 | Open | Closing auction | [15:30 and 15:40](https://support.zerodha.com/category/trading-and-markets/trading-faqs/general/articles/closing-auction-session) | Broker page; circular needed |
+
+Other NSE stocks keep the 30-minute average, so the rule also depends on the stock's trading group on that date. If the group is unknown, the method is `unspecified`, and availability uses the latest possible time. P2-I04 seeds from the SEBI and exchange circulars, not from these pages.
 
 ### 3.14 P2-D14 — Data sources (OD-004)
 
@@ -234,6 +346,7 @@
 |---|---|
 | Selected | Stage 1: local file import with a declared mapping, plus a provider-specific decoder for NSE's end-of-day "bhavcopy" files that the owner downloads. Stage 2: a provider-neutral network framework tested against a local fake server. Stage 3 (conditional): one US adapter, with **Tiingo as the candidate** |
 | Alternatives | Start with a paid vendor; scrape websites; unofficial wrappers such as `yfinance`; wait for a full vendor decision |
+| Reasons | Files work without a decision that belongs to the owner, and whole-market files control survivorship. The rows below compare the candidates |
 | Why files first | They need no account, key or network, work for any vendor the owner later picks, and meet FR-DATA-001 |
 | Why NSE daily files | One file covers every security that traded that day, including those delisted later, so a full archive is free of survivorship bias for its dates (P2-D18) |
 | Why Tiingo as candidate | It documents raw prices, dividends and split factors as separate fields, and has a free plan. [Its terms](https://api.tiingo.com/documentation) allow internal and personal use without redistribution. Limits: the free plan covers [500 symbols a month](https://businessquant.com/resources/eod-stock-data-apis) according to a third-party comparison, and [delisted data exist only for tickers that were not reused](https://api.tiingo.com/documentation/appendix/symbology), so it is **not** survivorship-free |
@@ -244,17 +357,37 @@
 | Migration | Adapters are additive |
 | Tests | One provider contract suite for every adapter. Fixtures are synthetic; no provider data is committed |
 
-### 3.15 P2-D15 — Dataset assessments (OD-029)
+### 3.15 P2-D15 — Dataset approval rule (**proposed, awaiting owner approval**)
 
 | Item | Content |
 |---|---|
-| Question | OD-029 requires an owner-approved assessment of every provider and dataset. The owner has not made one, and it cannot be delegated away silently |
-| Alternatives | (a) Block all of Phase 2. (b) Assess and approve on the owner's behalf. (c) Build against synthetic data and gate real datasets in the software |
-| Selected | (c). Each dataset has an assessment record (availability class and rule, revision basis, revision risk, delisted coverage, licence, evidence links) with status `proposed`, `owner_approved` or `rejected`. Only the owner's recorded decision sets `owner_approved` |
-| **Conflict with an owner decision** | OD-029 asks for the approved assessments *before P2*. This decision applies the condition per dataset, before authoritative use, because no real dataset has been chosen yet and the owner has since authorised Phase 2 to begin. The substance (owner approval of each dataset) is unchanged, but its timing moves. **The owner is asked to confirm this** (section 5, question 3) |
-| Consequences | An unapproved dataset can be ingested and inspected. Its snapshots carry `ASSESSMENT_PENDING` and cannot support authoritative results. The brief is met without inventing an approval |
-| Migration | The status is part of the snapshot manifest, so approval produces new snapshots |
-| Tests | No code path sets `owner_approved` without an approval reference; pending datasets are labelled through to the snapshot |
+| Status | **Proposed. Not decided and not approved.** It changes the timing of OD-029, which is an owner decision, so delegation does not cover it. OD-029 stays in force as written until the owner decides |
+| Question | OD-029 requires an owner-approved assessment of every provider and dataset *before P2*. No real dataset has been chosen yet |
+| Alternatives | (a) Keep OD-029 as written and block all of Phase 2. (b) Assess and approve on the owner's behalf. (c) Make approval mandatory before authoritative use of each dataset |
+| Proposed | (c), as the rule below |
+| Reasons | (a) blocks infrastructure that needs no real data. (b) would invent an approval. (c) keeps the substance of OD-029 and moves only its timing |
+| Consequences | If approved: real datasets can be inspected before approval, but never support a result. If rejected: OD-029 applies as written, and work on Phase 2 waits until the owner has assessed the datasets |
+| Migration | The status is part of the snapshot manifest, so an approval produces new snapshots and never changes old ones |
+| Tests | Table-driven: each status and each missing assessment part against each use; no code path sets `owner_approved` without a reference; a changed declaration resets the status; the label reaches every snapshot and report |
+
+**Proposed rule**
+
+1. **Both are mandatory** before a dataset is used for authoritative research, analytics or backtesting: a completed **revision-risk assessment**, and the **owner's recorded approval** of it. One without the other is not enough.
+2. **Allowed without an approved dataset:** building infrastructure; synthetic data; ingesting, inspecting and quality-checking a real dataset; exploratory output that is marked non-authoritative.
+3. **Authoritative** means any result that is reported, compared, used to choose a strategy or a parameter, or kept as evidence. If in doubt, it is authoritative.
+
+| Status | Set by | Ingest and inspect | Non-authoritative tests | Authoritative use |
+|---|---|---|---|---|
+| None | — | No (registration needs a draft) | Synthetic data only | **Refused** |
+| `proposed` | Implementer | Yes | Yes, labelled `ASSESSMENT_PENDING` | **Refused** |
+| `owner_approved` | Owner's recorded decision | Yes | Yes | Allowed, within the limits of DATA §5.2.3 |
+| `rejected` | Owner's recorded decision | No new batches | No | **Refused** |
+
+- **Assessment content:** availability class and rule; revision basis; revision-risk category with reasons; field declarations and gaps (P2-D11); delisted coverage; corporate-action coverage; licence limits; evidence links; known defects.
+- **What an approval covers:** one dataset, one declaration version and one period. A new declaration, provider change or longer period returns the status to `proposed`.
+- **What an approval does not say:** that the data are complete or correct. It also does not replace the high-risk waiver of DATA §5.2.3.
+- **Enforcement:** opening a snapshot for authoritative use raises an error unless every dataset in it is `owner_approved`. The approval stores a reference to the owner's entry in `OPEN_DECISIONS.md`.
+- **Limit of the enforcement:** software can check that a reference exists, not that the owner wrote it. Review of the register entry covers that.
 
 ### 3.16 P2-D16 — Validation outcomes
 
@@ -275,16 +408,37 @@
 
 | Item | Content |
 |---|---|
-| Selected | Adjusted series are derived on read from raw bars and corporate actions visible at K. Three methods, each with version 1: `adj_none`, `adj_split` (splits, reverse splits, bonus issues, stock dividends) and `adj_split_dividend` (also cash dividends). The caller must name one; there is **no default** |
-| Arithmetic | Factors are exact rationals. The split factor is d/n, and the dividend factor is (P − D)/P with decimal P and D. Products are exact, and the adjusted price is rounded **once**, to `float64`, inside `qeq.core.analytics`. The kernel's Decimal context refuses inexact division (ADR-0020), and rounding each factor would make the result depend on the order of actions |
-| Not a total return | The dividend factor of DATA §8 uses only information known before the ex-date open, which suits signals. But it is not an exact total return. With a previous close of 100, a dividend of 2 and an ex-date close of 99, the adjusted series returns 99/98 − 1 = 1.0204 %, while the holder earned (99 + 2)/100 − 1 = 1.0000 %. DATA §8 calls the factor a "total-return" adjustment, and P2-I13 corrects that wording. Exact total returns must be built from raw prices and dividends. That is return construction (QUANT §5) and belongs to P3 |
+| Selected | Raw observations stay as received (P2-D05). An adjusted value exists only as the output of a **named, versioned method**, computed on read from raw bars and the corporate actions visible at K. The caller must name the method; there is **no default** |
+| Arithmetic | Factors are exact rationals. Products are exact, and the adjusted price is rounded **once**, to `float64`, inside `qeq.core.analytics`. The kernel's Decimal context refuses inexact division (ADR-0020), and rounding each factor would make the result depend on the order of actions |
 | Type safety | An adjusted series is a different type from a raw one. It carries method, version, K and snapshot ID, and cannot be passed where raw prices are expected. This prevents mixing |
 | Refusals | The derivation stops with an error if: a visible action of an unsupported type (rights, spin-off, merger) has an ex-date in the range; the dividend currency differs from the price currency; the previous close is missing; D ≥ P; or a split and a dividend share an ex-date and the dividend's share basis is not stated |
 | Alternatives | Provider-adjusted prices; stored adjusted prices (both rejected in ADR-0009); additive adjustment; approximating rights issues |
-| Volume | Divided by split factors only. Dividends never change volume |
+| Reasons | A name and a version make two series comparable. A stored or unnamed "adjusted close" changes meaning without notice |
 | Consequences | Adjusted prices are computed on each read and never stored as facts. Some series cannot be adjusted at all until their action type is supported, and that is reported as an error |
-| Migration | A new formula is a new method version |
-| Tests | Hand-computed golden cases for each method and combination; order independence; across an ex-date the adjusted price ratio equals P_e/(P_{e−1} − D) for a dividend and P_e·n/(P_{e−1}·d) for a split; K before and after each action |
+| Migration | A changed formula is a new method version. Old versions stay available |
+| Tests | Hand-computed golden cases for each method and combination; raw rows are byte-identical before and after; order independence; K before and after each action; DC-13; a static test that no name, label or schema in `qeq.data` contains "total return" |
+
+**Methods in Phase 2**
+
+| Method | Version | Actions applied | Factor for earlier prices | Volume | Output label |
+|---|---|---|---|---|---|
+| `adj_none` | 1 | None | 1 | Unchanged | Raw price |
+| `adj_split` | 1 | Split, reverse split, bonus issue, stock dividend | d/n for n new shares per d old | Divided by the same factor | Split-adjusted price |
+| `adj_split_dividend` | 1 | As `adj_split`, plus cash and special dividends | also (P − D)/P, with P the last raw close before the ex-date and D the gross dividend | Split factors only | Split- and dividend-adjusted price. **Not a total return** |
+
+**Why dividend-adjusted prices are not labelled total return**
+- Example: previous close 100, dividend 2, ex-date close 99. The adjusted series rises by 99/98 − 1 = 1.0204 %. A holder who keeps the cash earned (99 + 2)/100 − 1 = 1.0000 %.
+- The adjusted figure equals one specific policy: the gross dividend is reinvested on the ex-date at the price P − D, without tax or cost. Nobody can trade at that price, and the cash arrives only on the pay date.
+- DATA §8 called this factor a "total-return" adjustment. That wording is corrected in this pull request.
+
+**What a total-return method would have to state** before QEQ may use that label. None exists in Phase 2. It belongs to return construction (QUANT §5) in P3 or to the simulated cash flows of P5.
+1. When cash counts: ex-date or pay date
+2. Whether, when and at which price it is reinvested
+3. Gross or net of withholding tax, and for whom
+4. Costs of reinvestment, and fractional shares
+5. Return on cash between ex-date and pay date
+6. Currency of the dividend and the conversion used
+7. Treatment of special dividends, returns of capital, rights and spin-offs
 
 ### 3.18 P2-D18 — Survivorship and hidden future facts
 
@@ -306,7 +460,7 @@
 | Selected | For each requested listing and session, the reader returns a bar or exactly one reason: `NOT_A_SESSION`, `NOT_LISTED`, `NOT_YET_AVAILABLE`, `NO_OBSERVATION`, `REJECTED`, `WITHDRAWN` or `UNKNOWN_AVAILABILITY`. Panels are NumPy arrays plus a status array of the same shape. Missing cells hold NaN and are never readable without the status |
 | Alternatives | Omit missing rows; forward-fill; zero |
 | Reasons | A suspended stock, a data gap and a holiday need different treatment downstream (QUANT §4.6), and only the data layer can tell them apart |
-| Leak check | At a past K, `REJECTED`, `WITHDRAWN` and `NOT_YET_AVAILABLE` must not reveal later events: each status is computed from facts available at K. A value that exists but is not yet available is reported as `NOT_YET_AVAILABLE` only when the calendar says a bar is due; otherwise as `NO_OBSERVATION` |
+| Leak check | A status must not reveal later events. It is computed only from the calendar and rules known at K and from facts visible at K. `NOT_YET_AVAILABLE` means that the dataset's rule time for that session is after K; `NO_OBSERVATION` means that this time has passed and nothing is visible. Whether a hidden value exists never changes the status |
 | Consequences | Callers must handle a status for every cell. No later phase can forget that a value was missing |
 | Migration | None |
 | Tests | One test per reason; a property test that every requested cell has exactly one outcome |
@@ -332,6 +486,7 @@
 | Rates as fractions | A yield quoted in per cent is stored as published, with its basis. Conversion to a per-period return belongs to QUANT §4.4 |
 | Sources | File import. Candidates to assess: official USD/INR reference rates, US Treasury bill rates and Indian Treasury bill yields |
 | Alternatives | Convert at ingestion; a global base currency |
+| Reasons | A hidden conversion mixes two price movements in one number and hides which rate was used. Keeping the trading currency loses nothing |
 | Consequences | Multi-currency users convert explicitly from P5 on. Phase 2 needs no default from the owner |
 | Migration | None |
 | Tests | No reader converts; a fixing published after K is invisible; an FX holiday returns the last fixing only through an explicit staleness limit |
@@ -371,6 +526,7 @@
 | Integrity | `qeq data verify` checks file presence and checksums, logical hashes, key uniqueness, canonical bytes against columns, foreign keys to raw files and snapshot manifests. It reports and never repairs |
 | Backup | `pg_dump` plus a checksum-verified copy of immutable files (SEC §10). Phase 2 delivers the documented procedure and one restore drill in CI on synthetic data |
 | Alternatives | Automatic repair; time-based deletion of raw data |
+| Reasons | Reproducing an old result needs the old inputs. A repair that runs by itself could hide the defect it repairs |
 | Consequences | Storage only grows. Deletion for licence reasons is possible, but it is visible in every affected snapshot |
 | Migration | None |
 | Tests | One corruption per check must be reported; restore drill reproduces snapshot IDs |
@@ -392,27 +548,30 @@
 | Document | Change | Decision | Increment |
 |---|---|---|---|
 | DATA §4.5 | Price, volume and turnover columns become exact decimals; `status`, `recorded_at` and `revision_cause` added | P2-D03, D05, D06 | P2-I07 |
-| DATA §4.8, §5.1, §5.2, §8 | Two clocks; adjustment visibility uses `available_at` | P2-D04 | P2-I02 |
-| DATA §8 | Exact factors and refusal conditions; the dividend factor is no longer described as a total return | P2-D17 | P2-I13 |
-| DATA §4.2, §9 | Session phases, closing-price rules, trade-date definition | P2-D13 | P2-I04 |
+| DATA §4.8, §5.1, §5.2, §8 | Three separate times; visibility uses `available_at` for reference data and corporate actions too; own revision for the end of a range | P2-D04 | P2-I02 |
+| DATA §5.1 | Latest knowable vintage instead of highest revision | P2-D06 | P2-I12 |
+| DATA §8 | The dividend factor is no longer called "total-return" | P2-D17 | **Done in this pull request** (wording only) |
+| DATA §8 | Named methods, exact factors and refusal conditions | P2-D17 | P2-I13 |
+| DATA §4.2, §9 | Effective-dated rules without fallback, session phases, closing-price rules, trade-date definition | P2-D13 | P2-I04 |
 | DATA §5.2.1 | Availability rule per dataset; 30 minutes is only a lower bound | P2-D12 | P2-I05 |
+| DATA §5.2.3, ROADMAP P2 | When OD-029's approval is needed. **Only if the owner approves P2-D15** | P2-D15 | After the owner's decision |
 | DATA §5.3 | Correction causes | P2-D06 | P2-I10 |
-| DATA §5.4 | Snapshot identity from logical hashes | P2-D10 | P2-I16 |
+| DATA §5.4 | Snapshot identity from logical partition hashes; determinism separated from completeness, checks and approval | P2-D10 | P2-I16 |
 | DATA §6.1, §6.2, §7 | A batch may hold several raw files; adapters split into decoder and transport; rule scope and rejection threshold | P2-D14, D16, D23 | P2-I06, I08, I09 |
 | TECH §2 | PostgreSQL 17; pandas and DuckDB not in Phase 2 | P2-D07, D20 | P2-I01 |
 | TESTING §3, §11 | Integration tests on Windows and Linux on every pull request | P2-D08 | P2-I01 |
 | REPO §3, §4 | New modules; third-party import contracts | P2-D23 | Each |
-| ADR-0003, ADR-0004, ADR-0005 | Amendments for P2-D03 and P2-D04; a new ADR for P2-D10 | — | P2-I02, I07 |
+| ADR-0003, ADR-0004, ADR-0005 | Amendments for P2-D03 and P2-D04; a new ADR for P2-D10 | P2-D03, D04, D10 | P2-I02, I07, I16 |
 
 ## 5. Decisions only the owner can make
 
-Question 3 asks for a confirmation in the planning review. None of the others blocks the first increments. "Needed before" names the first point that cannot pass without an answer.
+Question 3 needs an answer in the planning review. None of the others blocks the first increments. "Needed before" names the first point that cannot pass without an answer.
 
 | # | Question | Why it is the owner's | Needed before |
 |---|---|---|---|
 | 1 | Which real datasets will be used? Do you hold, or may you download, NSE end-of-day files under NSE's terms? | Terms of use and data access are in your name | Real Indian data in P2-I08; phase acceptance |
 | 2 | Do you accept Tiingo's terms and want to create an account (free plan), or prefer another US source? | Account, terms and any payment | P2-I18 |
-| 3 | Confirm that OD-029's approval may come before *authoritative use* of each dataset instead of before the phase (P2-D15). Later: approve or reject each assessment | OD-029 is your decision | Confirmation: planning review. Approval: authoritative use of a real dataset |
+| 3 | **Approve or reject the proposed rule P2-D15:** revision-risk assessment and your approval are mandatory before *authoritative use* of each dataset, instead of before the phase. Later: approve or reject each assessment | OD-029 is your decision | Rule: planning review. Each assessment: authoritative use of that dataset |
 | 4 | Is incomplete US delisted coverage acceptable for R1, labelled as such, or is a paid survivorship-free source wanted? | Cost against research validity | Phase acceptance |
 | 5 | Phase 1 acceptance and your Windows evidence (AC-P1-02, AC-P1-17) | Only you can produce and decide it | Phase 2 acceptance |
 | 6 | Your default base currency (OD-024) | Personal preference | P5 |
@@ -421,4 +580,5 @@ Question 3 asks for a confirmation in the planning review. None of the others bl
 
 | Version | Change |
 |---|---|
+| 0.2.0 (2026-12-22) | Owner's review conditions on PR #17. **Changed:** P2-D02 (ownership table), P2-D04 (three times, separate revision for the end of a range), P2-D05, P2-D06 (selection rule corrected), P2-D07 (overlap constraint moved to a current-state table), P2-D10 (hash per partition; determinism separated from completeness and accuracy), P2-D11 (per-field findings), P2-D12, P2-D13 (effective dates, no fallback), P2-D15 (from decided to **proposed**), P2-D17 (method table, no total-return label), P2-D19 (status rule). No decision added or removed |
 | 0.1.0 (2026-12-22) | Initial planning version |
