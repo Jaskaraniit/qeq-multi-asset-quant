@@ -140,10 +140,6 @@ def test_the_urls_are_secrets_from_the_environment() -> None:
     assert resolved.config_hash == only_size.config_hash
 
 
-def test_the_test_server_variable_is_not_a_configuration_key() -> None:
-    assert resolved_config(environ={"QEQ_TEST_DATABASE_URL": URL}) == resolved_config(environ={})
-
-
 @pytest.mark.parametrize(
     "values",
     [

@@ -227,12 +227,7 @@ def test_unknown_environment_variables_are_rejected(variable: str) -> None:
 def test_documented_non_config_variables_are_allowed() -> None:
     env = {"QEQ_LIVE_TRADING": "enabled", "QEQ_DATA_ROOT": "D:\\qeq-data", "QEQ_CONFIG_FILE": ""}
     assert resolved_config(environ=env).config_hash == DEFAULT_HASH
-    allowed = {
-        "QEQ_CONFIG_FILE",
-        "QEQ_LIVE_TRADING",
-        "QEQ_DATA_ROOT",
-        "QEQ_TEST_DATABASE_URL",  # P2-I01, P2-D08
-    }
+    allowed = {"QEQ_CONFIG_FILE", "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT"}
     assert allowed == cfg.NON_CONFIG_ENV_VARS
 
 

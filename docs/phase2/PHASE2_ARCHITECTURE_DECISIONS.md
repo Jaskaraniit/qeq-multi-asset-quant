@@ -213,7 +213,7 @@ When no announcement date is documented, QEQ uses a time close to the event, not
 | No silent skip | A missing `QEQ_TEST_DATABASE_URL` is an **error** with setup instructions, not a skip. The URL must point to a loopback host and a database whose name ends in `_test`, because the tests drop objects |
 | Owner's machine | Needs PostgreSQL 17, from the official Windows installer or Docker Desktop. This is a new prerequisite of `uv run nox`, documented in P2-I01 |
 | Tests | Tests of the guard itself: wrong major version, non-loopback host, wrong name, missing URL |
-| Details fixed by P2-I01 | On Windows, CI uses the preinstalled PostgreSQL 17 **programs** with a new cluster in the runner's temporary folder, not the preinstalled service. That gives a known encoding and locale, SCRAM passwords and a random password per run. The tests connect as a superuser, create databases and logins with random names, and drop them. `QEQ_TEST_DATABASE_URL` joins the variables that the configuration ignores (an addition to the list of P1-D20) |
+| Details fixed by P2-I01 | On Windows, CI uses the preinstalled PostgreSQL 17 **programs** with a new cluster in the runner's temporary folder, not the preinstalled service. That gives a known encoding and locale, SCRAM passwords and a random password per run. The tests connect as a superuser, create databases and logins with random names, and drop them. `QEQ_TEST_DATABASE_URL` is permitted by the owner's clarification of P1-D20 (2026-12-22), for the test harness only |
 | Consequences | CI gets a few platform-specific set-up steps, and the owner needs a local server. Minor versions may differ between the platforms; only the major version is guaranteed equal |
 | Migration | None |
 

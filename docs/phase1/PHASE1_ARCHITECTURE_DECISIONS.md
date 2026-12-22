@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25 approved by the owner (2026-12-20). P1-D03, P1-D04, P1-D06, P1-D07, P1-D11 and P1-D12 delegated by the owner to the implementer (2026-12-21); decided as each increment needs them: P1-D03 and P1-D26 (P1-I07), P1-D04 (P1-I08); P1-D27 (P1-I09 details); P1-D07, P1-D12 and P1-D28 (P1-I10); P1-D29 (P1-I11); P1-D30 (P1-I12); P1-D31 (P1-I13); P1-D32 (P1-I14); P1-D06 and P1-D33 (P1-I15); P1-D11 and P1-D34 (P1-I16).** No delegated decision remains open All other decisions remain proposed and need an explicit owner decision before the increment that depends on them |
-| Version | 0.1.17 (2026-12-21) — P1-D11, P1-D34 decided under delegation (§3.29); 0.1.16 — P1-D06, P1-D33 decided under delegation (§3.28); 0.1.15 — P1-D32 recorded (§3.27); 0.1.14 — P1-D31 recorded (§3.26); 0.1.13 — P1-D30 recorded (§3.25); 0.1.12 — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
+| Version | 0.1.18 (2026-12-22) — owner clarification of P1-D20 (§3.17); 0.1.17 (2026-12-21) — P1-D11, P1-D34 decided under delegation (§3.29); 0.1.16 — P1-D06, P1-D33 decided under delegation (§3.28); 0.1.15 — P1-D32 recorded (§3.27); 0.1.14 — P1-D31 recorded (§3.26); 0.1.13 — P1-D30 recorded (§3.25); 0.1.12 — P1-D29 recorded (§3.24); 0.1.11 — P1-D07, P1-D12, P1-D28 decided under delegation (§3.23); 0.1.10 — P1-D27 recorded (§3.22); 0.1.9 — P1-D04 decided under delegation (§3.21, ADR-0020); 0.1.8 — P1-D03 decided under delegation; P1-D26 recorded (§3.20); 0.1.7 — P1-D08, P1-D10 approved; P1-D24, P1-D25 recorded (§3.19); 0.1.6 — P1-D02, P1-D05, P1-D16 approved; P1-D21 to P1-D23 recorded (§3.18); 0.1.5 — P1-D17 to P1-D20 recorded (§3.17); 0.1.4 — P1-D15 approval recorded; 0.1.3 — owner approval of four decisions recorded; 0.1.2: review corrections P1-01 to P1-05 |
 | Related | [Implementation plan](PHASE1_IMPLEMENTATION_PLAN.md), `OPEN_DECISIONS.md`, `adr/` |
 
 ## 1. How to read this document
@@ -179,6 +179,12 @@ The P1-I04 specification left four points open. The author raised them before im
 - **P1-D18 Live flag is file-only.** `execution.live.enabled` cannot be set from the environment, so that EXEC §10 G1 (committed configuration) and G2 (`QEQ_LIVE_TRADING`) remain independent.
 - **P1-D19 Interim configuration hash.** Until P1-I06 provides canonical encoding, the hash is SHA-256 of sorted, compact, ASCII JSON of the non-secret values (`qeq-config-json-v0`). A strict-xfail test requires the canonical hash, so it fails once P1-I06 lands until the hash is switched.
 - **P1-D20 Unknown environment variables.** Unknown `QEQ_*` variables are rejected, except `QEQ_CONFIG_FILE`, `QEQ_LIVE_TRADING` and `QEQ_DATA_ROOT`.
+  - **Owner clarification (2026-12-22, raised by P2-I01).** `QEQ_TEST_DATABASE_URL` is also permitted, with these restrictions:
+    1. It is for the test harness only.
+    2. It must not override application or production database configuration.
+    3. It must not enter `QeqSettings`, configuration hashes, canonical serialization or ordinary application logs.
+    4. Its value is a secret and is redacted from diagnostics.
+    5. Only this exact variable is permitted. Other unknown `QEQ_*` variables are still rejected.
 
 ### 3.18 P1-D21 to P1-D23 — Decisions raised during P1-I05 (approved 2026-12-20)
 
@@ -421,6 +427,7 @@ The owner delegated P1-D11 and wrote: "Do not mark an ADR accepted merely becaus
 
 | Version | Change |
 |---|---|
+| 0.1.18 (2026-12-22) | §3.17: owner clarification of P1-D20 for `QEQ_TEST_DATABASE_URL`. No other decision changed |
 | 0.1.17 (2026-12-21) | §2 and §3.29: P1-D11 (option b) and P1-D34 decided under delegation for P1-I16; no delegated decision remains open. No earlier decision changed |
 | 0.1.16 (2026-12-21) | §2 and §3.28: P1-D06 (as recommended) and P1-D33 decided under delegation for P1-I15. No earlier decision changed |
 | 0.1.15 (2026-12-21) | §2 and §3.27: P1-D32 (P1-I14 details) decided under delegation. No earlier decision changed |

@@ -15,25 +15,39 @@ Usage: ``python tools/check_database.py``. It prints the server's identity.
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections.abc import Mapping
 from typing import Final
+from urllib.parse import quote, unquote
 
 from pydantic import SecretStr
 from sqlalchemy import NullPool, create_engine, text
 from sqlalchemy.engine import URL
 from sqlalchemy.exc import OperationalError
 
-from qeq.core.errors import ConfigurationError
+from qeq.core.errors import REDACTED, ConfigurationError
+from qeq.infra.config import TEST_HARNESS_ENV_VAR
 from qeq.infra.db.engine import ServerInfo, check_server, parse_database_url
 
-VARIABLE: Final = "QEQ_TEST_DATABASE_URL"
+VARIABLE: Final = TEST_HARNESS_ENV_VAR
 LOOPBACK: Final = frozenset({"127.0.0.1", "::1", "localhost"})
 HELP: Final = "Set-up instructions: docs/onboarding/DATABASE.md"
 
 
 class UnusableDatabaseError(Exception):
     """The integration tests cannot run; the message says why and how to fix it."""
+
+
+def redact(message: str, value: str) -> str:
+    """Remove the variable's value, and the password in it, from a diagnostic text."""
+    hidden = {value}
+    if (match := re.match(r"[^:/]+://[^:/@]*:(.*)@", value)) is not None:
+        password = match.group(1)
+        hidden |= {password, unquote(password), quote(unquote(password), safe="")}
+    for secret in sorted(hidden - {""}, key=len, reverse=True):
+        message = message.replace(secret, REDACTED)
+    return message
 
 
 def usable_url(environ: Mapping[str, str]) -> URL:
@@ -81,7 +95,7 @@ def main(environ: Mapping[str, str]) -> int:
     try:
         info = inspect(usable_url(environ))
     except UnusableDatabaseError as error:
-        print(f"ERROR: {error}", file=sys.stderr)
+        print(redact(f"ERROR: {error}", environ.get(VARIABLE, "")), file=sys.stderr)
         return 1
     print(
         f"PostgreSQL {info.version} (major {info.major}), encoding {info.encoding}, "

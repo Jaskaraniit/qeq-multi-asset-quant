@@ -21,7 +21,8 @@ Rules:
   boolean is rejected.
 * **Unknown keys are rejected**, in the file and in the environment. Any ``QEQ_*``
   environment variable that is not a configuration key is an error, except the variables
-  in :data:`NON_CONFIG_ENV_VARS`, which the specifications define for other purposes.
+  in :data:`NON_CONFIG_ENV_VARS`, which the specifications define for other purposes, and
+  the exact name :data:`TEST_HARNESS_ENV_VAR`, which only the test harness reads.
 * **Secrets** are fields typed ``SecretStr``. They can come only from the environment
   (from P9 also from the secret store), never from a file, and they are left out of the
   hash and of :func:`public_values`.
@@ -61,6 +62,7 @@ __all__ = [
     "FILE_ONLY",
     "HASH_SCHEME",
     "NON_CONFIG_ENV_VARS",
+    "TEST_HARNESS_ENV_VAR",
     "DatabaseConfig",
     "ExecutionConfig",
     "LiveExecutionConfig",
@@ -75,11 +77,12 @@ ENV_PREFIX: Final = "QEQ_"
 CONFIG_FILE_ENV_VAR: Final = "QEQ_CONFIG_FILE"
 # QEQ_* variables that the specifications define outside the configuration model
 # (owner decision P1-D20): the file path (this module), the live-trading environment gate
-# (EXEC §10 G2) and the runtime data root (REPOSITORY_STRUCTURE §2). P2-I01 adds the server
-# of the integration tests (P2-D08), which the application itself never reads.
-NON_CONFIG_ENV_VARS: Final = frozenset(
-    {CONFIG_FILE_ENV_VAR, "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT", "QEQ_TEST_DATABASE_URL"}
-)
+# (EXEC §10 G2) and the runtime data root (REPOSITORY_STRUCTURE §2).
+NON_CONFIG_ENV_VARS: Final = frozenset({CONFIG_FILE_ENV_VAR, "QEQ_LIVE_TRADING", "QEQ_DATA_ROOT"})
+#: The database server of the test harness (owner clarification of P1-D20, 2026-12-22). Only
+#: this exact name is tolerated. The loader steps over it without reading its value, which is
+#: a secret: it never reaches the settings, the hash, an error or a log.
+TEST_HARNESS_ENV_VAR: Final = "QEQ_TEST_DATABASE_URL"
 #: The configuration hash is the canonical content hash of an envelope (P1-D19, P1-D25).
 HASH_SCHEME: Final = serialization.HASH_SCHEME
 CONFIG_SCHEMA: Final = "qeq.infra.config.QeqSettings"
@@ -247,6 +250,8 @@ class _EnvironmentSource(PydanticBaseSettingsSource):
         leaves = {leaf.path: leaf for leaf in _leaves(self.settings_cls)}
         data: dict[str, Any] = {}
         for raw_name in sorted(request.environ):
+            if raw_name == TEST_HARNESS_ENV_VAR:
+                continue
             name = raw_name.upper()
             if not name.startswith(ENV_PREFIX) or name in NON_CONFIG_ENV_VARS:
                 continue
@@ -254,8 +259,8 @@ class _EnvironmentSource(PydanticBaseSettingsSource):
             leaf = leaves.get(path)
             if leaf is None:
                 raise ConfigurationError(
-                    f"unknown configuration environment variable {name}",
-                    details={"variable": name},
+                    f"unknown configuration environment variable {raw_name}",
+                    details={"variable": raw_name},
                 )
             if leaf.is_file_only:
                 raise ConfigurationError(
