@@ -1,0 +1,56 @@
+{
+  "$id": "qeq:qeq.data.raw_object:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "original_name": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "received_at": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "origin",
+        "original_name",
+        "provider",
+        "received_at",
+        "sha256",
+        "size"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.raw_object"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.raw_object v1",
+  "type": "object"
+}

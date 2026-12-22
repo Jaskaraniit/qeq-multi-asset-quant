@@ -31,6 +31,7 @@ Every error QEQ raises derives from `QeqError`. An error has:
 | `DATA_VALIDATION` | `DataValidationError` | Data broke a blocking validation rule |
 | `DATA_INTEGRITY` | `DataIntegrityError` | Stored data are missing, altered or contradict the catalog |
 | `DATA_QUARANTINE` | `QuarantineError` | A whole batch was set aside; nothing of it was stored |
+| `DATA_STORAGE` | `StorageError` | A data file could not be written, or its path is not allowed (P2-I06) |
 | `NOT_SUPPORTED` | `NotSupportedError` | A feature, asset class or option is declared unsupported |
 | `QEQ_ERROR` | `QeqError` | Base class; raise a subclass instead |
 

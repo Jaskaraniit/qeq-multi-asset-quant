@@ -28,6 +28,7 @@ from qeq.core.errors import (
     ProviderError,
     QeqError,
     QuarantineError,
+    StorageError,
 )
 
 EXPECTED_CODES: dict[str, type[QeqError]] = {
@@ -44,6 +45,7 @@ EXPECTED_CODES: dict[str, type[QeqError]] = {
     "DATA_VALIDATION": DataValidationError,
     "DATA_INTEGRITY": DataIntegrityError,
     "DATA_QUARANTINE": QuarantineError,
+    "DATA_STORAGE": StorageError,
 }
 
 FAKE_AWS_KEY = "AKIA" + "ABCDEFGHIJKLMNOP"  # assembled so secret scanners see no literal

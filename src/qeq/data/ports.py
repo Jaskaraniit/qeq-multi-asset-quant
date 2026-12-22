@@ -26,6 +26,7 @@ from typing import Protocol, runtime_checkable
 from qeq.assets.base import ContractSpec
 from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier, Listing
 from qeq.core.ids import InstrumentId, ListingId
+from qeq.data.model.batch import RawObject, RawPayload
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.model.reference import ProviderSymbol
 
@@ -38,6 +39,7 @@ __all__ = [
     "InstrumentRepository",
     "ListingRepository",
     "ProviderSymbolRepository",
+    "RawStore",
 ]
 
 
@@ -138,4 +140,17 @@ class ProviderSymbolRepository(Protocol):
 
     def resolve(self, provider: str, code: str, *, on: date) -> ListingId:
         """The listing behind ``code`` on ``on``; ``NotFoundError`` if none."""
+        ...
+
+
+@runtime_checkable
+class RawStore(Protocol):
+    """Provider bytes, kept exactly as received (P2-I06). Nothing replaces or deletes them."""
+
+    def land(self, payload: RawPayload) -> RawObject:
+        """Store the bytes once per dataset and return what describes them."""
+        ...
+
+    def open(self, raw: RawObject) -> bytes:
+        """The bytes; ``DataIntegrityError`` if they are missing or no longer match."""
         ...

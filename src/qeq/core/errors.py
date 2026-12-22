@@ -42,6 +42,7 @@ __all__ = [
     "ProviderError",
     "QeqError",
     "QuarantineError",
+    "StorageError",
     "error_codes",
     "is_account_key",
     "is_secret_key",
@@ -400,6 +401,12 @@ class DataIntegrityError(DataError):
     """Stored data are missing, altered or contradict the catalog. Never repaired or skipped."""
 
     code: ClassVar[str] = "DATA_INTEGRITY"
+
+
+class StorageError(DataError):
+    """A data file could not be written or its path is not allowed. Nothing was stored."""
+
+    code: ClassVar[str] = "DATA_STORAGE"
 
 
 class QuarantineError(DataError):

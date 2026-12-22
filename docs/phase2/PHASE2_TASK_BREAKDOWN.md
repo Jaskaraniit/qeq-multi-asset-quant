@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 to P2-I16 are being implemented on stacked, unmerged branches, as the owner asked on 2026-12-22. None is accepted. Section "Implementation notes" records what an increment fixed or changed |
-| Version | 0.7.0 (2026-12-22) |
+| Version | 0.8.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
@@ -358,6 +358,7 @@ flowchart LR
 | P2-I03 | One generic store of append-only facts (`qeq.data.facts`) serves all reference records, with an in-memory and a PostgreSQL adapter; the Phase 1 in-memory repositories now use it. Contract specifications are stored with their listing in the new schema `qeq.data.listing_spec`. An identifier or a specification may be stored before the instrument or listing it names, because the Phase 1 contract suite does so; those two tables therefore have no foreign key to it, an exception to "foreign keys everywhere" (P2-D07). Currencies and venues are seeded by the migration, not from `configs/venues/`. Tests that need PostgreSQL carry the marker `database`, set automatically |
 | P2-I04 | One record per weekday and special session, with its phases inside the record, so there is no table `session_phase`; the table for sessions is `session`. `session_close` is the end of the closing auction where there is one. Only four NSE years (2018, 2025, 2026, 2027) and three years of the NYSE venues (2025–2027) are `verified` against a document that was read. All other years, all of BSE, Nasdaq and Cboe, and the closing-price rules are `unverified`. The acceptance point "every session outside the regular pattern cites a document" is therefore **not met** yet; the unverified entries are listed in the evidence. A knowledge time that has no dated document is the start of the day concerned. New record types get their codec from their field annotations (`qeq.data.model._codec`) |
 | P2-I05 | An assessment has no status field. The status is worked out from the assessment and the owner's decisions, which are separate append-only records. An approval holds for exactly one version of an assessment; any new version needs a new decision. A withdrawal gives `reassessment_required`. Decisions name a register entry `P2-A…`; none exists |
+| P2-I06 | Raw files are named by their checksum instead of date, batch and original name (DATA §6.4 amended). A batch has a generation number, so that files can be processed again on purpose; without it, rows rejected for missing reference data could never enter. Its ID follows from its content. Quarantine is a state, not a folder. New error `StorageError`. Publishing uses a hard link on Linux and a rename on Windows; both fail if the name exists |
 
 ## Requirement coverage
 
@@ -384,6 +385,7 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.8.0 (2026-12-22) | Implementation notes of P2-I06 |
 | 0.7.0 (2026-12-22) | Implementation notes of P2-I05 |
 | 0.6.0 (2026-12-22) | Implementation notes of P2-I04 |
 | 0.5.0 (2026-12-22) | Implementation notes of P2-I03 |

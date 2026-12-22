@@ -77,6 +77,13 @@ from qeq.core.quantity import (
 )
 from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import SessionDate
+from qeq.data.model.batch import (
+    BatchEvent,
+    BatchState,
+    RawObject,
+    batch_for,
+    register_batch_types,
+)
 from qeq.data.model.corporate_actions import (
     CashBasis,
     CorporateAction,
@@ -165,15 +172,18 @@ P1_SCHEMAS: Final = (
 P2_SCHEMAS: Final = (
     ("qeq.data.approval_decision", 1),
     ("qeq.data.availability_rule", 1),
+    ("qeq.data.batch_event", 1),
     ("qeq.data.calendar_version", 1),
     ("qeq.data.closing_rule", 1),
     ("qeq.data.corporate_action", 2),
     ("qeq.data.dataset_assessment", 1),
     ("qeq.data.dataset_declaration", 1),
     ("qeq.data.group_membership", 1),
+    ("qeq.data.ingest_batch", 1),
     ("qeq.data.listing_spec", 1),
     ("qeq.data.provider", 1),
     ("qeq.data.provider_symbol", 1),
+    ("qeq.data.raw_object", 1),
     ("qeq.data.session", 1),
 )
 SCHEMAS: Final = tuple(sorted(P1_SCHEMAS + P2_SCHEMAS))
@@ -193,6 +203,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_reference_types(registry)
     register_session_types(registry)
     register_dataset_types(registry)
+    register_batch_types(registry)
     return registry
 
 
@@ -484,6 +495,22 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
         ("qeq.data.provider_symbol", 1): (code, replace(code, valid_to=date(2027, 1, 1))),
         **_calendar_instances(),
         **_dataset_instances(),
+        **_batch_instances(),
+    }
+
+
+def _batch_instances() -> dict[tuple[str, int], tuple[object, object]]:
+    at = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)
+    raw = RawObject("synthetic", "syn-bars", "a" * 64, 120, "bars.csv", "file import", at)
+    batch = batch_for("syn-bars", ["a" * 64], "syn/1")
+    event = BatchEvent(batch.batch_id, 1, BatchState.LANDED, at, None)
+    return {
+        ("qeq.data.batch_event", 1): (
+            event,
+            replace(event, sequence=2, state=BatchState.QUARANTINED, detail="V01: no header"),
+        ),
+        ("qeq.data.ingest_batch", 1): (batch, batch),
+        ("qeq.data.raw_object", 1): (raw, raw),
     }
 
 
