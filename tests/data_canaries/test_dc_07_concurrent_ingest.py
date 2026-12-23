@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -40,11 +41,18 @@ def together(root: Path, login: str, first: int = 0) -> list[tuple[list[Any], li
     """What both processes report for each round."""
     (root / "meeting").mkdir()
     processes = [started(root, login, first, *names) for names in (("a", "b"), ("b", "a"))]
-    outputs = []
-    for process in processes:
-        out, err = process.communicate(timeout=300)
-        assert process.returncode == 0, err
-        outputs.append([json.loads(line) for line in out.splitlines()])
+    try:
+        # Both at once: if one stops, the other waits for it and then stops too, and the
+        # message of the first one is what matters.
+        with ThreadPoolExecutor(2) as pool:
+            said = list(pool.map(lambda p: p.communicate(timeout=300), processes))
+    finally:
+        for process in processes:
+            process.kill()
+            process.wait()
+    errors = [f"process {n}:\n{err}" for n, (_, err) in zip("ab", said, strict=True)]
+    assert [p.returncode for p in processes] == [0, 0], "\n".join(errors)
+    outputs = [[json.loads(line) for line in out.splitlines()] for out, _ in said]
     return list(zip(*outputs, strict=True))
 
 

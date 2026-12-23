@@ -51,6 +51,15 @@ From `tests/e2e/test_lineage.py`: a stored bar names its batch; the batch names 
 | 200 sessions of 200 listings | 40,000 | 3.2 s | 12,400 |
 | One further session | 200 | 0.2 s | 990 |
 
+## One failure on Windows
+
+In run 51206311580, on Windows, DC-07 failed once in its coverage pass: in round 7 of 20 of the files that are set aside, the second process stopped. The same test passed twice in the same run, and 345 rounds under load on Linux did not repeat it. The test showed only the first process's message, so the cause is **not proven**.
+
+The server log shows one serialisation conflict and no other database error around that time, which points to a file step. The likely cause is that Windows refuses to rename or delete a new file while another program, such as a virus scanner, has it open. Two changes follow:
+
+- The file store now waits and tries again on such a refusal, on Windows only, for at most about two seconds. A refusal that lasts is still an error (`tests/unit/infra/test_patience.py`).
+- DC-07 now shows the messages of both processes, so a repetition would name its cause.
+
 ## Known limits
 
 - The records in the file are compared with every stored revision of the days concerned, read from Parquet. The cost of a daily file therefore grows with the files of its partitions. Merging partitions is out of scope.
