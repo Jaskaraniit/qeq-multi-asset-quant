@@ -118,7 +118,7 @@ def sync_folder(folder: Path) -> None:
 def remove(path: Path) -> None:
     """Remove a temporary file. Final files are never removed by QEQ's writers."""
     with suppress(FileNotFoundError):
-        patiently(path.unlink)
+        patiently(lambda: path.unlink())
 
 
 def write_new(final: Path, content: bytes, step: Step = no_step) -> bool:
