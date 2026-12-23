@@ -28,6 +28,7 @@ from qeq.assets.base import ContractSpec
 from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier, Listing
 from qeq.core.calendar import Calendar
 from qeq.core.ids import CorporateActionId, InstrumentId, ListingId
+from qeq.data.corporate_actions.adjust import AdjustedPanel, AdjustmentMethod
 from qeq.data.model.bar_table import BarTable
 from qeq.data.model.batch import RawObject, RawPayload
 from qeq.data.model.corporate_actions import CorporateAction
@@ -184,6 +185,11 @@ class PitReader(Protocol):
         fields: Sequence[str] = ...,
     ) -> BarPanel:
         """Unadjusted bars; every cell is a bar or one reason why there is none."""
+        ...
+
+    def adjusted(self, panel: BarPanel, *, method: AdjustmentMethod) -> AdjustedPanel:
+        """The panel by a named method, with the actions known at its ``as_of``. There is
+        no default method."""
         ...
 
     def listing(self, listing_id: ListingId, *, as_of: datetime) -> Listing | None: ...

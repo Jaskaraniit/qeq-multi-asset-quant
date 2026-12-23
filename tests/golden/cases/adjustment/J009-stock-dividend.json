@@ -1,0 +1,52 @@
+{
+  "id": "J009-stock-dividend",
+  "description": "A stock dividend of five percent",
+  "inputs": {
+    "method": "adj_split/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05"
+    ],
+    "close": [
+      "42",
+      "42",
+      "40"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "stock_dividend",
+        "ex_date": "2024-06-05",
+        "after": 21,
+        "before": 20
+      }
+    ]
+  },
+  "expected": {
+    "factors": [
+      {
+        "ex_date": "2024-06-05",
+        "price": "20/21",
+        "volume": "21/20"
+      }
+    ],
+    "close": [
+      "40",
+      "40",
+      "40"
+    ],
+    "volume": [
+      "1050",
+      "1050",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. 20 shares become 21: 42 x 20/21 = 40. Volumes 1000 x 21/20 = 1050.",
+  "status": "proposed"
+}

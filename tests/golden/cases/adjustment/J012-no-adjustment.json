@@ -1,0 +1,52 @@
+{
+  "id": "J012-no-adjustment",
+  "description": "The method without adjustment changes nothing",
+  "inputs": {
+    "method": "adj_none/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05"
+    ],
+    "close": [
+      "100",
+      "102",
+      "52"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "split",
+        "ex_date": "2024-06-05",
+        "after": 2,
+        "before": 1
+      },
+      {
+        "type": "cash_dividend",
+        "ex_date": "2024-06-04",
+        "cash": "1",
+        "currency": "INR"
+      }
+    ]
+  },
+  "expected": {
+    "factors": [],
+    "close": [
+      "100",
+      "102",
+      "52"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. No action is applied.",
+  "status": "proposed"
+}
