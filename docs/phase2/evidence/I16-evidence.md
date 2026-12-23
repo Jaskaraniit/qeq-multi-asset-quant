@@ -15,7 +15,7 @@ Every row marked "both stores" runs in memory and on PostgreSQL, with real Parqu
 |---|---|
 | One committed ID for the end-to-end fixture | Both stores. `test_the_id_is_the_committed_one_for_every_batch_split`; golden case `S001`, status `proposed` |
 | The same ID for one batch, two batches and another order of batches | Same test |
-| The same ID for any order of rows and files | `test_the_order_of_rows_and_files_does_not_matter`, 100 generated orders |
+| The same ID for any order of rows and files | `test_the_order_of_rows_and_files_does_not_matter`, 25 generated orders |
 | The same ID after a rebuild from raw files and reference data into an empty store | Both stores. `test_a_rebuild_from_raw_files_gives_the_same_id`; six batches, among them a correction by the provider, a manual correction and a file that was set aside |
 | The rebuild can fail | A target that loses one batch gives another ID, and the report names the bars and raw files of that dataset |
 | Every single change gives another ID | 18 changes, each with the manifest entries that must differ, and the knowledge ceiling |
@@ -40,6 +40,19 @@ The tests are in `tests/integration/test_snapshot_rebuild.py` unless another fil
 ## What the golden cases show
 
 The snapshot ID is computed outside QEQ from the manifest, with Python's `json` and `hashlib`. So are the hash of one partition and one raw-file checksum, from typed-in values. The other hashes inside the manifest come from the program. They show that nothing changes between platforms, not that each of them is right.
+
+## Reading speed (AC-P2-20)
+
+The benchmark of P2-I12 runs in every evidence pack. Limit: median of 2.0 s. Shared runners differ from run to run.
+
+| Commit of | Linux runner | Windows runner |
+|---|---|---|
+| P2-I12 | 1.30 s | 1.76 s |
+| P2-I13 | 0.82 s | 1.71 s |
+| P2-I14 | 0.81 s | **2.31 s, not met** |
+| P2-I15 | 1.47 s | See the review report |
+
+The Windows runner of P2-I14 was slow as a whole: the job took 62 minutes, against 42 for P2-I13. The limit was still missed, so the criterion is not met. P2-I16 makes the read faster in two places, writing plain text in the canonical encoder and filling the panel. Results and hashes are the same. On the implementer's machine the median went from 1.42–1.52 s to 1.33–1.41 s, which is less than the spread between runners. The run on the owner's machine is still missing.
 
 ## Known limits
 

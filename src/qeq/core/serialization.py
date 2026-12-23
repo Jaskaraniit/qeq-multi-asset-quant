@@ -77,6 +77,8 @@ _INSTANT: Final = re.compile(
     r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})\.([0-9]{6})Z", re.ASCII
 )
 _DATE: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", re.ASCII)
+#: Text that needs no escape and has no lone surrogate.
+_NO_ESCAPE: Final = re.compile(r'[^"\\\x00-\x1f\ud800-\udfff]*')
 _SHORT_ESCAPES: Final = {
     '"': '\\"',
     "\\": "\\\\",
@@ -96,6 +98,8 @@ def _fail(path: str, message: str, reason: str) -> DomainValidationError:
 
 
 def _string(text: str, path: str) -> str:
+    if _NO_ESCAPE.fullmatch(text):  # nearly every string; a fact is read back through here
+        return f'"{text}"'
     parts = ['"']
     for char in text:
         code = ord(char)

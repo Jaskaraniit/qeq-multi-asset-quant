@@ -305,16 +305,17 @@ def _filled(
     active = _numpy(column(table, "status"))[chosen] == RowStatus.ACTIVE
     status[rows[counts & ~active], columns[counts & ~active]] = Cell.WITHDRAWN
     taken = counts & active
-    source, cells = chosen[taken], (rows[taken], columns[taken])
-    status[cells] = Cell.PRESENT
-    availability[cells] = _numpy(column(table, "availability_class"))[source]
+    # One number for each cell: much faster than a row and a column for each value.
+    source, cells = chosen[taken], (rows * len(days) + columns)[taken]
+    status.reshape(-1)[cells] = Cell.PRESENT
+    availability.reshape(-1)[cells] = _numpy(column(table, "availability_class"))[source]
     for name in fields:
         held = column(table, name)
         raw = np.frombuffer(held.buffers()[1], np.int64, 2 * len(held), 16 * held.offset)
-        words[name][cells] = raw.reshape(-1, 2)[source]
-        present[name][cells] = True
+        words[name].reshape(-1, 2)[cells] = raw.reshape(-1, 2).take(source, axis=0)
+        present[name].reshape(-1)[cells] = True
         if held.null_count:
-            present[name][cells] = _numpy(held.is_valid())[source]
+            present[name].reshape(-1)[cells] = _numpy(held.is_valid())[source]
             words[name][~present[name]] = 0
     codes = column(table, "currency")
     starts = np.flatnonzero(np.append(True, rows[1:] != rows[:-1]))  # ordered by listing

@@ -36,7 +36,8 @@ jobs:
     name: quality gates (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     # The suite runs three times: as tests, for the coverage floors and for the evidence pack.
-    timeout-minutes: 90
+    # Windows needed 62 minutes in P2-I14, so 90 was too close (P2-I16).
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

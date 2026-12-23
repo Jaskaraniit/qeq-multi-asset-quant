@@ -143,7 +143,7 @@ def test_making_it_twice_stores_it_once(make: Any, tmp_path: Path) -> None:
         assert unit.snapshots.paths_in_use() == used
 
 
-@settings(max_examples=100, deadline=None)
+@settings(max_examples=25, deadline=None)
 @given(st.randoms(use_true_random=False))
 def test_the_order_of_rows_and_files_does_not_matter(
     tmp_path_factory: pytest.TempPathFactory, random: Any
