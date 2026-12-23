@@ -7,7 +7,7 @@ Phase 2 way to write, because they state when a fact became public (P2-D04).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Final
@@ -25,7 +25,7 @@ from qeq.assets.instrument import (
 from qeq.core.calendar import ExchangeRef
 from qeq.core.errors import ConflictError, DomainValidationError, NotFoundError
 from qeq.core.ids import InstrumentId, ListingId
-from qeq.data.facts import Column, FactKind, FactStore, latest, put_range
+from qeq.data.facts import Column, FactKind, FactStore, by_key, latest, put_range
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.model.reference import (
     LISTING_SPEC_SCHEMA,
@@ -126,6 +126,10 @@ LISTING_SPEC: Final = FactKind[ListingSpec](
 REFERENCE_KINDS: Final = (INSTRUMENT, LISTING, IDENTIFIER, PROVIDER_SYMBOL, LISTING_SPEC)
 
 
+#: Up to this many listings are read one by one.
+_FEW: Final = 20
+
+
 def _newest[T](kind: FactKind[T], store: FactStore, **where: Column) -> Sequence[T]:
     return [r.record for r in latest(kind, store.history(kind, **where))]
 
@@ -206,6 +210,15 @@ class Instruments(_Repository):
         found = _newest(IDENTIFIER, self._store, instrument_id=instrument_id.value)
         return tuple(sorted(found, key=lambda i: (i.scheme.value, i.value, i.valid_from)))
 
+    def identifiers_as_of(
+        self, instrument_id: InstrumentId, as_of: datetime
+    ) -> tuple[InstrumentIdentifier, ...]:
+        """The identifiers as publicly known at ``as_of``."""
+        history = self._store.history(IDENTIFIER, instrument_id=instrument_id.value)
+        known = (known_at(group, as_of) for group in by_key(IDENTIFIER, history).values())
+        found = [r.record for r in known if r is not None]
+        return tuple(sorted(found, key=lambda i: (i.scheme.value, i.value, i.valid_from)))
+
 
 class Listings(_Repository):
     """Implements :class:`~qeq.data.ports.ListingRepository`."""
@@ -232,6 +245,24 @@ class Listings(_Repository):
 
     def history(self, listing_id: ListingId) -> tuple[Revision[Listing], ...]:
         return self._store.history(LISTING, listing_id=listing_id.value)
+
+    def histories(
+        self, listing_ids: Collection[ListingId]
+    ) -> dict[ListingId, tuple[Revision[Listing], ...]]:
+        """The histories of several listings; ``NotFoundError`` if one is unknown. Many are
+        read with one query instead of one each."""
+        if len(listing_ids) <= _FEW:
+            found = {i: self.history(i) for i in listing_ids}
+        else:
+            groups: dict[ListingId, list[Revision[Listing]]] = {i: [] for i in listing_ids}
+            for revision in self._store.history(LISTING):
+                if revision.record.listing_id in groups:
+                    groups[revision.record.listing_id].append(revision)
+            found = {i: tuple(group) for i, group in groups.items()}
+        for listing_id, history in found.items():
+            if not history:
+                raise _missing(f"no listing {listing_id}", listing_id=listing_id)
+        return found
 
     def find(self, listing_id: ListingId) -> Listing | None:
         found = self.history(listing_id)

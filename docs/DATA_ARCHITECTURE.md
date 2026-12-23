@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.13.0 (2026-12-22) — §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19); 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -221,6 +221,26 @@ SELECT * EXCLUDE (rn) FROM (
   WHERE available_at <= :K AND session_date BETWEEN :start AND :end
 ) WHERE rn = 1;
 ```
+
+#### 5.1.1 Decision view
+
+`PitReader` (P2-I12) is the only way from stored bars to research code. Every question names its `as_of`; there is no default and no "latest". It answers with a panel of listings and days. The days are those on which a venue of the listings had a session, as far as was known at $K$. Every cell holds a bar or exactly one reason (P2-D19):
+
+| Reason | Meaning |
+|---|---|
+| `NOT_A_SESSION` | The venue had no session, as known at $K$ |
+| `NOT_LISTED` | The listing did not exist on that day, as known at $K$. An end that is announced later is not visible |
+| `NOT_YET_AVAILABLE` | The dataset's rule puts the values of that session after $K$ |
+| `NO_OBSERVATION` | They should have been public by $K$, and there are none |
+| `REJECTED` | As before, and a file had a row that was refused |
+| `WITHDRAWN` | The provider stopped serving the bar |
+| `UNKNOWN_AVAILABILITY` | The rule gives no time for that session |
+
+Only the calendar, the dataset's rule and facts visible at $K$ decide a reason, so it never tells whether a value exists that is not public yet. Values and reasons are given out together. A weekday whose status was not public at $K$ is an error, not a holiday; a decision asks for days up to $K$.
+
+#### 5.1.2 Execution view
+
+Fill models read single fields through a separate view (BT §4.1): the open from the open of the session, every other field from its close. An earlier read raises `LookAheadError`. The view uses the newest vintage, because a trade took place at the price that was right, not at the one first reported.
 
 ### 5.2 Availability time and its basis
 
@@ -451,6 +471,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.13.0 (2026-12-22) | §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19) |
 | 0.12.0 (2026-12-22) | §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16) |
 | 0.11.0 (2026-12-22) | §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06) |
 | 0.10.0 (2026-12-22) | §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16) |

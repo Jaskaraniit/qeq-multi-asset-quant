@@ -19,22 +19,19 @@ from qeq.core.errors import ConflictError, DomainValidationError
 from qeq.core.ports import Clock
 from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import SystemClock
-from qeq.data.batches import BATCH_KINDS, Batches
-from qeq.data.calendars.repository import CALENDAR_KINDS, Calendars
-from qeq.data.corporate_actions.repository import CORPORATE_ACTION_KINDS, CorporateActions
-from qeq.data.curated import CURATED_KINDS, CuratedFiles
-from qeq.data.datasets import DATASET_KINDS, Datasets
+from qeq.data.batches import BATCH_KINDS
+from qeq.data.calendars.repository import CALENDAR_KINDS
+from qeq.data.corporate_actions.repository import CORPORATE_ACTION_KINDS
+from qeq.data.curated import CURATED_KINDS
+from qeq.data.datasets import DATASET_KINDS
 from qeq.data.facts import Column, FactKind, check_exclusive, many_numbered, numbered
-from qeq.data.model.knowledge import FactTimes, Recorder
+from qeq.data.model.knowledge import FactTimes
 from qeq.data.pit.selection import Revision
-from qeq.data.quality import QUALITY_KINDS, Quality
+from qeq.data.quality import QUALITY_KINDS
 from qeq.data.reference import (
     REFERENCE_KINDS,
-    ContractSpecs,
-    Instruments,
-    Listings,
-    ProviderSymbols,
 )
+from qeq.data.repositories import Repositories
 
 __all__ = ["MemoryStore", "MemoryUnitOfWork"]
 
@@ -93,23 +90,14 @@ class MemoryStore:
             self._version += 1
 
 
-class MemoryUnitOfWork:
+class MemoryUnitOfWork(Repositories):
     """A transaction over the in-memory store. It is its own :class:`FactStore`."""
 
     def __init__(self, store: MemoryStore) -> None:
         self._store = store
         self._tables, self._read_version = store._snapshot()
         self._closed = False
-        self.instruments = Instruments(self)
-        self.listings = Listings(self)
-        self.symbols = ProviderSymbols(self)
-        self.specs = ContractSpecs(self)
-        self.calendars = Calendars(self, Recorder(store.clock))
-        self.datasets = Datasets(self, store.registry)
-        self.batches = Batches(self, store.clock)
-        self.curated = CuratedFiles(self)
-        self.quality = Quality(self)
-        self.actions = CorporateActions(self, store.clock)
+        super().__init__(self, store.clock, store.registry)
 
     def _open_tables(self) -> _Tables:
         if self._closed:

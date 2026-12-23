@@ -25,11 +25,6 @@ from qeq.core.errors import ConflictError
 from qeq.core.ports import Clock
 from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import utc_instant
-from qeq.data.batches import Batches
-from qeq.data.calendars.repository import Calendars
-from qeq.data.corporate_actions import CorporateActions
-from qeq.data.curated import CuratedFiles
-from qeq.data.datasets import Datasets
 from qeq.data.facts import (
     VALID_FROM,
     VALID_TO,
@@ -39,10 +34,9 @@ from qeq.data.facts import (
     many_numbered,
     numbered,
 )
-from qeq.data.model.knowledge import FactTimes, Recorder
+from qeq.data.model.knowledge import FactTimes
 from qeq.data.pit.selection import Revision
-from qeq.data.quality import Quality
-from qeq.data.reference import ContractSpecs, Instruments, Listings, ProviderSymbols
+from qeq.data.repositories import Repositories
 from qeq.infra.db.schema import STORE_VERSION, current_table, table
 
 __all__ = ["PostgresStore", "PostgresUnitOfWork", "fact_problems"]
@@ -102,7 +96,7 @@ def _current_values(
     return values | {"revision": revision}
 
 
-class PostgresUnitOfWork:
+class PostgresUnitOfWork(Repositories):
     """One serialisable transaction. It is its own :class:`~qeq.data.facts.FactStore`."""
 
     def __init__(self, store: PostgresStore) -> None:
@@ -111,16 +105,7 @@ class PostgresUnitOfWork:
         self._wrote = False
         # The first statement fixes the snapshot that this unit reads.
         self.connection().execute(select(STORE_VERSION.c.version)).scalar_one()
-        self.instruments = Instruments(self)
-        self.listings = Listings(self)
-        self.symbols = ProviderSymbols(self)
-        self.specs = ContractSpecs(self)
-        self.calendars = Calendars(self, Recorder(store.clock))
-        self.datasets = Datasets(self, store.registry)
-        self.batches = Batches(self, store.clock)
-        self.curated = CuratedFiles(self)
-        self.quality = Quality(self)
-        self.actions = CorporateActions(self, store.clock)
+        super().__init__(self, store.clock, store.registry)
 
     def connection(self) -> Connection:
         """The open transaction, for the other PostgreSQL adapters."""

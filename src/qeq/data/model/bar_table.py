@@ -19,6 +19,7 @@ from enum import IntEnum
 from hashlib import sha256
 from typing import Any, Final
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
 
@@ -215,6 +216,8 @@ class BarTable:
 
     def require_unique(self) -> BarTable:
         """Raise if a row identity occurs twice. Never picks one of them (P2-D05)."""
+        if _surely_unique(self.arrow):
+            return self
         counts = self.arrow.group_by(list(KEY)).aggregate([([], "count_all")])
         repeated = counts.filter(pc.greater(counts["count_all"], 1))
         if repeated.num_rows:
@@ -229,6 +232,30 @@ class BarTable:
                 },
             )
         return self
+
+
+def _surely_unique(arrow: Any) -> bool:
+    """Whether every row identity, packed into one integer, occurs once. ``False`` also if
+    the numbers do not fit; then the columns themselves are compared."""
+    if not arrow.num_rows:
+        return True
+    codes = arrow["listing_id"].combine_chunks().dictionary_encode()
+    if isinstance(codes, pa.ChunkedArray):
+        codes = codes.combine_chunks()
+    parts = [
+        codes.indices.to_numpy(zero_copy_only=False).astype(np.int64),
+        arrow["session_date"].cast(pa.int32()).to_numpy().astype(np.int64),
+        arrow["revision"].to_numpy().astype(np.int64),
+    ]
+    packed, size = np.zeros(arrow.num_rows, np.int64), 1
+    for part in parts:
+        low, high = int(part.min()), int(part.max())
+        size *= high - low + 1
+        if size >= 2**63:
+            return False
+        packed = packed * (high - low + 1) + (part - low)
+    packed.sort()
+    return bool((packed[1:] != packed[:-1]).all())
 
 
 def _check_row(row: StoredBar) -> None:

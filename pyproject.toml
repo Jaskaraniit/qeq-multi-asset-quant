@@ -279,6 +279,22 @@ ignored_imports = [
 ]
 unmatched_ignored_imports_alerting = "none"
 
+# ADR-0005: one guarded way to stored bars (P2-I12). Engines use the PitReader port. Only
+# direct imports are checked, because the port's own implementation reads the store.
+[[tool.importlinter.contracts]]
+id = "C12"
+name = "C12 engines read bars only through the PitReader port"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "qeq.quant", "qeq.portfolio", "qeq.accounting", "qeq.risk", "qeq.execution",
+    "qeq.backtest", "qeq.research", "qeq.validation",
+]
+forbidden_modules = [
+    "qeq.data.curated", "qeq.data.repositories", "qeq.data.model.bar_table",
+    "qeq.data.pit.bars", "qeq.data.pit.reader", "qeq.data.pit.view",
+]
+
 [[tool.importlinter.contracts]]
 id = "C11-later"
 name = "C11 nothing imports httpx, requests or pandas yet"

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from qeq.app.market_data.ingest import (
 from qeq.core.ids import DeterministicIdGenerator, ListingId
 from qeq.core.ports import Clock
 from qeq.data.model.bar_table import BarTable, StoredBar, logical_hash
+from qeq.data.pit.reader import DatasetReader
 from qeq.infra.memory import MemoryStore
 from qeq.infra.store.curated import FileCuratedStore
 from qeq.infra.store.files import Step, no_step
@@ -90,6 +92,11 @@ class Pipeline:
     def revisions(self, listing_id: ListingId, day: date | str) -> list[StoredBar]:
         wanted = date.fromisoformat(day) if isinstance(day, str) else day
         return [r for r in self.rows() if (r.listing_id, r.session_date) == (listing_id, wanted)]
+
+    @contextmanager
+    def reader(self, dataset_id: str = "syn-bars") -> Iterator[DatasetReader]:
+        with self.store.unit_of_work() as unit:
+            yield DatasetReader(unit, self.files, dataset_id)
 
     def content(self) -> str:
         return logical_hash(self.table())

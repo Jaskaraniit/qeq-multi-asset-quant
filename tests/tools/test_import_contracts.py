@@ -130,6 +130,8 @@ VIOLATIONS = [
     ("C4-api", "api/__init__.py", "qeq.quant"),
     ("C4-cli", "cli/__init__.py", "qeq.infra"),
     ("C5", "backtest/__init__.py", "qeq.execution.live"),
+    ("C12", "backtest/__init__.py", "qeq.data.curated"),
+    ("C12", "research/__init__.py", "qeq.data.pit.reader"),
     ("C5", "backtest/__init__.py", "qeq.execution.paper"),
     ("C7", "assets/__init__.py", "qeq.portfolio"),
     ("C7", "cli/__init__.py", "qeq.api"),
