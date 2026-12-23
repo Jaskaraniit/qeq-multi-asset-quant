@@ -1,0 +1,51 @@
+{
+  "$id": "qeq:qeq.data.universe_completeness:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "universe_id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "venue": {
+          "type": "string"
+        },
+        "year": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "evidence",
+        "universe_id",
+        "value",
+        "venue",
+        "year"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.universe_completeness"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.universe_completeness v1",
+  "type": "object"
+}

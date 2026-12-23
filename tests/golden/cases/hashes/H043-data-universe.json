@@ -1,0 +1,15 @@
+{
+  "id": "H043-data-universe",
+  "description": "Canonical instance of qeq.data.universe v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.universe",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"dataset_id\":\"syn-members\",\"description\":\"All\",\"kind\":\"imported\",\"size\":null,\"universe_id\":\"syn-market\",\"venues\":[\"XNSE\"],\"version\":1,\"whole_market\":true,\"window\":null},\"schema\":\"qeq.data.universe\",\"schema_version\":1}",
+    "sha256": "47600f4209d38c524ef3b4b1fbeca70630fcff5731d081fe01ab7191de0ddf82"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

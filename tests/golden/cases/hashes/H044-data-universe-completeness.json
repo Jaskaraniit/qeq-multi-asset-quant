@@ -1,0 +1,15 @@
+{
+  "id": "H044-data-universe-completeness",
+  "description": "Canonical instance of qeq.data.universe_completeness v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.universe_completeness",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"evidence\":\"list 1\",\"universe_id\":\"syn-market\",\"value\":\"complete\",\"venue\":\"XNSE\",\"year\":2018},\"schema\":\"qeq.data.universe_completeness\",\"schema_version\":1}",
+    "sha256": "d02407bebeecc63557418077a4d064dbee2c680705735a8f9bddee794f090a51"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

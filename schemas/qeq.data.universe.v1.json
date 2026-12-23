@@ -1,0 +1,73 @@
+{
+  "$id": "qeq:qeq.data.universe:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "size": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "universe_id": {
+          "type": "string"
+        },
+        "venues": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "whole_market": {
+          "type": "boolean"
+        },
+        "window": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "dataset_id",
+        "description",
+        "kind",
+        "size",
+        "universe_id",
+        "venues",
+        "version",
+        "whole_market",
+        "window"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.universe"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.universe v1",
+  "type": "object"
+}

@@ -154,6 +154,14 @@ from qeq.data.model.sessions import (
     YearStatus,
     register_session_types,
 )
+from qeq.data.model.universe import (
+    Completeness,
+    CompletenessRecord,
+    Membership,
+    UniverseDefinition,
+    UniverseKind,
+    register_universe_types,
+)
 from qeq.execution.orders import ExecutionReportRecord, Fill, OrderIntent, register_order_types
 
 __all__ = [
@@ -214,6 +222,9 @@ P2_SCHEMAS: Final = (
     ("qeq.data.raw_object", 1),
     ("qeq.data.row_rejection", 1),
     ("qeq.data.session", 1),
+    ("qeq.data.universe", 1),
+    ("qeq.data.universe_completeness", 1),
+    ("qeq.data.universe_member", 1),
 )
 SCHEMAS: Final = tuple(sorted(P1_SCHEMAS + P2_SCHEMAS))
 
@@ -230,6 +241,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_order_types(registry)
     register_accounting_types(registry)
     register_reference_types(registry)
+    register_universe_types(registry)
     register_session_types(registry)
     register_dataset_types(registry)
     register_batch_types(registry)
@@ -518,6 +530,14 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
     listing_id = ListingId(_uid(2))
     spec = cast(ContractSpec, canonical_instances()["qeq.assets.contract_spec"])
     option = cast(ContractSpec, rich_instances()["qeq.assets.contract_spec"])
+    whole = UniverseDefinition(
+        "syn-market", 1, UniverseKind.IMPORTED, "syn-members", ("XNSE",), True, None, None, "All"
+    )
+    top = replace(
+        whole, kind=UniverseKind.TOP_TURNOVER, whole_market=False, size=50, window=60, version=2
+    )
+    evidence = CompletenessRecord("syn-market", "XNSE", 2018, Completeness.COMPLETE, "list 1")
+    member = Membership("syn-market", listing_id, date(2018, 1, 1))
     reference = ActionReference("syn-actions", "17", CorporateActionId(_uid(6)))
     code = ProviderSymbol("nse-eod", "SYNEQ", listing_id, date(2026, 1, 1))
     return {
@@ -526,6 +546,12 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
             ListingSpec(listing_id, spec),
             ListingSpec(listing_id, option),
         ),
+        ("qeq.data.universe", 1): (whole, top),
+        ("qeq.data.universe_completeness", 1): (
+            evidence,
+            replace(evidence, value=Completeness.UNKNOWN, evidence=None),
+        ),
+        ("qeq.data.universe_member", 1): (member, replace(member, valid_to=date(2021, 7, 1))),
         ("qeq.data.action_reference", 1): (reference, replace(reference, reference="CA/2024-17")),
         ("qeq.data.provider_symbol", 1): (code, replace(code, valid_to=date(2027, 1, 1))),
         **_calendar_instances(),

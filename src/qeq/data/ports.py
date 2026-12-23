@@ -35,6 +35,7 @@ from qeq.data.model.corporate_actions import CorporateAction
 from qeq.data.model.curated import CuratedFile, Partition
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.model.reference import ProviderSymbol
+from qeq.data.model.universe import Universe
 from qeq.data.pit.panel import BarPanel, SessionRange
 
 __all__ = [
@@ -50,6 +51,7 @@ __all__ = [
     "PitReader",
     "ProviderSymbolRepository",
     "RawStore",
+    "UniverseSource",
 ]
 
 
@@ -199,6 +201,15 @@ class PitReader(Protocol):
     ) -> tuple[CorporateAction, ...]: ...
 
     def calendar(self, mic: str, *, as_of: datetime) -> Calendar: ...
+
+
+@runtime_checkable
+class UniverseSource(Protocol):
+    """Members of universes as known at K (P2-I14)."""
+
+    def members(self, universe_id: str, on: date, *, as_of: datetime) -> Universe:
+        """The members on ``on``, always with the completeness of the list."""
+        ...
 
 
 @runtime_checkable

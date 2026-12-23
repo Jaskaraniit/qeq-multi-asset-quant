@@ -287,6 +287,11 @@ class Listings(_Repository):
             f"no listing {symbol} on {mic} on {on.isoformat()}", mic=mic, symbol=symbol, on=on
         )
 
+    def of_venue(self, mic: str) -> tuple[Listing, ...]:
+        """Every listing of a venue, ended ones included."""
+        found = _newest(LISTING, self._store, mic=ExchangeRef(mic).mic)
+        return tuple(sorted(found, key=lambda i: (i.symbol, i.valid_from)))
+
     def for_instrument(self, instrument_id: InstrumentId) -> tuple[Listing, ...]:
         found = _newest(LISTING, self._store, instrument_id=instrument_id.value)
         return tuple(sorted(found, key=lambda i: (i.valid_from, str(i.listing_id))))

@@ -13,6 +13,7 @@ from qeq.data.facts import FactStore
 from qeq.data.model.knowledge import Recorder
 from qeq.data.quality import Quality
 from qeq.data.reference import ContractSpecs, Instruments, Listings, ProviderSymbols
+from qeq.data.universe.repository import Universes
 
 __all__ = ["Repositories"]
 
@@ -31,3 +32,4 @@ class Repositories:
         self.curated = CuratedFiles(store)
         self.quality = Quality(store)
         self.actions = CorporateActions(store, clock)
+        self.universes = Universes(store)

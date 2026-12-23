@@ -280,6 +280,37 @@ _reference = fact_table(
     _uuid("ca_id"),
 )
 Index(None, _reference.c.ca_id)
+fact_table(
+    "universe",
+    ("universe_id", "version"),
+    _text("universe_id"),
+    Column("version", Integer, nullable=False),
+    _text("kind"),
+    _text("dataset_id"),
+)
+_universe_member = fact_table(
+    "universe_member",
+    ("universe_id", "listing_id", "valid_from"),
+    _text("universe_id"),
+    _uuid("listing_id", ForeignKey("ref.listing_current.listing_id")),
+    *_range(),
+)
+_current(
+    _universe_member,
+    ("universe_id", "listing_id", "valid_from"),
+    _text("universe_id"),
+    _uuid("listing_id"),
+    Column("valid_from", Date, nullable=False),
+    Column("valid", DATERANGE, nullable=False),
+)
+fact_table(
+    "universe_completeness",
+    ("universe_id", "venue", "year"),
+    _text("universe_id"),
+    _text("venue", ForeignKey("ref.exchange.mic")),
+    Column("year", Integer, nullable=False),
+    _text("value"),
+)
 
 
 for _name, _owner in (
