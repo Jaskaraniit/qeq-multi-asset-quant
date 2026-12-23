@@ -1,0 +1,29 @@
+{
+  "id": "X004-rupees-by-the-inverse",
+  "description": "The other direction needs an explicit inverse",
+  "inputs": {
+    "money": [
+      "8325",
+      "INR"
+    ],
+    "rates": [
+      {
+        "base": "USD",
+        "quote": "INR",
+        "rate": "83.25"
+      }
+    ],
+    "step": "invert",
+    "rounding": "ROUND_HALF_EVEN"
+  },
+  "expected": {
+    "money": [
+      "100.00",
+      "USD"
+    ],
+    "derived": true
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand, not with qeq code. 8325 / 83.25 = 100. The inverse is rounded to 34 digits, so the product differs from 100 by less than 1e-30 and rounds to 100.00. Using 83.25 by mistake would give 693056.25.",
+  "status": "proposed"
+}

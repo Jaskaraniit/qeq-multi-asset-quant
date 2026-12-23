@@ -1,0 +1,28 @@
+{
+  "id": "X002-dollars-half-up",
+  "description": "The same tie away from zero",
+  "inputs": {
+    "money": [
+      "100.10",
+      "USD"
+    ],
+    "rates": [
+      {
+        "base": "USD",
+        "quote": "INR",
+        "rate": "83.25"
+      }
+    ],
+    "rounding": "ROUND_HALF_UP"
+  },
+  "expected": {
+    "money": [
+      "8333.33",
+      "INR"
+    ],
+    "derived": false
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand, not with qeq code. 100 x 83.25 = 8325 and 0.10 x 83.25 = 8.325, together 8333.325: exactly between two amounts. Half up gives 8333.33.",
+  "status": "proposed"
+}

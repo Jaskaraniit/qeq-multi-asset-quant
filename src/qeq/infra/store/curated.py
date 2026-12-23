@@ -1,6 +1,6 @@
-"""The curated store: Parquet files of daily bars (P2-I07; P2-D02, P2-D03, P2-D09).
+"""The curated store: Parquet files of bars, fixings and rates (P2-I07, P2-I15; P2-D02, P2-D09).
 
-``curated/bar_daily/<dataset>/venue=<mic>/year=<yyyy>/part-<batch>-<n>.parquet``. A file is
+``curated/<kind>/<dataset>/venue=<mic>/year=<yyyy>/part-<batch>-<n>.parquet``. A file is
 written to ``staging/``, read back, and then given a name that was never used. It counts
 for readers only when the catalog has registered it.
 """
@@ -22,11 +22,13 @@ import pyarrow.parquet as pq
 
 from qeq.core.errors import DataIntegrityError, StorageError
 from qeq.core.time import utc_instant
-from qeq.data.model.bar_table import BAR_SCHEMA_VERSION, BarTable, logical_hash
+from qeq.data.model.bar_table import BarTable
 from qeq.data.model.curated import CuratedFile, Partition
+from qeq.data.model.rates import ValueTable
+from qeq.data.model.stored_table import StoredTable, logical_hash
 from qeq.infra.store.files import Step, build_path, no_step, publish, remove, temporary
 
-__all__ = ["LEFTOVER_AGE", "FileCuratedStore", "StagedFile"]
+__all__ = ["LEFTOVER_AGE", "FileCuratedStore", "FileTableStore", "FileValueStore", "StagedFile"]
 
 #: A file without a record may belong to a running process until it is this old.
 LEFTOVER_AGE: Final = timedelta(hours=24)
@@ -47,8 +49,11 @@ def _damaged(file: CuratedFile, message: str) -> DataIntegrityError:
     )
 
 
-class FileCuratedStore:
-    """Implements :class:`~qeq.data.ports.CuratedStore` on a folder."""
+class FileTableStore[T: StoredTable]:
+    """Files of one kind of table in a folder."""
+
+    #: The class of the tables; set by each store.
+    table: type[T]
 
     def __init__(self, root: Path, step: Step = no_step) -> None:
         self._root = root
@@ -57,18 +62,18 @@ class FileCuratedStore:
     def _folder(self, partition: Partition) -> tuple[str, ...]:
         return (
             "curated",
-            "bar_daily",
+            self.table.KIND,
             partition.dataset_id,
             f"venue={partition.venue.lower()}",
             f"year={partition.year}",
         )
 
-    def stage(self, partition: Partition, batch_id: str, rows: BarTable) -> StagedFile:
+    def stage(self, partition: Partition, batch_id: str, rows: T) -> StagedFile:
         """Write the rows to a temporary file, flush it, read it back and compare."""
         if not len(rows):
             raise StorageError("a curated file has at least one row", details={"reason": "empty"})
         table = rows.sorted().require_unique()
-        days = pc.min_max(table.arrow["session_date"]).as_py()
+        days = pc.min_max(table.arrow[table.DAY]).as_py()
         staged = temporary(build_path(self._root, "staging", f"{batch_id}-{partition.year}"))
         buffer = io.BytesIO()
         pq.write_table(table.arrow, buffer, compression="zstd", version="2.6", store_schema=True)
@@ -91,7 +96,7 @@ class FileCuratedStore:
         record = CuratedFile(
             path="staged",
             partition=partition,
-            schema_version=BAR_SCHEMA_VERSION,
+            schema_version=self.table.VERSION,
             batch_id=batch_id,
             rows=len(table),
             first_session=days["min"],
@@ -101,7 +106,7 @@ class FileCuratedStore:
             logical_hash=logical_hash(table),
         )
         if sha256(back).hexdigest() != record.sha256 or (
-            logical_hash(_parse(record, back)) != record.logical_hash
+            logical_hash(self._parse(record, back)) != record.logical_hash
         ):
             remove(staged)
             raise StorageError("the disk returned other bytes", details={"reason": "read_back"})
@@ -127,7 +132,7 @@ class FileCuratedStore:
         self._step("published")
         return replace(staged.record, path=PurePosixPath(*folder, name).as_posix())
 
-    def write(self, partition: Partition, batch_id: str, rows: BarTable) -> CuratedFile:
+    def write(self, partition: Partition, batch_id: str, rows: T) -> CuratedFile:
         return self.publish(self.stage(partition, batch_id, rows))
 
     def _bytes(self, file: CuratedFile) -> bytes:
@@ -140,14 +145,14 @@ class FileCuratedStore:
             raise _damaged(file, "the registered file was changed on disk")
         return content
 
-    def read(self, files: Sequence[CuratedFile]) -> BarTable:
+    def read(self, files: Sequence[CuratedFile]) -> T:
         """All rows of the given registered files. A file that is missing or altered, or a
         row identity that occurs twice, stops the read: there is no partial result."""
-        tables = [_parse(file, self._bytes(file)) for file in files]
+        tables = [self._parse(file, self._bytes(file)) for file in files]
         for file, table in zip(files, tables, strict=True):
             if len(table) != file.rows:
                 raise _damaged(file, "another number of rows than registered")
-        return BarTable.concat(tables).require_unique()
+        return self.table.concat(tables).require_unique()
 
     def verify(self, file: CuratedFile) -> None:
         """Check one file completely, its logical hash included."""
@@ -178,10 +183,21 @@ class FileCuratedStore:
             remove(path)
         return found
 
+    def _parse(self, file: CuratedFile, content: bytes) -> T:
+        try:
+            arrow: Any = pq.read_table(io.BytesIO(content), partitioning=None)
+            return self.table(arrow.replace_schema_metadata(arrow.schema.metadata))
+        except (pa.ArrowInvalid, OSError):
+            raise _damaged(file, "it is not a readable Parquet file") from None
 
-def _parse(file: CuratedFile, content: bytes) -> BarTable:
-    try:
-        arrow: Any = pq.read_table(io.BytesIO(content), partitioning=None)
-        return BarTable(arrow.replace_schema_metadata(arrow.schema.metadata))
-    except (pa.ArrowInvalid, OSError):
-        raise _damaged(file, "it is not a readable Parquet file") from None
+
+class FileCuratedStore(FileTableStore[BarTable]):
+    """Implements :class:`~qeq.data.ports.CuratedStore` for daily bars."""
+
+    table = BarTable
+
+
+class FileValueStore(FileTableStore[ValueTable]):
+    """Implements :class:`~qeq.data.ports.ValueStore` for fixings and rates (P2-I15)."""
+
+    table = ValueTable

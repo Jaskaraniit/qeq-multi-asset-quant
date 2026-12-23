@@ -16,9 +16,13 @@ from qeq.core.ports import Clock, IdGenerator
 from qeq.data.curated import verify_files
 from qeq.data.ingest.actions import ActionReader
 from qeq.data.ingest.members import MemberReader
+from qeq.data.ingest.values import ValueFileReader
+from qeq.data.model.bar_table import BarTable
 from qeq.data.model.commit import Correction
+from qeq.data.model.curated import CuratedFile
 from qeq.data.model.dataset import DatasetKind
-from qeq.data.ports import CuratedStore, RawStore
+from qeq.data.model.rates import ValueTable
+from qeq.data.ports import CuratedStore, RawStore, TableStore, ValueStore
 from qeq.data.validate.statistics import PriceBand
 
 __all__ = ["MarketData"]
@@ -31,6 +35,7 @@ class MarketData:
     unit_of_work: Callable[[], AbstractContextManager[Any]]
     raw: RawStore
     curated: CuratedStore
+    values: ValueStore
     clock: Clock
     ids: IdGenerator
 
@@ -54,13 +59,31 @@ class MarketData:
         )
 
     def _readers(self) -> tuple[Any, ...]:
-        return (ActionReader(self.ids), MemberReader())
+        return (
+            ActionReader(self.ids),
+            MemberReader(),
+            ValueFileReader(DatasetKind.FX_FIXING, self.values, self.clock),
+            ValueFileReader(DatasetKind.RATE_SERIES, self.values, self.clock),
+        )
 
     def verify(self) -> list[str]:
         """Check every registered file. One line per problem; nothing is repaired."""
         with self.unit_of_work() as unit:
             files = unit.curated.all()
-        return verify_files(files, self.curated)
+        stores: dict[str, TableStore[Any]] = {
+            BarTable.KIND: self.curated,
+            ValueTable.KIND: self.values,
+        }
+        groups: dict[str, list[CuratedFile]] = {}
+        for file in files:  # curated/<kind>/<dataset>/...
+            groups.setdefault(file.path.split("/")[1], []).append(file)
+        problems: list[str] = []
+        for kind, held in sorted(groups.items()):
+            if kind in stores:
+                problems += verify_files(held, stores[kind])
+            else:
+                problems += [f"{file.path}: files of an unknown kind" for file in held]
+        return problems
 
     def check_quality(
         self,

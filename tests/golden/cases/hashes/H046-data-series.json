@@ -1,0 +1,15 @@
+{
+  "id": "H046-data-series",
+  "description": "Canonical instance of qeq.data.series v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.series",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"base\":\"USD\",\"compounded\":null,\"currency\":null,\"dataset_id\":\"syn-fx\",\"day_count\":null,\"fixed_at\":\"13:00\",\"kind\":\"fx_fixing\",\"published_at\":\"13:30\",\"published_days_after\":0,\"quote\":\"INR\",\"series_id\":\"syn-usdinr\",\"source\":\"Synthetic\",\"tenor_days\":null,\"unit\":\"quote_per_base\",\"version\":1,\"zone\":\"Asia/Kolkata\"},\"schema\":\"qeq.data.series\",\"schema_version\":1}",
+    "sha256": "9d4ffbbbbead010bb70c3203dae0facb538710d22f6e31f362d940128b162f39"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

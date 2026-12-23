@@ -22,7 +22,7 @@ from qeq.core.ports import Clock
 from qeq.data.model.bar_table import BarTable, StoredBar, logical_hash
 from qeq.data.pit.reader import DatasetReader
 from qeq.infra.memory import MemoryStore
-from qeq.infra.store.curated import FileCuratedStore
+from qeq.infra.store.curated import FileCuratedStore, FileValueStore
 from qeq.infra.store.files import Step, no_step
 from qeq.infra.store.raw import FileRawStore
 from qeq.schema_catalog import build_schema_registry
@@ -64,7 +64,10 @@ class Pipeline:
         self.files = FileCuratedStore(root, step)
         self.raw = FileRawStore(root, build_schema_registry(), step)
         ids = DeterministicIdGenerator(1, start=now)
-        self.data = MarketData(self.store.unit_of_work, self.raw, self.files, self.clock, ids)
+        self.values = FileValueStore(root, step)
+        self.data = MarketData(
+            self.store.unit_of_work, self.raw, self.files, self.values, self.clock, ids
+        )
         self.step = step
 
     def ingest(

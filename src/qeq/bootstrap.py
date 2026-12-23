@@ -96,7 +96,7 @@ def data_commands(config_file: str | None, environ: Mapping[str, str]) -> Iterat
     from qeq.core.time import SystemClock
     from qeq.infra.db.engine import create_engine_from
     from qeq.infra.db.facts import PostgresStore
-    from qeq.infra.store.curated import FileCuratedStore
+    from qeq.infra.store.curated import FileCuratedStore, FileValueStore
     from qeq.infra.store.raw import FileRawStore
     from qeq.schema_catalog import build_schema_registry
 
@@ -114,6 +114,7 @@ def data_commands(config_file: str | None, environ: Mapping[str, str]) -> Iterat
             store.unit_of_work,
             FileRawStore(Path(root), registry),
             FileCuratedStore(Path(root)),
+            FileValueStore(Path(root)),
             clock,
             Uuid7Generator(clock, SystemRandomSource()),
         )

@@ -132,6 +132,13 @@ from qeq.data.model.quality import (
     Severity,
     register_quality_types,
 )
+from qeq.data.model.rates import (
+    DayCount,
+    SeriesDefinition,
+    SeriesKind,
+    SeriesUnit,
+    register_series_types,
+)
 from qeq.data.model.reference import (
     ActionReference,
     ListingSpec,
@@ -221,6 +228,7 @@ P2_SCHEMAS: Final = (
     ("qeq.data.quality_issue", 1),
     ("qeq.data.raw_object", 1),
     ("qeq.data.row_rejection", 1),
+    ("qeq.data.series", 1),
     ("qeq.data.session", 1),
     ("qeq.data.universe", 1),
     ("qeq.data.universe_completeness", 1),
@@ -242,6 +250,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_accounting_types(registry)
     register_reference_types(registry)
     register_universe_types(registry)
+    register_series_types(registry)
     register_session_types(registry)
     register_dataset_types(registry)
     register_batch_types(registry)
@@ -530,6 +539,42 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
     listing_id = ListingId(_uid(2))
     spec = cast(ContractSpec, canonical_instances()["qeq.assets.contract_spec"])
     option = cast(ContractSpec, rich_instances()["qeq.assets.contract_spec"])
+    fixing = SeriesDefinition(
+        "syn-usdinr",
+        1,
+        "syn-fx",
+        SeriesKind.FX_FIXING,
+        SeriesUnit.QUOTE_PER_BASE,
+        "USD",
+        "INR",
+        None,
+        None,
+        None,
+        None,
+        "Asia/Kolkata",
+        "13:00",
+        "13:30",
+        0,
+        "Synthetic",
+    )
+    bill = SeriesDefinition(
+        "syn-bill",
+        1,
+        "syn-rates",
+        SeriesKind.INTEREST_RATE,
+        SeriesUnit.PERCENT,
+        None,
+        None,
+        "INR",
+        DayCount.ACT_365,
+        True,
+        91,
+        "Asia/Kolkata",
+        "12:00",
+        None,
+        0,
+        "Synthetic",
+    )
     whole = UniverseDefinition(
         "syn-market", 1, UniverseKind.IMPORTED, "syn-members", ("XNSE",), True, None, None, "All"
     )
@@ -546,6 +591,7 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
             ListingSpec(listing_id, spec),
             ListingSpec(listing_id, option),
         ),
+        ("qeq.data.series", 1): (fixing, bill),
         ("qeq.data.universe", 1): (whole, top),
         ("qeq.data.universe_completeness", 1): (
             evidence,

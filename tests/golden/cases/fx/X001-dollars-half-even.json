@@ -1,0 +1,28 @@
+{
+  "id": "X001-dollars-half-even",
+  "description": "Dollars at a published rate; a tie goes to the even digit",
+  "inputs": {
+    "money": [
+      "100.10",
+      "USD"
+    ],
+    "rates": [
+      {
+        "base": "USD",
+        "quote": "INR",
+        "rate": "83.25"
+      }
+    ],
+    "rounding": "ROUND_HALF_EVEN"
+  },
+  "expected": {
+    "money": [
+      "8333.32",
+      "INR"
+    ],
+    "derived": false
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand, not with qeq code. 100 x 83.25 = 8325 and 0.10 x 83.25 = 8.325, together 8333.325: exactly between two amounts. The digit before is 2, which is even, so 8333.32.",
+  "status": "proposed"
+}

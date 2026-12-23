@@ -1,0 +1,14 @@
+{
+  "id": "X009-already-a-fraction",
+  "description": "A series published as a fraction is not divided again",
+  "inputs": {
+    "value": "0.0525",
+    "unit": "fraction"
+  },
+  "expected": {
+    "fraction": "0.0525"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand, not with qeq code. The unit says that 0.0525 is 5.25 per cent.",
+  "status": "proposed"
+}

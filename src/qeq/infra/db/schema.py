@@ -281,6 +281,14 @@ _reference = fact_table(
 )
 Index(None, _reference.c.ca_id)
 fact_table(
+    "series",
+    ("series_id", "version"),
+    _text("series_id"),
+    Column("version", Integer, nullable=False),
+    _text("dataset_id"),
+    _text("kind"),
+)
+fact_table(
     "universe",
     ("universe_id", "version"),
     _text("universe_id"),
