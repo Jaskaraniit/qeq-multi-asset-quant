@@ -47,7 +47,7 @@ QEQ is designed from first principles using the Phase 0 brief and general, publi
 | 22 | [PHASE0_CLOSEOUT_REPORT.md](PHASE0_CLOSEOUT_REPORT.md) | Phase 0 acceptance, closeout changes, final inventory and what remains open |
 | — | [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR_GUIDE.md) | How to work in the code: errors, logging, correlation IDs, secret redaction (grows with each Phase 1 increment) |
 | — | [phase1/](phase1/PHASE1_IMPLEMENTATION_PLAN.md) | Phase 1 planning documents, evidence and [closeout](phase1/PHASE1_CLOSEOUT.md) — merged, not accepted by the owner |
-| — | [phase2/](phase2/PHASE2_IMPLEMENTATION_PLAN.md) | Phase 2 (market data) planning documents — approved in principle by the owner (2026-12-22); P2-I01 in review |
+| — | [phase2/](phase2/PHASE2_IMPLEMENTATION_PLAN.md) | Phase 2 (market data) planning documents — approved in principle by the owner (2026-12-22); P2-I01 to P2-I16 in review, see the [review report](phase2/PHASE2_REVIEW_REPORT.md) |
 
 `RESEARCH_AND_VALIDATION_SPEC.md`, `PHASE0_REVIEW_CHECKLIST.md`, `PHASE0_REVIEW_RESPONSE.md`, `PHASE0_OWNER_DECISIONS.md`, `PHASE0_FINAL_STATUS.md`, `PHASE0_FINAL_REVIEW_RESPONSE.md` and `PHASE0_CLOSEOUT_REPORT.md` are additions beyond the fifteen required deliverables: the brief's modules F (Strategy Research) and G (Statistical Validation) needed a home of their own, the checklist exists to make independent review easier, and the review response records how review findings were handled.
 
