@@ -478,9 +478,10 @@ def evidence(session: nox.Session) -> None:
     Checks that the working tree is clean, records the environment, and runs every
     evidence step in its own process: the tests without and with a database (JUnit XML),
     coverage floors, import
-    contracts, the docs check, the dependency audit, the hash report and the secret
-    scan. A step that cannot run (for example gitleaks not on PATH) is recorded as
-    NOT RUN, and the session fails: an incomplete pack is never reported as complete.
+    contracts, the docs check, the dependency audit, the hash report, the time of the
+    point-in-time read (AC-P2-20) and the secret scan. A step that cannot run (for
+    example gitleaks not on PATH) is recorded as NOT RUN, and the session fails: an
+    incomplete pack is never reported as complete.
     """
     status = subprocess.run(
         ["git", "status", "--porcelain"],  # noqa: S607 - git resolved from PATH by design
@@ -547,6 +548,8 @@ def evidence(session: nox.Session) -> None:
             out,
         )
     )
+    # A measurement, not a gate: a shared runner can be slow. The line says if the limit is met.
+    steps.append(_step("pit-read", [py, "benchmarks/pit_read.py", "--record"], out))
     gitleaks = shutil.which("gitleaks")
     if gitleaks is None:
         steps.append(("secret-scan", 127, "NOT RUN: gitleaks is not on PATH"))

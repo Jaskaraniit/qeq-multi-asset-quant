@@ -26,6 +26,7 @@ from typing import Protocol, runtime_checkable
 
 from qeq.assets.base import ContractSpec
 from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier, Listing
+from qeq.core.calendar import Calendar
 from qeq.core.ids import CorporateActionId, InstrumentId, ListingId
 from qeq.data.model.bar_table import BarTable
 from qeq.data.model.batch import RawObject, RawPayload
@@ -33,6 +34,7 @@ from qeq.data.model.corporate_actions import CorporateAction
 from qeq.data.model.curated import CuratedFile, Partition
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.model.reference import ProviderSymbol
+from qeq.data.pit.panel import BarPanel, SessionRange
 
 __all__ = [
     "ContractSpec",
@@ -44,6 +46,7 @@ __all__ = [
     "InstrumentIdentifier",
     "InstrumentRepository",
     "ListingRepository",
+    "PitReader",
     "ProviderSymbolRepository",
     "RawStore",
 ]
@@ -166,6 +169,30 @@ class CorporateActionRepository(Protocol):
     ) -> tuple[CorporateAction, ...]:
         """The actions publicly known at ``as_of``, by ex-date, without cancelled ones."""
         ...
+
+
+@runtime_checkable
+class PitReader(Protocol):
+    """Stored bars and facts as known at K (P2-I12). Every question names its ``as_of``."""
+
+    def bars(
+        self,
+        listings: Sequence[ListingId],
+        sessions: SessionRange,
+        *,
+        as_of: datetime,
+        fields: Sequence[str] = ...,
+    ) -> BarPanel:
+        """Unadjusted bars; every cell is a bar or one reason why there is none."""
+        ...
+
+    def listing(self, listing_id: ListingId, *, as_of: datetime) -> Listing | None: ...
+
+    def corporate_actions(
+        self, instrument_id: InstrumentId, *, as_of: datetime
+    ) -> tuple[CorporateAction, ...]: ...
+
+    def calendar(self, mic: str, *, as_of: datetime) -> Calendar: ...
 
 
 @runtime_checkable

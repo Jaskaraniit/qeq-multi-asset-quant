@@ -8,7 +8,7 @@ result.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Container, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -112,8 +112,9 @@ class QualityCheck:
                 else by_listing(self._bars(unit, other_dataset, as_of).between(first, last))
             )
             calendars = newest_calendars(unit, dataset)
+            batches = {b.batch_id for b in unit.batches.of_dataset(dataset_id)}
             histories = [
-                self._history(unit, listing, tables, calendars, (first, last), as_of)
+                self._history(unit, listing, tables, calendars, (first, last), as_of, batches)
                 for listing in _listings(unit, dataset.provider, tables)
             ]
             not_run = _reasons(other_dataset, bands, histories, calendars)
@@ -182,6 +183,7 @@ class QualityCheck:
         calendars: Mapping[str, VersionedCalendar],
         checked: tuple[date, date],
         as_of: datetime,
+        batches: Container[str],
     ) -> History:
         calendar = calendars.get(listing.exchange.mic)
         return History(
@@ -189,7 +191,7 @@ class QualityCheck:
             tables.get(str(listing.listing_id), BarTable.from_rows(())),
             unit.actions.for_instrument(listing.instrument_id, as_of),
             () if calendar is None else _expected(listing, calendar, checked),
-            unit.quality.rejected_days(listing.listing_id),
+            unit.quality.rejected_days(listing.listing_id, batches),
         )
 
 

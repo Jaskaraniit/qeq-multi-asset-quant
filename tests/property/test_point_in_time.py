@@ -1,0 +1,281 @@
+"""A read at K never depends on what became public after K (P2-I12; AC-P2-12).
+
+For bars, listings, corporate actions and calendars: the product equals an exhaustive
+reference reader, and stays the same bit for bit when facts with a later ``available_at``
+are taken away, or when everything was recorded at another time.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+import numpy as np
+import pytest
+from hypothesis import Phase, find, given, settings
+from hypothesis import strategies as st
+from synthetic_market import ALPHA
+from worlds import (
+    DAYS,
+    FIRST,
+    LAST,
+    LONG_AGO,
+    NOW,
+    REGISTRY,
+    World,
+    cell,
+    instants,
+    is_open,
+    listing_id,
+    reader,
+    worlds,
+)
+
+from qeq.assets.instrument import Instrument
+from qeq.core.enums import AssetClass, AvailabilityClass, CorporateActionType
+from qeq.core.errors import NotFoundError
+from qeq.core.ids import CorporateActionId
+from qeq.core.time import FixedClock, SessionDate
+from qeq.data.calendars import VersionedCalendar
+from qeq.data.model.bar_table import BarTable
+from qeq.data.model.corporate_actions import CorporateAction
+from qeq.data.pit.bars import visible_rows
+from qeq.data.pit.panel import BarPanel, Cell, SessionRange
+from qeq.data.pit.reader import DatasetReader
+from qeq.data.pit.selection import Revision
+from qeq.infra.memory import MemoryStore
+
+RANGE = SessionRange(FIRST, LAST)
+#: AC-P2-12 asks for this many for each kind of fact.
+EXAMPLES = settings(max_examples=1000, deadline=None)
+
+
+def panel(world: World, k: datetime, recorded: datetime = NOW) -> BarPanel:
+    listings = [listing_id(n) for n in range(len(world.lives))]
+    return reader(world, recorded).bars(listings, RANGE, as_of=k, fields=("close",))
+
+
+def same(one: BarPanel, two: BarPanel) -> bool:
+    """Bit for bit, the reasons and the availability classes included."""
+    arrays: Any = zip(
+        (one.status, one.availability, one.words["close"], one.present["close"]),
+        (two.status, two.availability, two.words["close"], two.present["close"]),
+        strict=True,
+    )
+    return (one.days, one.currencies) == (two.days, two.currencies) and all(
+        a.tobytes() == b.tobytes() for a, b in arrays
+    )
+
+
+def known_only(world: World, k: datetime) -> World:
+    """``world`` without anything that became public after ``k``. The first state of a
+    listing stays, because a reader must be asked about listings that exist."""
+    return replace(
+        world,
+        sessions={
+            key: kept
+            for key, states in world.sessions.items()
+            if (kept := tuple(s for s in states if s[1] <= k))
+        },
+        lives=tuple(
+            replace(life, end=None) if life.end_known > k else life for life in world.lives
+        ),
+        bars=tuple(b for b in world.bars if b.available_at is not None and b.available_at <= k),
+    )
+
+
+@EXAMPLES
+@given(worlds(), instants)
+def test_every_cell_equals_the_reference_reader(world: World, k: datetime) -> None:
+    assert not differs(world, k)
+
+
+@EXAMPLES
+@given(worlds(), instants)
+def test_later_facts_change_no_bar_and_no_reason(world: World, k: datetime) -> None:
+    assert same(panel(world, k), panel(known_only(world, k), k))
+
+
+@settings(max_examples=200, deadline=None)
+@given(worlds(), instants, st.integers(1, 5000))
+def test_the_time_of_recording_changes_nothing(world: World, k: datetime, days: int) -> None:
+    assert same(panel(world, k), panel(world, k, NOW + timedelta(days=days)))
+
+
+@EXAMPLES
+@given(worlds(), instants)
+def test_later_facts_change_no_listing(world: World, k: datetime) -> None:
+    full, cut = reader(world), reader(known_only(world, k))
+    for index, life in enumerate(world.lives):
+        found = full.listing(listing_id(index), as_of=k)
+        assert found == cut.listing(listing_id(index), as_of=k)
+        assert (found is not None) == (life.start_known <= k)
+        if found is not None:
+            assert found.valid_to == (life.end if life.end_known <= k else None)
+
+
+@EXAMPLES
+@given(worlds(), instants)
+def test_later_facts_change_no_calendar(world: World, k: datetime) -> None:
+    full, cut = reader(world), reader(known_only(world, k))
+    for venue in ("XNSE", "XNYS"):
+        one, two = (r.calendar(venue, as_of=k) for r in (full, cut))
+        for day in DAYS:
+            session = SessionDate(day)
+            assert (
+                one.is_session(session) == two.is_session(session) == is_open(world, venue, day, k)
+            )
+
+
+@dataclass(frozen=True)
+class Terms:
+    """One stored state of an action: which one, its terms, and when they became public."""
+
+    action: int
+    ex_day: int
+    after: int
+    cancelled: bool
+    known: datetime | None
+
+
+terms = st.builds(
+    Terms,
+    st.integers(0, 2),
+    st.integers(0, 20),
+    st.integers(2, 9),
+    st.booleans(),
+    st.none() | instants,
+)
+
+
+def action_id(number: int) -> CorporateActionId:
+    return CorporateActionId(UUID(f"019b76da-a802-7000-8000-00000000000{number + 1}"))
+
+
+def known_actions(stored: Sequence[Terms], k: datetime) -> list[tuple[str, date, int]]:
+    """What the product answers after storing the states in this order."""
+    unit = MemoryStore(REGISTRY, FixedClock(NOW)).unit_of_work()
+    unit.instruments.put(Instrument(ALPHA.instrument_id, AssetClass.EQUITY, "Alpha"))
+    for state in stored:
+        public = state.known is not None
+        unit.actions.put(
+            CorporateAction(
+                ca_id=action_id(state.action),
+                instrument_id=ALPHA.instrument_id,
+                type=CorporateActionType.SPLIT,
+                ex_date=FIRST + timedelta(days=state.ex_day),
+                recorded_at=NOW,
+                batch_id="b-1",
+                revision=1,
+                ratio_numerator=state.after,
+                ratio_denominator=1,
+                available_at=state.known,
+                availability_class=AvailabilityClass.MODELLED
+                if public
+                else AvailabilityClass.UNKNOWN,
+                availability_rule="receipt/1" if public else None,
+                cancelled=state.cancelled,
+            )
+        )
+    found = unit.actions.for_instrument(ALPHA.instrument_id, k)
+    return [(str(a.ca_id), a.ex_date, a.ratio_numerator or 0) for a in found]
+
+
+@EXAMPLES
+@given(st.lists(terms, max_size=7), instants)
+def test_later_facts_change_no_corporate_action(stored: list[Terms], k: datetime) -> None:
+    expected = []
+    for number in range(3):
+        states = [
+            (s.known, order, s)
+            for order, s in enumerate(stored)
+            if s.action == number and s.known is not None and s.known <= k
+        ]
+        if states:
+            _, _, newest = max(states, key=lambda item: item[:2])
+            if not newest.cancelled:
+                day = FIRST + timedelta(days=newest.ex_day)
+                expected.append((str(action_id(number)), day, newest.after))
+    found = known_actions(stored, k)
+    assert found == sorted(expected, key=lambda item: (item[1], item[0]))
+    assert found == known_actions([s for s in stored if s.known and s.known <= k], k)
+
+
+def test_a_weekday_that_is_not_known_yet_is_no_holiday() -> None:
+    """Asking for it is an error, because no answer would be true."""
+    world = World({("XNSE", FIRST): ((True, LONG_AGO),)}, ())
+    found = reader(world).calendar("XNSE", as_of=LONG_AGO)
+    assert found.is_session(SessionDate(FIRST))
+    with pytest.raises(NotFoundError) as caught:
+        found.is_session(SessionDate(date(2024, 3, 4)))
+    assert caught.value.details["reason"] == "unknown"
+
+
+def differs(world: World, k: datetime) -> bool:
+    """Whether the product disagrees with the reference reader anywhere."""
+    found = panel(world, k)
+    venues = {life.venue for life in world.lives}
+    if found.days != tuple(d for d in DAYS if any(is_open(world, v, d, k) for v in venues)):
+        return True
+    values, status = found.cells("close")
+    for row in range(len(world.lives)):
+        for column, day in enumerate(found.days):
+            name, close = cell(world, row, day, k)
+            if Cell(int(status[row, column])).name != name:
+                return True
+            if close is not None and values[row, column] != close:
+                return True
+    return False
+
+
+def _highest_revision(table: BarTable, as_of: datetime, wanted: Any = None) -> Any:
+    """Wrong: the highest visible revision, not the latest vintage (P2-D06)."""
+    newest: dict[tuple[object, date], tuple[int, int]] = {}
+    for number, bar in enumerate(table.rows()):
+        if wanted[number] and bar.available_at is not None and bar.available_at <= as_of:
+            key = (str(bar.listing_id), bar.session_date)
+            newest[key] = max(newest.get(key, (-1, -1)), (bar.revision, number))
+    return np.array([newest[key][1] for key in sorted(newest, key=str)], np.int64)
+
+
+def _by_recording(table: BarTable, as_of: datetime, wanted: Any = None) -> Any:
+    """Wrong: everything counts once it is stored, whenever it became public."""
+    return visible_rows(table, NOW, wanted)
+
+
+def _today(self: DatasetReader, mic: str, *, as_of: datetime) -> VersionedCalendar:
+    """Wrong: the calendar as it is known now."""
+    return self._facts.calendars.get(mic.lower())
+
+
+def _no_lag(self: DatasetReader, calendar: object, day: date, as_of: datetime) -> Cell:
+    """Wrong: a value that is not public yet looks like a gap."""
+    return Cell.NO_OBSERVATION
+
+
+def _latest_record[T](revisions: Sequence[Revision[T]], as_of: datetime) -> Revision[T] | None:
+    """Wrong: the listing with the end that was announced later."""
+    return revisions[-1]
+
+
+@pytest.mark.parametrize(
+    ("target", "wrong"),
+    [
+        ("qeq.data.pit.reader.visible_rows", _highest_revision),
+        ("qeq.data.pit.reader.visible_rows", _by_recording),
+        ("qeq.data.pit.reader.DatasetReader.calendar", _today),
+        ("qeq.data.pit.reader.DatasetReader._expected", _no_lag),
+        ("qeq.data.pit.reader.known_at", _latest_record),
+    ],
+    ids=lambda value: getattr(value, "__name__", None),
+)
+def test_a_wrong_reader_is_caught(
+    target: str, wrong: Callable[..., object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The worlds are varied enough to tell each of these mistakes from the right reader."""
+    monkeypatch.setattr(target, wrong)
+    limits = settings(max_examples=1000, deadline=None, phases=[Phase.generate])
+    find(st.tuples(worlds(), instants), lambda pair: differs(*pair), settings=limits)
