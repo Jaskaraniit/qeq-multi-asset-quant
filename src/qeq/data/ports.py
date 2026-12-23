@@ -29,7 +29,7 @@ from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdenti
 from qeq.core.ids import InstrumentId, ListingId
 from qeq.data.model.bar_table import BarTable
 from qeq.data.model.batch import RawObject, RawPayload
-from qeq.data.model.curated import CuratedFile
+from qeq.data.model.curated import CuratedFile, Partition
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.model.reference import ProviderSymbol
 
@@ -167,6 +167,11 @@ class CuratedStore(Protocol):
     def read(self, files: Sequence[CuratedFile]) -> BarTable:
         """All rows; ``DataIntegrityError`` if a file is missing or altered or a row
         identity occurs twice. Never a partial result."""
+        ...
+
+    def write(self, partition: Partition, batch_id: str, rows: BarTable) -> CuratedFile:
+        """Write and publish a complete file under a new name. It counts for readers only
+        once the catalog has registered it."""
         ...
 
     def verify(self, file: CuratedFile) -> None:

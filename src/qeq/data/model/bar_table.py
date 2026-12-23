@@ -188,6 +188,18 @@ class BarTable:
         """The same rows in key order."""
         return BarTable(self.arrow.sort_by([(name, "ascending") for name in KEY]))
 
+    def on_days(self, days: Iterable[date]) -> BarTable:
+        """The rows of these session dates."""
+        wanted = pa.array(sorted(days), pa.date32())
+        return BarTable(self.arrow.filter(pc.is_in(self.arrow["session_date"], wanted)))
+
+    def between(self, first: date, last: date) -> BarTable:
+        """The rows from ``first`` to ``last``, both included."""
+        day = self.arrow["session_date"]
+        return BarTable(
+            self.arrow.filter(pc.and_(pc.greater_equal(day, first), pc.less_equal(day, last)))
+        )
+
     def rows(self) -> list[StoredBar]:
         found = []
         for item in self.arrow.to_pylist():

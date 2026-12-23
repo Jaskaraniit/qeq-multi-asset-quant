@@ -35,7 +35,8 @@ jobs:
   quality-gates:
     name: quality gates (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    # The suite runs three times: as tests, for the coverage floors and for the evidence pack.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

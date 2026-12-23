@@ -1,8 +1,8 @@
 """qeq.cli.main: the ``qeq`` command-line interface (P1-I04; data commands since P2-I07).
 
-Commands: ``qeq --version``, ``qeq config show`` and ``qeq data verify``. Exit status: 0 on
-success, 1 if a check found a problem, 2 on a usage error or a QEQ error (printed as
-``error: [CODE] message`` on stderr).
+Commands: ``qeq --version``, ``qeq config show``, ``qeq data ingest`` and ``qeq data
+verify``. Exit status: 0 on success, 1 if a check found a problem or a batch was set aside,
+2 on a usage error or a QEQ error (printed as ``error: [CODE] message`` on stderr).
 
 Within ``qeq`` the CLI imports only the root package and ``qeq.core`` (contracts C4 and
 C9), so it never loads configuration itself. The composition root ``qeq.bootstrap``
@@ -15,6 +15,9 @@ import json
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
+from datetime import date
+from enum import StrEnum
+from pathlib import Path
 from typing import Annotated, Protocol
 
 import typer
@@ -22,7 +25,7 @@ import typer
 import qeq
 from qeq.core.errors import QeqError
 
-__all__ = ["ConfigView", "DataCommands", "build_app"]
+__all__ = ["ConfigView", "DataCommands", "IngestOptions", "IngestSummary", "build_app"]
 
 
 @dataclass(frozen=True)
@@ -53,10 +56,40 @@ ConfigOption = Annotated[
 ]
 
 
+@dataclass(frozen=True)
+class IngestOptions:
+    """What ``qeq data ingest`` was given."""
+
+    dataset: str
+    mapping: str
+    files: tuple[Path, ...]
+    correction: str
+    document: str | None
+    document_date: date | None
+    complete: tuple[tuple[str, date, date], ...]
+    expected_day: date | None
+    again: bool
+
+
+@dataclass(frozen=True)
+class IngestSummary:
+    values: dict[str, object]
+    committed: bool
+
+
+class Correction(StrEnum):
+    """The values of ``--correction``."""
+
+    PROVIDER = "provider"
+    MAPPING = "mapping"
+    MANUAL = "manual"
+
+
 class DataCommands(Protocol):
     """What the ``qeq data`` commands call. The composition root provides it."""
 
     def verify(self) -> Sequence[str]: ...
+    def ingest(self, options: IngestOptions) -> IngestSummary: ...
 
 
 @contextmanager
@@ -67,6 +100,21 @@ def _errors() -> Iterator[None]:
     except QeqError as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(code=2) from None
+
+
+def _day(text: str | None) -> date | None:
+    try:
+        return None if text is None else date.fromisoformat(text)
+    except ValueError:
+        raise typer.BadParameter(f"{text!r} is not a date such as 2024-03-01") from None
+
+
+def _scope(text: str) -> tuple[str, date, date]:
+    parts = text.split(":")
+    first, last = (_day(parts[1]), _day(parts[2])) if len(parts) == 3 else (None, None)
+    if first is None or last is None:
+        raise typer.BadParameter(f"{text!r} is not a scope such as XNSE:2024-03-01:2024-03-01")
+    return parts[0], first, last
 
 
 def _version_callback(value: bool) -> None:
@@ -111,6 +159,53 @@ def build_app(
 
     data_app = typer.Typer(help="Market data.", no_args_is_help=True)
     app.add_typer(data_app, name="data")
+
+    @data_app.command("ingest")
+    def ingest(
+        files: Annotated[
+            list[Path], typer.Argument(exists=True, dir_okay=False, help="Files of one batch.")
+        ],
+        dataset: Annotated[str, typer.Option(help="ID of a registered dataset.")],
+        mapping: Annotated[str, typer.Option(help="Mapping name and version, e.g. syn/1.")],
+        correction: Annotated[
+            Correction, typer.Option(help="Why the files come: decides from when changes count.")
+        ] = Correction.PROVIDER,
+        document: Annotated[str | None, typer.Option(help="Source of a manual correction.")] = None,
+        document_date: Annotated[
+            str | None, typer.Option(help="Date on which that document was published.")
+        ] = None,
+        complete: Annotated[
+            list[str] | None,
+            typer.Option(
+                help="VENUE:FIRST:LAST for which the files are complete. Only there "
+                "are missing bars recorded as withdrawn."
+            ),
+        ] = None,
+        expected_day: Annotated[
+            str | None, typer.Option(help="The only session date that the files may hold.")
+        ] = None,
+        again: Annotated[
+            bool, typer.Option("--again", help="Process committed files once more.")
+        ] = False,
+        config: ConfigOption = None,
+    ) -> None:
+        """Take files to stored bars. Repeating the command changes nothing."""
+        options = IngestOptions(
+            dataset,
+            mapping,
+            tuple(files),
+            correction.value,
+            document,
+            _day(document_date),
+            tuple(_scope(text) for text in complete or ()),
+            _day(expected_day),
+            again,
+        )
+        with _errors(), load_data(config) as commands:
+            summary = commands.ingest(options)
+        typer.echo(json.dumps(summary.values, indent=2, sort_keys=True))
+        if not summary.committed:
+            raise typer.Exit(code=1)
 
     @data_app.command("verify")
     def verify(config: ConfigOption = None) -> None:

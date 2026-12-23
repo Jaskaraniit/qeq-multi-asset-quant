@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import date
+from datetime import date, datetime
 
 from qeq.core.errors import ProviderError
 from qeq.data.calendars import VersionedCalendar
@@ -28,6 +28,7 @@ def examine(
     batch_id: str,
     attempt: int = 1,
     expected_day: date | None = None,
+    received_at: datetime | None = None,
     rule_set: RuleSet = BLOCKING,
 ) -> Validated:
     """Decode the files of one batch, find the listings and apply the blocking rules.
@@ -63,7 +64,7 @@ def examine(
         unplaced,
         problems,
         rule_set,
-        Context(calendars, dataset.venues, expected_day),
+        Context(calendars, dataset.venues, expected_day, received_at),
     )
 
 

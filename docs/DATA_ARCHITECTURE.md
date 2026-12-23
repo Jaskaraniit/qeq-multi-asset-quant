@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -206,12 +206,13 @@ Every fact carries:
 
 The start and the end of a validity range become known at different times, so each is its own revision with its own `available_at`.
 
-A **PIT read** at knowledge time $K$ returns, for each key, the highest `revision` whose `available_at` $\le K$.
+A **PIT read** at knowledge time $K$ returns, for each key, the row with the highest `available_at` $\le K$; among equal times the highest `revision` (§5.3).
 
 ```sql
 -- illustrative (DuckDB over curated Parquet)
 SELECT * EXCLUDE (rn) FROM (
-  SELECT *, row_number() OVER (PARTITION BY listing_id, session_date ORDER BY revision DESC) AS rn
+  SELECT *, row_number() OVER (PARTITION BY listing_id, session_date
+                               ORDER BY available_at DESC, revision DESC) AS rn
   FROM bars_daily
   WHERE available_at <= :K AND session_date BETWEEN :start AND :end
 ) WHERE rn = 1;
@@ -284,7 +285,22 @@ Reports and the UI may use the phrase "point-in-time" without qualification only
 
 ### 5.3 Corrections
 
-A provider correction becomes a new row with `revision + 1` and a new `available_at` = ingestion time of the correction (class `OBSERVED` if contemporaneous). Corrections can only be recognised for `VINTAGED` and `FIRST_RELEASE` sources; for `LATEST_ONLY` sources the original values are unknowable, which is why §5.2.3 labels such data. Backtests as-of earlier knowledge times continue to see the original values. A *restatement mode* (explicit opt-in, flagged in the manifest) lets research use the latest revisions for all history, for sensitivity analysis only.
+A stored row never changes. A difference becomes the next `revision` of the bar, and its cause decides from when it counts (P2-D06):
+
+| Cause | `available_at` of the new revision | Class |
+|---|---|---|
+| Provider correction | Receipt of the changed value | `OBSERVED` if QEQ had checked the value within the contemporaneity window before, otherwise `MODELLED` with rule `receipt/1`: the receipt is then only the latest moment at which the change can have become public |
+| Mapping correction | That of the vintage it repairs. The provider's file was right and QEQ read it wrongly | That of the vintage |
+| Manual correction | End of the publication day of the cited document | `MODELLED`, rule `document-day-end/1` |
+| Withdrawal | Receipt of the complete file that no longer has the bar | As for a provider correction |
+
+A bar is withdrawn only if the file is declared complete for its venue and date range. A partial file never withdraws anything, and neither does a file with records that no listing could be found for. A withdrawn bar can come back as a further revision.
+
+A read as of $K$ takes the latest *vintage*: the highest `available_at` $\le K$, then the highest `revision`. A mapping repair of an old file therefore never hides a newer value of the provider.
+
+An older file that is processed again does not replace what a newer file said. If the provider still serves the old value after a manual correction, that is not a new correction.
+
+Corrections can only be recognised for `VINTAGED` and `FIRST_RELEASE` sources; for `LATEST_ONLY` sources the original values are unknowable, which is why §5.2.3 labels such data. Backtests as-of earlier knowledge times continue to see the original values. A *restatement mode* (explicit opt-in, flagged in the manifest) lets research use the latest revisions for all history, for sensitivity analysis only.
 
 ### 5.4 Snapshots
 
@@ -314,6 +330,8 @@ stateDiagram-v2
 The state of a batch is the last of its events (`batch_event`), and events are only added. A batch ID follows from the dataset, the checksums of its raw files, the mapping version and a generation number. The same files with the same mapping are therefore the same batch, and running it twice changes nothing. Files are processed again only on purpose, as the next generation, for example after missing reference data were added.
 
 Quarantine is a state, not a folder: the bytes are already in the raw store, which never changes.
+
+A run uses three transactions (P2-I10): the files have landed; the run has started; everything it decided is stored. The last one stores the report, the rejected rows, the new bars' files and the `batch_commit` together, so bars become visible all at once or not at all. If another process commits first, the last step is repeated on the new state, at most three times.
 
 ### 6.2 Provider adapters
 
@@ -360,7 +378,7 @@ Each rule has an ID, a version, a severity (`blocking` / `warning` / `info`) and
 | V01 schema | Types, required columns, no unknown columns; required values present; at most nine decimals | blocking, file or row |
 | V02 OHLC consistency | `low ≤ min(open, close)`, `high ≥ max(open, close)`, `low ≤ high` | blocking, row |
 | V03 positivity | Prices > 0 (except instruments flagged as allowing ≤ 0, e.g. some spreads); volume and turnover ≥ 0 | blocking, row |
-| V04 calendar alignment | Bar dates are trading sessions of the venue calendar. If several listings share a day without a session, one issue *possible missing session* is raised for the day | blocking, row |
+| V04 calendar alignment | Bar dates are trading sessions of the venue calendar, and the session had closed when the file was received. If several listings share a day without a session, one issue *possible missing session* is raised for the day | blocking, row |
 | V05 duplicates | No two rows with same (`listing_id`, `session_date`, `revision`) within or across batches. In one file, equal rows: the first counts and the others are rejected; different values for one bar: all are rejected. The same values in a later batch change nothing | blocking, row |
 | V06 missing sessions | Expected sessions between listing start/end without bars | warning (gap report) |
 | V07 stale prices | Unchanged close for ≥ N sessions with zero volume (N configurable, default 5) | warning |
@@ -422,6 +440,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.11.0 (2026-12-22) | §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06) |
 | 0.10.0 (2026-12-22) | §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16) |
 | 0.9.0 (2026-12-22) | §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23) |
 | 0.8.0 (2026-12-22) | §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09) |

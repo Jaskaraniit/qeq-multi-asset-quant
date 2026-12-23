@@ -27,6 +27,7 @@ from qeq.core.money import INR, USD
 from qeq.core.ports import Clock
 from qeq.data.calendars.seeds import CompiledCalendar, compile_seed, parse_seed
 from qeq.data.model.bar_table import VALUES
+from qeq.data.model.dataset import AvailabilityRule
 from qeq.data.model.knowledge import FactTimes, Recorder, start_of_day
 from qeq.data.model.reference import ProviderSymbol
 from qeq.data.model.rows import FileFormat, FileMapping, MappedColumn
@@ -152,9 +153,12 @@ def open_markets(
     calendars: Sequence[CompiledCalendar] | None = None,
     declaration: Any = None,
     mapping: FileMapping = MAPPING,
+    rules: Sequence[AvailabilityRule] = (),
 ) -> None:
     """Fill an empty store: dataset, mapping, calendars and companies."""
     with store.unit_of_work() as unit:
+        for rule in rules:
+            unit.datasets.add_rule(rule)
         synthetic_datasets.register(unit.datasets, declaration)
         unit.datasets.add_mapping(mapping)
         for compiled in calendars or (calendar("xnse"), calendar("xnys")):

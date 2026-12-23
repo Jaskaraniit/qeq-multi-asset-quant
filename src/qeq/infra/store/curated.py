@@ -127,6 +127,9 @@ class FileCuratedStore:
         self._step("published")
         return replace(staged.record, path=PurePosixPath(*folder, name).as_posix())
 
+    def write(self, partition: Partition, batch_id: str, rows: BarTable) -> CuratedFile:
+        return self.publish(self.stage(partition, batch_id, rows))
+
     def _bytes(self, file: CuratedFile) -> bytes:
         path = build_path(self._root, *PurePosixPath(file.path).parts)
         try:

@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 import threading
+import time
 from collections.abc import Callable
 from contextlib import suppress
 from hashlib import sha256
@@ -23,6 +24,7 @@ __all__ = [
     "Step",
     "build_path",
     "no_step",
+    "patiently",
     "publish",
     "remove",
     "sync_folder",
@@ -32,6 +34,9 @@ __all__ = [
 
 #: Called with a name before and after each critical step; the fault tests stop there.
 type Step = Callable[[str], None]
+
+#: Seconds between tries when Windows refuses a file: at most about two seconds in all.
+WAITS: Final = (0.01, 0.05, 0.1, 0.2, 0.5, 1.0) if os.name == "nt" else ()
 
 #: The classic limit of Windows, applied on every platform so that a store can be moved.
 MAX_PATH: Final = 259
@@ -61,6 +66,19 @@ def build_path(root: Path, *parts: str) -> Path:
     return path
 
 
+def patiently[T](action: Callable[[], T]) -> T:
+    """Do ``action``, and on Windows do it again after a short wait if it is refused.
+
+    There a new file cannot be renamed or deleted while another program, usually a virus
+    scanner, has it open. That lasts milliseconds. A refusal that lasts is raised."""
+    for wait in WAITS:
+        try:
+            return action()
+        except PermissionError:
+            time.sleep(wait)
+    return action()
+
+
 def temporary(final: Path) -> Path:
     """A temporary name beside ``final``, different for each process and thread."""
     return final.with_name(f"{final.name[:16]}.{os.getpid()}-{threading.get_ident()}.part")
@@ -71,7 +89,7 @@ def publish(source: Path, final: Path) -> bool:
     then nothing is changed, and the caller compares the contents."""
     if os.name == "nt":  # pragma: no cover - Windows only
         try:
-            os.rename(source, final)  # refuses an existing name on Windows
+            patiently(lambda: os.rename(source, final))  # refuses an existing name
         except FileExistsError:
             return False
     else:
@@ -100,7 +118,7 @@ def sync_folder(folder: Path) -> None:
 def remove(path: Path) -> None:
     """Remove a temporary file. Final files are never removed by QEQ's writers."""
     with suppress(FileNotFoundError):
-        path.unlink()
+        patiently(lambda: path.unlink())
 
 
 def write_new(final: Path, content: bytes, step: Step = no_step) -> bool:

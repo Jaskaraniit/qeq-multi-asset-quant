@@ -1,0 +1,15 @@
+{
+  "id": "H041-data-batch-commit",
+  "description": "Canonical instance of qeq.data.batch_commit v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.batch_commit",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"batch_id\":\"b-4a6802ed50883ff9634fc83a80b4071d\",\"complete\":[{\"first\":\"2024-03-01\",\"last\":\"2024-03-04\",\"venue\":\"XNSE\"}],\"corrected\":0,\"correction\":\"provider\",\"dataset_id\":\"syn-bars\",\"document\":null,\"first\":2,\"outdated\":0,\"received_at\":\"2026-12-22T10:00:00.000000Z\",\"rule_set\":\"blocking/1\",\"unchanged\":0,\"withdrawn\":0},\"schema\":\"qeq.data.batch_commit\",\"schema_version\":1}",
+    "sha256": "ad2b81471440f80ed9d2d48961a3b7b6b2e15b72cc38b1ceeacc17492368ec59"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes. Batch ID as in H034.",
+  "status": "proposed"
+}

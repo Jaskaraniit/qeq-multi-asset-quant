@@ -84,6 +84,13 @@ from qeq.data.model.batch import (
     batch_for,
     register_batch_types,
 )
+from qeq.data.model.commit import (
+    BatchCommit,
+    Correction,
+    Scope,
+    register_commit_types,
+)
+from qeq.data.model.commit import Document as CorrectionDocument
 from qeq.data.model.corporate_actions import (
     CashBasis,
     CorporateAction,
@@ -182,6 +189,7 @@ P1_SCHEMAS: Final = (
 P2_SCHEMAS: Final = (
     ("qeq.data.approval_decision", 1),
     ("qeq.data.availability_rule", 1),
+    ("qeq.data.batch_commit", 1),
     ("qeq.data.batch_event", 1),
     ("qeq.data.batch_report", 1),
     ("qeq.data.calendar_version", 1),
@@ -222,6 +230,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_curated_types(registry)
     register_row_types(registry)
     register_quality_types(registry)
+    register_commit_types(registry)
     return registry
 
 
@@ -553,7 +562,28 @@ def _batch_instances() -> dict[tuple[str, int], tuple[object, object]]:
     rejection = RowRejection(batch.batch_id, 1, 3, '{"code": "SYN"}', (finding,), None, None)
     issue = QualityIssue("syn-bars", finding, Severity.WARNING, None, None, None)
     listing_id, day = ListingId(_uid(2)), date(2024, 3, 1)
+    commit = BatchCommit(
+        batch.batch_id,
+        "syn-bars",
+        at,
+        Correction.PROVIDER,
+        None,
+        (Scope("XNSE", date(2024, 3, 1), date(2024, 3, 4)),),
+        "blocking/1",
+        first=2,
+        corrected=0,
+        withdrawn=0,
+        unchanged=0,
+        outdated=0,
+    )
+    manual = replace(
+        commit,
+        correction=Correction.MANUAL,
+        document=CorrectionDocument("Circular 1/2024", date(2024, 4, 1)),
+        complete=(),
+    )
     return {
+        ("qeq.data.batch_commit", 1): (commit, manual),
         ("qeq.data.batch_report", 1): (report, replace(report, quarantined="V01/1: empty")),
         ("qeq.data.row_rejection", 1): (
             rejection,

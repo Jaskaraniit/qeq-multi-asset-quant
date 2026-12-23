@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Final
@@ -54,6 +54,8 @@ class Context:
     venues: tuple[str, ...]
     #: The only session date the file may hold, if the caller expects one.
     expected_day: date | None = None
+    #: When the file arrived: a session that had not closed by then cannot have a bar.
+    received_at: datetime | None = None
 
 
 #: Yields ``(record, reason)``; the record is ``None`` for a file-scope failure.
@@ -140,17 +142,24 @@ def _calendar(rows: Sequence[Candidate], context: Context) -> Iterator[tuple[int
     for row in rows:
         key = (row.venue, row.day)
         if key not in known:
-            known[key] = _not_a_session(context.calendars.get(row.venue), row.day)
+            known[key] = _not_a_session(
+                context.calendars.get(row.venue), row.day, context.received_at
+            )
         reason = known[key]
         if reason is not None:
             yield row.record, reason
 
 
-def _not_a_session(calendar: VersionedCalendar | None, day: date) -> str | None:
+def _not_a_session(
+    calendar: VersionedCalendar | None, day: date, received_at: datetime | None
+) -> str | None:
     if calendar is None:
         return "the venue has no calendar"
     try:
         if calendar.is_session(SessionDate(day)):
+            closes = calendar.session_close(SessionDate(day))
+            if received_at is not None and received_at < closes:
+                return "the session had not closed when the file arrived"
             return None
     except NotFoundError:
         return f"{calendar.ref} does not cover the day"
