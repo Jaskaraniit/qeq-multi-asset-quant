@@ -1,0 +1,14 @@
+{
+  "id": "X008-negative-rate",
+  "description": "A negative yield stays negative",
+  "inputs": {
+    "value": "-0.35",
+    "unit": "percent"
+  },
+  "expected": {
+    "fraction": "-0.0035"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand, not with qeq code. -0.35 / 100 = -0.0035.",
+  "status": "proposed"
+}

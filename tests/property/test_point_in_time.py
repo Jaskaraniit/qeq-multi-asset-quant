@@ -9,12 +9,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import numpy as np
 import pytest
+from fixings import USDINR
 from hypothesis import Phase, find, given, settings
 from hypothesis import strategies as st
 from synthetic_market import ALPHA
@@ -41,9 +43,11 @@ from qeq.core.errors import NotFoundError
 from qeq.core.ids import CorporateActionId, ListingId
 from qeq.core.time import FixedClock, SessionDate
 from qeq.data.calendars import VersionedCalendar
-from qeq.data.model.bar_table import BarTable
+from qeq.data.fx.reader import FxReader
+from qeq.data.model.bar_table import BarTable, Cause, RowStatus
 from qeq.data.model.corporate_actions import CorporateAction
 from qeq.data.model.knowledge import FactTimes
+from qeq.data.model.rates import StoredValue, ValueTable
 from qeq.data.model.universe import Membership
 from qeq.data.pit.bars import visible_rows
 from qeq.data.pit.panel import BarPanel, Cell, SessionRange
@@ -339,3 +343,98 @@ def test_later_facts_change_no_membership(made: list[Spell], on: date, k: dateti
     assert known_members(stored, on, k) == sorted(expected)
     cut = [replace(s, length=None) if s.end_known > k else s for s in stored if s.start_known <= k]
     assert known_members(cut, on, k) == sorted(expected)
+
+
+@dataclass(frozen=True)
+class Published:
+    """One stored state of a fixing: its day, value (``None`` = withdrawn), public time."""
+
+    day: int
+    value: int | None
+    known: datetime | None
+
+
+#: The first state of a day has a value; later ones may withdraw it.
+published = st.builds(
+    Published, st.integers(0, 6), st.none() | st.integers(1, 99), st.none() | instants
+)
+
+
+class HeldValues:
+    """A store of fixings in memory."""
+
+    def __init__(self, table: ValueTable) -> None:
+        self._table = table
+
+    def read(self, files: Sequence[object]) -> ValueTable:
+        return self._table
+
+    def write(self, *arguments: Any) -> Any:
+        raise NotImplementedError
+
+    def verify(self, file: object) -> None:
+        raise NotImplementedError
+
+
+def fixed(day: int) -> datetime:
+    return datetime(2024, 3, 1, 7, 30, tzinfo=UTC) + timedelta(days=day)
+
+
+def newest_fixing(stored: Sequence[Published], k: datetime) -> tuple[date, Decimal] | None:
+    """What the product answers after storing the states in this order."""
+    rows, revisions = [], dict[int, int]()
+    for state in stored:
+        revision = revisions.get(state.day, 0)
+        revisions[state.day] = revision + 1
+        active = state.value is not None or revision == 0
+        public = None if state.known is None else max(state.known, fixed(state.day))
+        cause = Cause.WITHDRAWAL if not active else Cause.PROVIDER_CORRECTION
+        rows.append(
+            StoredValue(
+                "syn-usdinr",
+                fixed(state.day).date(),
+                revision,
+                RowStatus.ACTIVE if active else RowStatus.WITHDRAWN,
+                cause if revision else Cause.FIRST,
+                Decimal(state.value or 1) if active else None,
+                fixed(state.day),
+                public,
+                AvailabilityClass.UNKNOWN if public is None else AvailabilityClass.MODELLED,
+                None if public is None else "receipt/1",
+                0,
+                "b-1",
+                NOW,
+            )
+        )
+    unit = MemoryStore(REGISTRY, FixedClock(NOW)).unit_of_work()
+    unit.series.define(USDINR)
+    source = FxReader(unit, HeldValues(ValueTable.from_rows(rows)), "syn-fx")
+    try:
+        found = source.fixing("USD", "INR", as_of=k, max_age=timedelta(days=99))
+    except NotFoundError:
+        return None
+    return found.day, found.rate.rate
+
+
+@EXAMPLES
+@given(st.lists(published, max_size=9), instants)
+def test_later_facts_change_no_fixing(stored: list[Published], k: datetime) -> None:
+    states: dict[int, list[tuple[datetime, int, int | None]]] = {}
+    for state in stored:
+        group = states.setdefault(state.day, [])
+        value = state.value if group else state.value or 1
+        known = datetime.max.replace(tzinfo=UTC) if state.known is None else state.known
+        group.append((max(known, fixed(state.day)), len(group), value))
+    expected = None
+    for day, group in sorted(states.items()):
+        visible = [s for s in group if s[0] <= k]
+        if visible and (newest := max(visible, key=lambda s: s[:2])[2]) is not None:
+            expected = (fixed(day).date(), Decimal(newest))
+    assert newest_fixing(stored, k) == expected
+    # Without what became public after K. The first state of a day keeps its place, because
+    # the number of a revision says in which order the states were stored.
+    cut = [
+        s if s.known is not None and max(s.known, fixed(s.day)) <= k else replace(s, known=None)
+        for s in stored
+    ]
+    assert newest_fixing(cut, k) == expected

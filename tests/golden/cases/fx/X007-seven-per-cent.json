@@ -1,0 +1,14 @@
+{
+  "id": "X007-seven-per-cent",
+  "description": "A yield in per cent",
+  "inputs": {
+    "value": "7.12",
+    "unit": "percent"
+  },
+  "expected": {
+    "fraction": "0.0712"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand, not with qeq code. 7.12 / 100 = 0.0712.",
+  "status": "proposed"
+}

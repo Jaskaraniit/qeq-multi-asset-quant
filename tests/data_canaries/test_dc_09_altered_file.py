@@ -14,7 +14,7 @@ from qeq import bootstrap
 from qeq.core.errors import DataIntegrityError
 from qeq.core.time import FixedClock
 from qeq.data.model.curated import CuratedFile
-from qeq.infra.store.curated import FileCuratedStore, _parse
+from qeq.infra.store.curated import FileCuratedStore
 from qeq.infra.store.files import no_step
 
 
@@ -80,7 +80,7 @@ def test_the_canary_catches_a_reader_without_checksums(tmp_path: Path) -> None:
     path.write_bytes((tmp_path / replacement.path).read_bytes())
 
     def unchecked(record: CuratedFile) -> int:
-        return len(_parse(record, path.read_bytes()))
+        return len(FileCuratedStore(path.parent)._parse(record, path.read_bytes()))
 
     assert unchecked(file) == 6  # reads six rows without a complaint
     with pytest.raises(DataIntegrityError):

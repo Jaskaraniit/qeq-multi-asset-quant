@@ -25,6 +25,7 @@ from qeq.data.corporate_actions.repository import CORPORATE_ACTION_KINDS
 from qeq.data.curated import CURATED_KINDS
 from qeq.data.datasets import DATASET_KINDS
 from qeq.data.facts import Column, FactKind, check_exclusive, many_numbered, numbered
+from qeq.data.fx.series import SERIES_KINDS
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.pit.selection import Revision
 from qeq.data.quality import QUALITY_KINDS
@@ -61,6 +62,7 @@ class MemoryStore:
             *QUALITY_KINDS,
             *CORPORATE_ACTION_KINDS,
             *UNIVERSE_KINDS,
+            *SERIES_KINDS,
         ):
             if not registry.is_registered(kind.schema, kind.version):
                 raise DomainValidationError(

@@ -1,0 +1,35 @@
+{
+  "id": "X006-cross-rate",
+  "description": "Euros to rupees through the dollar",
+  "inputs": {
+    "money": [
+      "200",
+      "EUR"
+    ],
+    "rates": [
+      {
+        "base": "EUR",
+        "quote": "USD",
+        "rate": "1.10"
+      },
+      {
+        "base": "USD",
+        "quote": "INR",
+        "rate": "83.25"
+      }
+    ],
+    "step": "cross",
+    "rounding": "ROUND_HALF_EVEN"
+  },
+  "expected": {
+    "money": [
+      "18315.00",
+      "INR"
+    ],
+    "rate": "91.575",
+    "derived": true
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand, not with qeq code. 1.10 x 83.25 = 83.25 + 8.325 = 91.575. 200 x 91.575 = 18315.",
+  "status": "proposed"
+}

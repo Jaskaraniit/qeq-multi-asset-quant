@@ -21,8 +21,8 @@ checks them against each adapter):
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import date, datetime
-from typing import Protocol, runtime_checkable
+from datetime import date, datetime, timedelta
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from qeq.assets.base import ContractSpec
 from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier, Listing
@@ -34,15 +34,20 @@ from qeq.data.model.batch import RawObject, RawPayload
 from qeq.data.model.corporate_actions import CorporateAction
 from qeq.data.model.curated import CuratedFile, Partition
 from qeq.data.model.knowledge import FactTimes
+from qeq.data.model.rates import ValueTable
 from qeq.data.model.reference import ProviderSymbol
 from qeq.data.model.universe import Universe
 from qeq.data.pit.panel import BarPanel, SessionRange
+
+if TYPE_CHECKING:  # the reader of fixings itself uses the store's port
+    from qeq.data.fx.reader import Fixing, RateObservation
 
 __all__ = [
     "ContractSpec",
     "ContractSpecRepository",
     "CorporateActionRepository",
     "CuratedStore",
+    "FixingSource",
     "IdentifierScheme",
     "Instrument",
     "InstrumentIdentifier",
@@ -50,8 +55,11 @@ __all__ = [
     "ListingRepository",
     "PitReader",
     "ProviderSymbolRepository",
+    "RateSource",
     "RawStore",
+    "TableStore",
     "UniverseSource",
+    "ValueStore",
 ]
 
 
@@ -225,16 +233,15 @@ class RawStore(Protocol):
         ...
 
 
-@runtime_checkable
-class CuratedStore(Protocol):
+class TableStore[T](Protocol):
     """Reads the curated files that the catalog names (P2-I07)."""
 
-    def read(self, files: Sequence[CuratedFile]) -> BarTable:
+    def read(self, files: Sequence[CuratedFile]) -> T:
         """All rows; ``DataIntegrityError`` if a file is missing or altered or a row
         identity occurs twice. Never a partial result."""
         ...
 
-    def write(self, partition: Partition, batch_id: str, rows: BarTable) -> CuratedFile:
+    def write(self, partition: Partition, batch_id: str, rows: T) -> CuratedFile:
         """Write and publish a complete file under a new name. It counts for readers only
         once the catalog has registered it."""
         ...
@@ -242,3 +249,29 @@ class CuratedStore(Protocol):
     def verify(self, file: CuratedFile) -> None:
         """Check one file completely; ``DataIntegrityError`` names what is wrong."""
         ...
+
+
+@runtime_checkable
+class CuratedStore(TableStore[BarTable], Protocol):
+    """The store of daily bars."""
+
+
+@runtime_checkable
+class ValueStore(TableStore[ValueTable], Protocol):
+    """The store of FX fixings and rates (P2-I15)."""
+
+
+@runtime_checkable
+class FixingSource(Protocol):
+    """Published exchange rates as known at K (P2-I15). Nothing is converted here."""
+
+    def fixing(self, base: str, quote: str, *, as_of: datetime, max_age: timedelta) -> Fixing:
+        """The newest rate public at ``as_of``; an error if it is older than ``max_age``."""
+        ...
+
+
+@runtime_checkable
+class RateSource(Protocol):
+    """Published interest rates as known at K (P2-I15)."""
+
+    def rate(self, series_id: str, *, as_of: datetime, max_age: timedelta) -> RateObservation: ...

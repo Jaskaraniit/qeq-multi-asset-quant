@@ -1,0 +1,113 @@
+{
+  "$id": "qeq:qeq.data.series:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "compounded": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "currency": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "dataset_id": {
+          "type": "string"
+        },
+        "day_count": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "fixed_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "published_at": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "published_days_after": {
+          "type": "integer"
+        },
+        "quote": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "series_id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "tenor_days": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "zone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "base",
+        "compounded",
+        "currency",
+        "dataset_id",
+        "day_count",
+        "fixed_at",
+        "kind",
+        "published_at",
+        "published_days_after",
+        "quote",
+        "series_id",
+        "source",
+        "tenor_days",
+        "unit",
+        "version",
+        "zone"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.series"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.series v1",
+  "type": "object"
+}

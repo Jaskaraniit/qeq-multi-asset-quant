@@ -45,6 +45,7 @@
   "schema:qeq.data.quote_observation": "b3fad9e8c9112fb2ba29b271c68e9d75cddaee120503b857b4d38a2967468bc6",
   "schema:qeq.data.raw_object": "f29fa39733b7622754794d615c40b3b19fb37355903cf2a0b37d6c46ce8622c8",
   "schema:qeq.data.row_rejection": "02156b7d10fd85eb8e8ed691b7bdae850cc0c1a21a505cd218ee681849ff4874",
+  "schema:qeq.data.series": "9d4ffbbbbead010bb70c3203dae0facb538710d22f6e31f362d940128b162f39",
   "schema:qeq.data.session": "361dd0994ee934b55b90fb05634b5009a4a7f5cf635a6f159da2abaac16c5d92",
   "schema:qeq.data.universe": "47600f4209d38c524ef3b4b1fbeca70630fcff5731d081fe01ab7191de0ddf82",
   "schema:qeq.data.universe_completeness": "d02407bebeecc63557418077a4d064dbee2c680705735a8f9bddee794f090a51",

@@ -10,6 +10,7 @@ from qeq.data.corporate_actions import CorporateActions
 from qeq.data.curated import CuratedFiles
 from qeq.data.datasets import Datasets
 from qeq.data.facts import FactStore
+from qeq.data.fx.series import SeriesCatalog
 from qeq.data.model.knowledge import Recorder
 from qeq.data.quality import Quality
 from qeq.data.reference import ContractSpecs, Instruments, Listings, ProviderSymbols
@@ -33,3 +34,4 @@ class Repositories:
         self.quality = Quality(store)
         self.actions = CorporateActions(store, clock)
         self.universes = Universes(store)
+        self.series = SeriesCatalog(store)

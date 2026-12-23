@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from typing import Final
+from typing import Any, Final
 
 from qeq.core.errors import ConflictError, DataIntegrityError, QeqError
 from qeq.data.facts import FactKind, FactStore
-from qeq.data.model.bar_table import BarTable
 from qeq.data.model.curated import CURATED_FILE_SCHEMA, CuratedFile, Partition
-from qeq.data.ports import CuratedStore
+from qeq.data.ports import TableStore
 
 __all__ = ["CURATED_KINDS", "CuratedFiles", "verify_files"]
 
@@ -54,7 +53,7 @@ class CuratedFiles:
     def all(self) -> tuple[CuratedFile, ...]:
         return tuple(r.record for r in self._store.history(CURATED_FILE))
 
-    def register(self, files: Iterable[CuratedFile], store: CuratedStore) -> None:
+    def register(self, files: Iterable[CuratedFile], store: TableStore[Any]) -> None:
         """Make published files count, in the caller's transaction.
 
         Every row identity is checked against the files already registered for the same
@@ -76,7 +75,7 @@ class CuratedFiles:
             self._store.append(CURATED_FILE, new)
 
 
-def verify_files(files: Sequence[CuratedFile], store: CuratedStore) -> list[str]:
+def verify_files(files: Sequence[CuratedFile], store: TableStore[Any]) -> list[str]:
     """Read every registered file completely; one line per problem, none repaired."""
     problems: list[str] = []
     partitions: dict[Partition, list[CuratedFile]] = {}
@@ -91,9 +90,7 @@ def verify_files(files: Sequence[CuratedFile], store: CuratedStore) -> list[str]
             except QeqError as error:
                 problems.append(f"{file.path}: {error.message}")
         try:
-            table: BarTable = store.read(sound)
+            store.read(sound)
         except QeqError as error:
             problems.append(f"{partition}: {error.message}")
-        else:
-            del table
     return problems

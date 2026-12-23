@@ -1,0 +1,24 @@
+{
+  "id": "X005-wrong-direction",
+  "description": "Rupees at a rate for dollars are refused",
+  "inputs": {
+    "money": [
+      "8325",
+      "INR"
+    ],
+    "rates": [
+      {
+        "base": "USD",
+        "quote": "INR",
+        "rate": "83.25"
+      }
+    ],
+    "rounding": "ROUND_HALF_EVEN"
+  },
+  "expected": {
+    "error": "CurrencyMismatchError"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand, not with qeq code. The base currency of the rate is USD, not INR.",
+  "status": "proposed"
+}
