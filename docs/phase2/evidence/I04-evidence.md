@@ -19,7 +19,7 @@ All in `tests/integration/test_calendars.py`, each against the in-memory store a
 | An old version keeps its old answer | `test_an_old_version_keeps_its_old_answer` |
 | Properties: ranges join without gap or overlap, sessions never overlap, a later rule changes no earlier session | `tests/property/data/test_calendar_properties.py` |
 
-BSE has the same sessions as NSE in its seed. BSE is compared only with the library, not in a golden case.
+BSE has the same sessions as NSE in its seed. The two weekend sessions of BSE that AC-P2-05 names are golden case C003, added in P2-I16. Its hours come from the seed, which cites no BSE document.
 
 ## Difference report
 

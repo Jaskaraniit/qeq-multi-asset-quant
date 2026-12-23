@@ -1,0 +1,48 @@
+{
+  "id": "C003-bse-special-sessions",
+  "description": "BSE: the two weekend sessions that AC-P2-05 names, and their neighbours",
+  "inputs": {
+    "calendar": "xbom",
+    "days": [
+      "2024-03-01",
+      "2024-03-02",
+      "2024-03-03",
+      "2026-01-31",
+      "2026-02-01",
+      "2026-02-02"
+    ]
+  },
+  "expected": {
+    "days": {
+      "2024-03-01": {
+        "kind": "regular",
+        "open": "2024-03-01T03:45:00Z",
+        "close": "2024-03-01T10:00:00Z"
+      },
+      "2024-03-02": {
+        "kind": "special",
+        "open": "2024-03-02T03:45:00Z",
+        "close": "2024-03-02T07:00:00Z"
+      },
+      "2024-03-03": {
+        "kind": null
+      },
+      "2026-01-31": {
+        "kind": null
+      },
+      "2026-02-01": {
+        "kind": "special",
+        "open": "2026-02-01T03:45:00Z",
+        "close": "2026-02-01T10:00:00Z"
+      },
+      "2026-02-02": {
+        "kind": "regular",
+        "open": "2026-02-02T03:45:00Z",
+        "close": "2026-02-02T10:00:00Z"
+      }
+    }
+  },
+  "tolerance_tier": "exact",
+  "provenance": "UTC times worked out by hand from Indian times, UTC+05:30: 09:15 is 03:45, 12:30 is 07:00, 15:30 is 10:00. The hours are those of the seed file, whose BSE entries cite no BSE document and are marked unverified. The case shows that the software applies the seed, not that BSE kept these hours.",
+  "status": "proposed"
+}
