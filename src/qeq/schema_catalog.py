@@ -100,6 +100,7 @@ from qeq.data.model.curated import CuratedFile, Partition, register_curated_type
 from qeq.data.model.dataset import (
     AdjustmentBasis,
     ApprovalDecision,
+    AssessmentStatus,
     AvailabilityRule,
     AvailabilityTerm,
     Coverage,
@@ -160,6 +161,19 @@ from qeq.data.model.sessions import (
     SourceStatus,
     YearStatus,
     register_session_types,
+)
+from qeq.data.model.snapshot import (
+    ProfileEntry,
+    Snapshot,
+    SnapshotDataset,
+    SnapshotFile,
+    SnapshotManifest,
+    SnapshotPartition,
+    SnapshotReference,
+    SnapshotUniverse,
+    SnapshotYear,
+    SnapshotYearReason,
+    register_snapshot_types,
 )
 from qeq.data.model.universe import (
     Completeness,
@@ -230,6 +244,9 @@ P2_SCHEMAS: Final = (
     ("qeq.data.row_rejection", 1),
     ("qeq.data.series", 1),
     ("qeq.data.session", 1),
+    ("qeq.data.snapshot", 1),
+    ("qeq.data.snapshot_file", 1),
+    ("qeq.data.snapshot_manifest", 1),
     ("qeq.data.universe", 1),
     ("qeq.data.universe_completeness", 1),
     ("qeq.data.universe_member", 1),
@@ -251,6 +268,7 @@ def build_schema_registry() -> SchemaRegistry:
     register_reference_types(registry)
     register_universe_types(registry)
     register_series_types(registry)
+    register_snapshot_types(registry)
     register_session_types(registry)
     register_dataset_types(registry)
     register_batch_types(registry)
@@ -603,6 +621,80 @@ def _phase_2() -> dict[tuple[str, int], tuple[object, object]]:
         **_calendar_instances(),
         **_dataset_instances(),
         **_batch_instances(),
+        **_snapshot_instances(),
+    }
+
+
+def _snapshot_instances() -> dict[tuple[str, int], tuple[object, object]]:
+    at = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
+    bars = SnapshotDataset(
+        dataset_id="syn-bars",
+        kind=DatasetKind.BAR_DAILY,
+        schema_version=1,
+        declaration_version=1,
+        declaration_hash="a" * 64,
+        provider_hash="b" * 64,
+        availability_rule="syn-eod/1",
+        availability_rule_hash="c" * 64,
+        revision_basis=RevisionBasis.LATEST_ONLY,
+        risk=RiskCategory.LOW,
+        assessment=AssessmentStatus.PROPOSED,
+        assessment_version=1,
+        assessment_hash="d" * 64,
+        decision_version=None,
+        declarations_used=(1,),
+        mappings=("syn/1",),
+        mapping_hashes=("e" * 64,),
+        rule_sets=("bars/1",),
+        raw=("f" * 64,),
+        partitions=(SnapshotPartition("XNSE", 2024, 2, "0" * 64),),
+        first=date(2024, 3, 1),
+        last=date(2024, 3, 4),
+        refused=0,
+        refused_hash="1" * 64,
+        profile=(ProfileEntry(2024, AvailabilityClass.MODELLED, 2),),
+    )
+    actions = replace(
+        bars,
+        dataset_id="syn-actions",
+        kind=DatasetKind.CORPORATE_ACTION,
+        schema_version=None,
+        assessment=AssessmentStatus.OWNER_APPROVED,
+        decision_version=1,
+        mappings=("qeq-actions/1",),
+        mapping_hashes=(),
+        partitions=(),
+        first=None,
+        last=None,
+        profile=(),
+    )
+    manifest = SnapshotManifest(
+        knowledge_ceiling=at,
+        datasets=(bars,),
+        universes=(
+            SnapshotUniverse(
+                "syn-bars", None, (SnapshotYear("XNSE", 2024, Completeness.INCOMPLETE),)
+            ),
+        ),
+        references=(SnapshotReference("listing", 1, "2" * 64),),
+        unsourced_actions=0,
+    )
+    snapshot = Snapshot(
+        "3" * 64,
+        manifest,
+        at,
+        (SnapshotYearReason("syn-bars", "XNSE", 2024, "2 of 2 sessions have no complete file"),),
+        0,
+        ("pyarrow 22.0.0",),
+    )
+    rich = replace(manifest, datasets=(actions, bars), unsourced_actions=2)
+    file = SnapshotFile(
+        "3" * 64, "curated/bar_daily/syn-bars/venue=xnse/year=2024/part-b-0.parquet", "4" * 64
+    )
+    return {
+        ("qeq.data.snapshot_manifest", 1): (manifest, rich),
+        ("qeq.data.snapshot", 1): (snapshot, replace(snapshot, manifest=rich, issues=3)),
+        ("qeq.data.snapshot_file", 1): (file, replace(file, sha256="5" * 64)),
     }
 
 

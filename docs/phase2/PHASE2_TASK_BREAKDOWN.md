@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 to P2-I16 are being implemented on stacked, unmerged branches, as the owner asked on 2026-12-22. None is accepted. Section "Implementation notes" records what an increment fixed or changed |
-| Version | 0.17.0 (2026-12-22) |
+| Version | 0.18.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
@@ -368,6 +368,7 @@ flowchart LR
 | P2-I13 | DATA §8 let every action with an ex-date after day t count. Now only actions up to the **base day** count, the last day of the panel that was public at K. This follows the worked example of P2-D04 and makes DC-13 well defined; returns are the same. A dividend needs the close of the very session before the ex-date; an older close is not used in its place. Several dividends with one ex-date are added before the factor is formed. A return of capital is refused by the dividend method, because P2-D17 does not list it. Two methods refuse the same complex actions, also where only the split method runs |
 | P2-I14 | Members are listings, not instruments as DATA §4.4 said, because prices and sessions belong to a venue. The three kinds are data in one definition record instead of a class `UniverseRule`. Traded value is close × volume, because the provider's turnover may be missing for some listings. Completeness is worked out on each read from the archive or from a record with evidence; only the evidence is stored. A universe has no command of its own yet; definitions are stored through the repository until P2-I19 |
 | P2-I15 | Fixings and rates share one table layout and one file layout, `qeq-values/1`; what a number means is in the definition of its series. The interface is `fixing(base, quote, …)` instead of a pair object. The common code of bar files and value files moved to one base class; the logical hashes of bar files are unchanged. An inverse is never found by itself. No provider's publication time is assessed; a series without a stated time counts from the end of its day. Definitions are stored through the repository until P2-I19 |
+| P2-I16 | Refused days are part of the ID, which P2-D10 does not list, because they decide whether an empty cell says `REJECTED`. For that, only the last run of a batch counts now; before, an earlier run that was repeated also counted. The hashes of the reference records are in the manifest, so there is no table `snapshot_reference`. Restated values of a high-risk dataset get the label `PIT_UNVERIFIED`, because waivers do not exist yet. A rebuild repeats the recorded history step by step; actions and memberships are copied as reference data and not read again from their files. Whether a rebuild was run is not stored. The reading benchmark missed its limit once on a Windows runner (P2-I14, 2.31 s), so the encoder and the filling of the panel were made faster. The CI time limit went from 90 to 120 minutes |
 
 ## Requirement coverage
 
@@ -394,6 +395,7 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.18.0 (2026-12-22) | Implementation notes of P2-I16 |
 | 0.17.0 (2026-12-22) | Implementation notes of P2-I15 |
 | 0.16.0 (2026-12-22) | Implementation notes of P2-I14 |
 | 0.15.0 (2026-12-22) | Implementation notes of P2-I13 |

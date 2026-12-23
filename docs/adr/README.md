@@ -24,6 +24,7 @@ All ADRs are **Proposed** until the owner accepts them. By decision P1-D11 (deci
 | [ADR-0018](0018-kernel-domain-types-frozen-slotted-dataclasses.md) | Kernel domain types as frozen, slotted dataclasses | Proposed (new 2026-12-20; decision P1-D02 approved) |
 | [ADR-0019](0019-canonical-json-and-content-hashing.md) | Canonical JSON encoding and SHA-256 content hashing | Proposed (new 2026-12-20; decisions P1-D08, P1-D24, P1-D25 approved) |
 | [ADR-0020](0020-decimal-precision-and-rounding-policy.md) | Decimal precision and rounding policy for money | Proposed (new 2026-12-21; decision P1-D04 decided under the owner's delegation, not owner-approved) |
+| [ADR-0021](0021-snapshot-identity-from-logical-content.md) | Snapshot identity from logical content | Proposed (new 2026-12-23; decision P2-D10 decided under the owner's delegation, not owner-approved) |
 
 ## Template
 

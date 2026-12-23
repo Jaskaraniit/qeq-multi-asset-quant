@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import date, datetime
 from fractions import Fraction
 
-from qeq.core.errors import DataValidationError, LookAheadError
+from qeq.core.errors import DataValidationError, LookAheadError, NotFoundError
 from qeq.core.ids import ListingId
-from qeq.core.time import SessionDate, utc_instant
+from qeq.core.time import SessionDate
 from qeq.data.model.universe import (
     Universe,
     UniverseDefinition,
@@ -17,6 +17,7 @@ from qeq.data.model.universe import (
 )
 from qeq.data.pit.panel import Cell, SessionRange
 from qeq.data.pit.reader import DatasetReader
+from qeq.data.pit.selection import within
 from qeq.data.repositories import Repositories
 from qeq.data.universe.completeness import completeness
 
@@ -26,14 +27,26 @@ __all__ = ["UniverseReader"]
 class UniverseReader:
     """Implements :class:`~qeq.data.ports.UniverseSource`."""
 
-    def __init__(self, facts: Repositories, bars: Callable[[str], DatasetReader]) -> None:
-        """``bars`` opens the reader of a dataset, for universes that follow a rule."""
+    def __init__(
+        self,
+        facts: Repositories,
+        bars: Callable[[str], DatasetReader],
+        until: datetime | None = None,
+        names: Collection[str] | None = None,
+    ) -> None:
+        """``bars`` opens the reader of a dataset, for universes that follow a rule. In a
+        snapshot, ``until`` ends the knowledge times and ``names`` are its universes."""
         self._facts = facts
         self._bars = bars
+        self._until, self._names = until, names
 
     def members(self, universe_id: str, on: date, *, as_of: datetime) -> Universe:
         """The members on ``on`` as known at ``as_of``."""
-        universe, as_of = self._facts.universes.definition(universe_id), utc_instant(as_of)
+        if self._names is not None and universe_id not in self._names:
+            raise NotFoundError(
+                f"the snapshot has no universe {universe_id}", details={"reason": "universe"}
+            )
+        universe, as_of = self._facts.universes.definition(universe_id), within(as_of, self._until)
         years = {on.year}
         if universe.kind is UniverseKind.IMPORTED:
             # A list may leave out that a member was delisted; the listing itself says so.

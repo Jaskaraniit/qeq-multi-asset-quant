@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import date
 from typing import Any
+from uuid import UUID
 
 import pytest
+from pipeline import MovingClock, memory_store, utc
 
 from qeq.core.errors import DomainValidationError
+from qeq.core.ids import ListingId
 from qeq.data.model.quality import Finding
+from qeq.data.validate import Validated
 from qeq.schema_catalog import instances
 
 
@@ -37,3 +42,22 @@ def test_records_check_themselves(schema: str, change: dict[str, Any], reason: s
 def test_a_finding_names_a_rule_version_and_a_reason(rule: Any, text: str) -> None:
     with pytest.raises(DomainValidationError):
         Finding(rule, text)
+
+
+def test_only_the_last_run_of_a_batch_says_which_days_were_refused() -> None:
+    """A run that was repeated, for example with a corrected calendar, was replaced."""
+    records = instances()
+    report: Any = records[("qeq.data.batch_report", 1)][0]
+    refused: Any = records[("qeq.data.row_rejection", 1)][0]
+    listing = ListingId(UUID(int=0x019B76DA_A800_7000_8000_000000000001))
+    first, second, day = replace(report, attempt=1), replace(report, attempt=2), date(2024, 6, 14)
+    refused = replace(
+        refused, batch_id=report.batch_id, attempt=1, listing_id=listing, session_date=day
+    )
+    store = memory_store(MovingClock(utc("2026-12-22T09:00:00")))
+    with store.unit_of_work() as unit:
+        unit.quality.add(Validated(first, (), (refused,), ()))
+        assert unit.quality.rejected_days(listing, {report.batch_id}) == {day}
+        assert unit.quality.rejected_days(listing, set()) == frozenset()
+        unit.quality.add(Validated(second, (), (), ()))
+        assert unit.quality.rejected_days(listing, {report.batch_id}) == frozenset()

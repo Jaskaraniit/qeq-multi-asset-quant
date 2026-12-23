@@ -9,7 +9,7 @@ once it existed at the venue (BT §4.1), and never before.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Final
@@ -31,7 +31,7 @@ from qeq.data.model.corporate_actions import CorporateAction
 from qeq.data.model.curated import CuratedFile
 from qeq.data.pit.bars import column, visible_rows
 from qeq.data.pit.panel import BarPanel, Cell, SessionRange
-from qeq.data.pit.selection import known_at
+from qeq.data.pit.selection import known_at, within
 from qeq.data.ports import CuratedStore
 from qeq.data.repositories import Repositories
 
@@ -54,8 +54,10 @@ class DatasetReader:
         dataset_id: str,
         files: Sequence[CuratedFile] | None = None,
         snapshot_id: str | None = None,
+        until: datetime | None = None,
     ) -> None:
-        """``files`` are the curated files that count; by default all that are registered."""
+        """``files`` are the curated files that count; by default all that are registered.
+        ``until`` is the latest knowledge time that may be asked about."""
         self._facts = facts
         self._store = store
         self._dataset = facts.datasets.declaration(dataset_id)
@@ -65,6 +67,7 @@ class DatasetReader:
         self._calendars: dict[tuple[str, datetime], VersionedCalendar] = {}
         self.dataset_id = dataset_id
         self.snapshot_id = snapshot_id
+        self._until = until
         #: Bars that decision views returned, by availability class (DATA §5.2.4).
         self.reads: Counter[AvailabilityClass] = Counter()
 
@@ -79,26 +82,32 @@ class DatasetReader:
     ) -> BarPanel:
         """The bars of ``listings`` as known at ``as_of``. The days are those on which a
         venue of these listings had a session, as far as was known then."""
-        panel = self._panel(tuple(listings), sessions, utc_instant(as_of), tuple(fields))
+        panel = self._panel(tuple(listings), sessions, self._at(as_of), tuple(fields))
         self.reads.update(panel.profile)
         return panel
 
     def listing(self, listing_id: ListingId, *, as_of: datetime) -> Listing | None:
         """The listing as known then: an end that was not announced is not there."""
-        return self._facts.listings.as_of(listing_id, as_of)
+        return self._facts.listings.as_of(listing_id, self._at(as_of))
 
     def identifiers(
         self, instrument_id: InstrumentId, *, as_of: datetime
     ) -> tuple[InstrumentIdentifier, ...]:
-        return self._facts.instruments.identifiers_as_of(instrument_id, as_of)
+        return self._facts.instruments.identifiers_as_of(instrument_id, self._at(as_of))
 
     def corporate_actions(
         self, instrument_id: InstrumentId, *, as_of: datetime
     ) -> tuple[CorporateAction, ...]:
-        return self._facts.actions.for_instrument(instrument_id, as_of)
+        return self._facts.actions.for_instrument(instrument_id, self._at(as_of))
 
     def calendar(self, mic: str, *, as_of: datetime) -> VersionedCalendar:
-        key = (mic, utc_instant(as_of))
+        return self._calendar(mic, self._at(as_of))
+
+    def _at(self, as_of: datetime) -> datetime:
+        return within(as_of, self._until)
+
+    def _calendar(self, mic: str, as_of: datetime) -> VersionedCalendar:
+        key = (mic, as_of)
         if key not in self._calendars:
             self._calendars[key] = self._facts.calendars.calendar_as_of(mic.lower(), as_of)
         return self._calendars[key]
@@ -131,14 +140,22 @@ class DatasetReader:
     ) -> tuple[ListingId, ...]:
         """The listings of ``venues`` that have a visible row in the range, ended ones
         included."""
-        table, chosen = self._rows(set(venues), None, sessions, utc_instant(as_of))
+        table, chosen = self._rows(set(venues), None, sessions, self._at(as_of))
         names = column(table, "listing_id").take(pa.array(chosen, pa.int64())).unique()
         return tuple(sorted(ListingId.from_str(name) for name in names.to_pylist()))
 
     # -- the execution view
     def execution(self, listings: Sequence[ListingId], sessions: SessionRange) -> ExecutionView:
         """What fill models may read, each field from the moment it existed."""
-        return ExecutionView(self, self._panel(tuple(listings), sessions, _NOW, VALUES))
+        # The newest listings and calendars that are stored, which no decision may see.
+        ids = tuple(listings)
+        venues = {
+            i: history[-1].record.exchange.mic
+            for i, history in self._facts.listings.histories(ids).items()
+        }
+        calendars = {mic: self._calendar(mic, _NOW) for mic in sorted(set(venues.values()))}
+        panel = self._panel(ids, sessions, _NOW, VALUES)
+        return ExecutionView(panel, venues, calendars, self._until)
 
     # -- both
     def _panel(
@@ -153,7 +170,7 @@ class DatasetReader:
         histories = self._facts.listings.histories(listings)
         # The venue of a listing never changes, so its latest record may say it.
         venues = {i: history[-1].record.exchange.mic for i, history in histories.items()}
-        calendars = {mic: self.calendar(mic, as_of=as_of) for mic in sorted(set(venues.values()))}
+        calendars = {mic: self._calendar(mic, as_of) for mic in sorted(set(venues.values()))}
         span = (SessionDate(sessions.first), SessionDate(sessions.last))
         open_days = {mic: {s.value for s in c.sessions(*span)} for mic, c in calendars.items()}
         days = tuple(sorted(set().union(*open_days.values())))
@@ -288,16 +305,17 @@ def _filled(
     active = _numpy(column(table, "status"))[chosen] == RowStatus.ACTIVE
     status[rows[counts & ~active], columns[counts & ~active]] = Cell.WITHDRAWN
     taken = counts & active
-    source, cells = chosen[taken], (rows[taken], columns[taken])
-    status[cells] = Cell.PRESENT
-    availability[cells] = _numpy(column(table, "availability_class"))[source]
+    # One number for each cell: much faster than a row and a column for each value.
+    source, cells = chosen[taken], (rows * len(days) + columns)[taken]
+    status.reshape(-1)[cells] = Cell.PRESENT
+    availability.reshape(-1)[cells] = _numpy(column(table, "availability_class"))[source]
     for name in fields:
         held = column(table, name)
         raw = np.frombuffer(held.buffers()[1], np.int64, 2 * len(held), 16 * held.offset)
-        words[name][cells] = raw.reshape(-1, 2)[source]
-        present[name][cells] = True
+        words[name].reshape(-1, 2)[cells] = raw.reshape(-1, 2).take(source, axis=0)
+        present[name].reshape(-1)[cells] = True
         if held.null_count:
-            present[name][cells] = _numpy(held.is_valid())[source]
+            present[name].reshape(-1)[cells] = _numpy(held.is_valid())[source]
             words[name][~present[name]] = 0
     codes = column(table, "currency")
     starts = np.flatnonzero(np.append(True, rows[1:] != rows[:-1]))  # ordered by listing
@@ -313,28 +331,34 @@ def _numpy(held: Any) -> Any:
 class ExecutionView:
     """Prices for fill models. A read before the field existed raises ``LookAheadError``."""
 
-    def __init__(self, reader: DatasetReader, panel: BarPanel) -> None:
-        self._reader = reader
-        self._panel = panel
+    def __init__(
+        self,
+        panel: BarPanel,
+        venues: Mapping[ListingId, str],
+        calendars: Mapping[str, VersionedCalendar],
+        until: datetime | None = None,
+    ) -> None:
+        self._panel, self._venues, self._calendars = panel, venues, calendars
+        self._until = until
         self._rows = {listing_id: row for row, listing_id in enumerate(panel.listings)}
         self._days = {day: position for position, day in enumerate(panel.days)}
 
     def field(self, listing_id: ListingId, day: date, name: str, *, at: datetime) -> Decimal | Cell:
         """The exact value of ``name`` in the session of ``day``, or why there is none."""
-        listing = self._reader.listing(listing_id, as_of=_NOW)
-        if listing_id not in self._rows or listing is None:
+        at = within(at, self._until)
+        if listing_id not in self._rows:
             raise NotFoundError("the listing is not part of this view", details={"reason": "range"})
         if day not in self._days:
             return Cell.NOT_A_SESSION
         row, position = self._rows[listing_id], self._days[day]
-        calendar = self._reader.calendar(listing.exchange.mic, as_of=_NOW)
+        calendar = self._calendars[self._venues[listing_id]]
         if not calendar.is_session(SessionDate(day)):
             return Cell.NOT_A_SESSION
         session = SessionDate(day)
         exists = (
             calendar.session_open(session) if name == "open" else calendar.session_close(session)
         )
-        if utc_instant(at) < exists:
+        if at < exists:
             raise LookAheadError(
                 f"{name} of {day.isoformat()} did not exist yet",
                 details={"field": name, "day": day.isoformat(), "exists_at": exists.isoformat()},

@@ -131,7 +131,7 @@ Decisions needed **before P1-I01**: P1-D01, P1-D09, P1-D13, P1-D14.
 - **Recommendation.** JSON files under `tests/golden/cases/`. They are read by the standard library, decimals are kept as exact strings, and there is no extra dependency. Each case carries `provenance` and `status` fields (`proposed` or `verified`). TESTING §4.1 allows YAML or JSON; this chooses JSON.
 
 ### 3.11 P1-D11 — ADR statuses
-- **Context.** All 20 ADRs are **Proposed** (ADR-0018 and ADR-0019, added by P1-I05 and P1-I06, record the approved decisions P1-D02 and P1-D08; ADR-0020, added by P1-I08, records P1-D04, decided under delegation). The owner's acceptance of Phase 0 did not explicitly change their status (`PHASE0_OWNER_DECISIONS.md` §7).
+- **Context.** All ADRs of Phase 0 and Phase 1 (ADR-0001 to ADR-0020) are **Proposed** (ADR-0018 and ADR-0019, added by P1-I05 and P1-I06, record the approved decisions P1-D02 and P1-D08; ADR-0020, added by P1-I08, records P1-D04, decided under delegation). The owner's acceptance of Phase 0 did not explicitly change their status (`PHASE0_OWNER_DECISIONS.md` §7).
 - **Options.**
   - (a) Mark all ADRs Accepted now, as part of Phase 0.
   - (b) Accept each ADR when the phase that implements it is accepted.
@@ -408,7 +408,7 @@ The owner delegated P1-D11 and wrote: "Do not mark an ADR accepted merely becaus
 
 - **P1-D11: option (b) of §3.11.**
   - An ADR becomes Accepted when the owner accepts the phase that implements it.
-  - Phase 1 has not been accepted by the owner, so all 20 ADRs remain **Proposed**. That includes ADR-0018 to ADR-0020 and the ADR-0017 amendment.
+  - Phase 1 has not been accepted by the owner, so all ADRs remain **Proposed**. That includes ADR-0018 to ADR-0020 and the ADR-0017 amendment.
   - The implementer never changes an ADR's status to Accepted.
 - **P1-D34: reproducibility and evidence details.**
   - **Cross-OS comparison.** Each platform compares its hash report with one committed baseline (`tests/golden/hash_report.json`), rather than with the other platform's artifact in a second CI job. Two platforms equal to the same bytes are equal to each other, and this needs no further pinned third-party action.

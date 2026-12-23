@@ -380,6 +380,32 @@ _file = fact_table(
     schema="catalog",
 )
 Index(None, _file.c.dataset_id, _file.c.venue, _file.c.year)
+_snapshot = fact_table(
+    "snapshot",
+    ("snapshot_id",),
+    _text("snapshot_id"),
+    Column("knowledge_ceiling", DateTime(timezone=True), nullable=False),
+    Column("recorded_ceiling", DateTime(timezone=True), nullable=False),
+    _text("completeness"),
+    schema="catalog",
+)
+#: Both keys are written once, so the revision is always 1. A file in use cannot go.
+_snapshot_file = fact_table(
+    "snapshot_file",
+    ("snapshot_id", "path"),
+    _text("snapshot_id"),
+    _text("path"),
+    _text("sha256"),
+    schema="catalog",
+)
+_snapshot_file.append_constraint(
+    ForeignKeyConstraint(
+        ["snapshot_id", "revision"], [_snapshot.c.snapshot_id, _snapshot.c.revision]
+    )
+)
+_snapshot_file.append_constraint(
+    ForeignKeyConstraint(["path", "revision"], [_file.c.path, _file.c.revision])
+)
 fact_table(
     "batch_report",
     ("batch_id", "attempt"),

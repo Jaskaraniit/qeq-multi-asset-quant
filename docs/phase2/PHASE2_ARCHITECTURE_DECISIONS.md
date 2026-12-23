@@ -573,7 +573,7 @@ Other NSE stocks keep the 30-minute average, so the rule also depends on the sto
 | DATA §5.2.1 | Availability rule per dataset; 30 minutes is only a lower bound | P2-D12 | P2-I05 |
 | DATA §5.2.3, ROADMAP P2, ADR-0005 | OD-029's approval is needed before authoritative use of each dataset | P2-D15 | **Done in this pull request** |
 | DATA §5.3 | Correction causes | P2-D06 | P2-I10 |
-| DATA §5.4 | Snapshot identity from logical partition hashes; determinism separated from completeness, checks and approval | P2-D10 | P2-I16 |
+| DATA §5.4 | Snapshot identity from logical partition hashes; determinism separated from completeness, checks and approval | P2-D10 | P2-I16 (**done**; new ADR-0021) |
 | DATA §6.1, §6.2, §7 | A batch may hold several raw files; adapters split into decoder and transport; rule scope and rejection threshold | P2-D14, D16, D23 | P2-I06, I08, I09 |
 | TECH §2 | PostgreSQL 17; pandas and DuckDB not in Phase 2 | P2-D07, D20 | P2-I01 (**done**) |
 | TESTING §3, §11 | Integration tests on Windows and Linux on every pull request | P2-D08 | P2-I01 (**done**) |

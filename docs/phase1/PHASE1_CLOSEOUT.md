@@ -56,7 +56,7 @@
 - **Owner-approved, 2026-12-20:** P1-D01, P1-D02, P1-D05, P1-D08 to P1-D10, P1-D13 to P1-D16 and P1-D17 to P1-D25.
 - **Decided by the implementer under the owner's delegation, 2026-12-21 (not owner approvals; the owner should review them):** P1-D03, P1-D04, P1-D06, P1-D07, P1-D11, P1-D12 and P1-D26 to P1-D34.
   - P1-D04 is stricter than first proposed: every lossy decimal signal is trapped.
-  - P1-D11 keeps all 20 ADRs Proposed.
+  - P1-D11 keeps all ADRs Proposed.
 
 Details are in `PHASE1_ARCHITECTURE_DECISIONS.md`, sections 2 and 3.20 to 3.29.
 

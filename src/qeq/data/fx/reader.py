@@ -15,12 +15,11 @@ from decimal import Context, Decimal
 from qeq.core.enums import AvailabilityClass
 from qeq.core.errors import DataValidationError, NotFoundError
 from qeq.core.money import MAX_DIGITS, FxRate, Money, Rounding, builtin_currency
-from qeq.core.time import utc_instant
 from qeq.data.model.bar_table import RowStatus
 from qeq.data.model.curated import CuratedFile
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.model.rates import SeriesDefinition, SeriesKind, SeriesUnit, StoredValue, ValueTable
-from qeq.data.pit.selection import Revision, known_at
+from qeq.data.pit.selection import Revision, known_at, within
 from qeq.data.ports import ValueStore
 from qeq.data.repositories import Repositories
 
@@ -142,8 +141,11 @@ class _Values:
         store: ValueStore,
         dataset_id: str,
         files: Sequence[CuratedFile] | None = None,
+        until: datetime | None = None,
     ) -> None:
-        """``files`` are those that count; by default all that are registered."""
+        """``files`` are those that count; by default all that are registered. ``until`` is
+        the latest knowledge time that may be asked about."""
+        self._until = until
         self._facts = facts
         self._store = store
         self._files = facts.curated.of_dataset(dataset_id) if files is None else tuple(files)
@@ -168,7 +170,7 @@ class _Values:
 
     def _latest(self, series: SeriesDefinition, as_of: datetime, max_age: timedelta) -> StoredValue:
         """The newest day with a value that was public at ``as_of``."""
-        as_of = utc_instant(as_of)
+        as_of = within(as_of, self._until)
         if max_age < timedelta(0):
             raise DataValidationError("max_age is not negative", details={"reason": "max_age"})
         for _, revisions in sorted(self._observations(series.series_id).items(), reverse=True):

@@ -14,7 +14,7 @@ from qeq.data.model.dataset import Delisted
 from qeq.data.model.universe import Completeness, UniverseDefinition, UniverseKind
 from qeq.data.repositories import Repositories
 
-__all__ = ["completeness"]
+__all__ = ["completeness", "of_bars"]
 
 type Verdict = tuple[Completeness, str]
 
@@ -24,7 +24,7 @@ def completeness(
 ) -> Verdict:
     """The value and the reason for it."""
     if universe.kind is not UniverseKind.IMPORTED:
-        return _of_bars(facts, universe.dataset_id, venue, year)
+        return of_bars(facts, universe.dataset_id, venue, year)
     if universe.whole_market:
         missing = _missing(facts, universe.universe_id, venue, year)
         if missing:
@@ -56,7 +56,7 @@ def _missing(facts: Repositories, universe_id: str, venue: str, year: int) -> li
     )
 
 
-def _of_bars(facts: Repositories, dataset_id: str, venue: str, year: int) -> Verdict:
+def of_bars(facts: Repositories, dataset_id: str, venue: str, year: int) -> Verdict:
     """Of a rule over bars: whether the archive holds a whole-market file for each session."""
     dataset = facts.datasets.declaration(dataset_id)
     if facts.datasets.provider(dataset.provider).delisted is Delisted.EXCLUDED:

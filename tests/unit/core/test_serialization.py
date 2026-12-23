@@ -724,3 +724,17 @@ def test_property_integer_round_trip(value: int) -> None:
 @given(st.floats(allow_nan=False, allow_infinity=False))
 def test_property_analytics_floats_round_trip_through_repr(value: float) -> None:
     assert float(analytics_bytes(value)) == value
+
+
+@given(st.text(st.characters(exclude_categories=()) | st.sampled_from('"\\\b\t\n\f\r\x00\x1f\x7f')))
+def test_the_short_cut_for_plain_text_changes_no_byte(text: str) -> None:
+    """Text without a special character is written in one step. The rule, character by
+    character (ADR-0019), must give the same."""
+    short = {'"': '\\"', "\\": "\\\\", "\b": "\\b", "\t": "\\t", "\n": "\\n"}
+    short |= {"\f": "\\f", "\r": "\\r"}
+    if any(0xD800 <= ord(c) <= 0xDFFF for c in text):
+        with pytest.raises(DomainValidationError):
+            canonical_bytes(text)
+        return
+    expected = "".join(short.get(c) or (f"\\u{ord(c):04x}" if c < " " else c) for c in text)
+    assert canonical_bytes(text) == f'"{expected}"'.encode()

@@ -19,21 +19,10 @@ from qeq.core.errors import ConflictError, DomainValidationError
 from qeq.core.ports import Clock
 from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import SystemClock
-from qeq.data.batches import BATCH_KINDS
-from qeq.data.calendars.repository import CALENDAR_KINDS
-from qeq.data.corporate_actions.repository import CORPORATE_ACTION_KINDS
-from qeq.data.curated import CURATED_KINDS
-from qeq.data.datasets import DATASET_KINDS
 from qeq.data.facts import Column, FactKind, check_exclusive, many_numbered, numbered
-from qeq.data.fx.series import SERIES_KINDS
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.pit.selection import Revision
-from qeq.data.quality import QUALITY_KINDS
-from qeq.data.reference import (
-    REFERENCE_KINDS,
-)
-from qeq.data.repositories import Repositories
-from qeq.data.universe.repository import UNIVERSE_KINDS
+from qeq.data.repositories import FACT_KINDS, Repositories
 
 __all__ = ["MemoryStore", "MemoryUnitOfWork"]
 
@@ -53,17 +42,7 @@ class MemoryStore:
     """Committed data, shared by the units of work made from it."""
 
     def __init__(self, registry: SchemaRegistry, clock: Clock | None = None) -> None:
-        for kind in (
-            *REFERENCE_KINDS,
-            *CALENDAR_KINDS,
-            *DATASET_KINDS,
-            *BATCH_KINDS,
-            *CURATED_KINDS,
-            *QUALITY_KINDS,
-            *CORPORATE_ACTION_KINDS,
-            *UNIVERSE_KINDS,
-            *SERIES_KINDS,
-        ):
+        for kind in FACT_KINDS:
             if not registry.is_registered(kind.schema, kind.version):
                 raise DomainValidationError(
                     "registry",

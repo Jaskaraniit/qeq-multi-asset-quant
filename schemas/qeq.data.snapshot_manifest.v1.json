@@ -1,0 +1,287 @@
+{
+  "$id": "qeq:qeq.data.snapshot_manifest:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "datasets": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "assessment": {
+                "type": "string"
+              },
+              "assessment_hash": {
+                "type": "string"
+              },
+              "assessment_version": {
+                "type": "integer"
+              },
+              "availability_rule": {
+                "type": "string"
+              },
+              "availability_rule_hash": {
+                "type": "string"
+              },
+              "dataset_id": {
+                "type": "string"
+              },
+              "decision_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "declaration_hash": {
+                "type": "string"
+              },
+              "declaration_version": {
+                "type": "integer"
+              },
+              "declarations_used": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "first": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "kind": {
+                "type": "string"
+              },
+              "last": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "mapping_hashes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "mappings": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "partitions": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "content": {
+                      "type": "string"
+                    },
+                    "rows": {
+                      "type": "integer"
+                    },
+                    "venue": {
+                      "type": "string"
+                    },
+                    "year": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "content",
+                    "rows",
+                    "venue",
+                    "year"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "profile": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "availability_class": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "integer"
+                    },
+                    "year": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "availability_class",
+                    "values",
+                    "year"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "provider_hash": {
+                "type": "string"
+              },
+              "raw": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "refused": {
+                "type": "integer"
+              },
+              "refused_hash": {
+                "type": "string"
+              },
+              "revision_basis": {
+                "type": "string"
+              },
+              "risk": {
+                "type": "string"
+              },
+              "rule_sets": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "schema_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "assessment",
+              "assessment_hash",
+              "assessment_version",
+              "availability_rule",
+              "availability_rule_hash",
+              "dataset_id",
+              "decision_version",
+              "declaration_hash",
+              "declaration_version",
+              "declarations_used",
+              "first",
+              "kind",
+              "last",
+              "mapping_hashes",
+              "mappings",
+              "partitions",
+              "profile",
+              "provider_hash",
+              "raw",
+              "refused",
+              "refused_hash",
+              "revision_basis",
+              "risk",
+              "rule_sets",
+              "schema_version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "knowledge_ceiling": {
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "revisions": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "content",
+              "kind",
+              "revisions"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "universes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "null"
+              },
+              "years": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "completeness": {
+                      "type": "string"
+                    },
+                    "venue": {
+                      "type": "string"
+                    },
+                    "year": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "completeness",
+                    "venue",
+                    "year"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "version",
+              "years"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "unsourced_actions": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "datasets",
+        "knowledge_ceiling",
+        "references",
+        "universes",
+        "unsourced_actions"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.snapshot_manifest"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.snapshot_manifest v1",
+  "type": "object"
+}
