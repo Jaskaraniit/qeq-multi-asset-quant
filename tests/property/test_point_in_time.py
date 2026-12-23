@@ -253,7 +253,7 @@ def _by_recording(table: BarTable, as_of: datetime, wanted: Any = None) -> Any:
     return visible_rows(table, NOW, wanted)
 
 
-def _today(self: DatasetReader, mic: str, *, as_of: datetime) -> VersionedCalendar:
+def _today(self: DatasetReader, mic: str, as_of: datetime) -> VersionedCalendar:
     """Wrong: the calendar as it is known now."""
     return self._facts.calendars.get(mic.lower())
 
@@ -273,7 +273,7 @@ def _latest_record[T](revisions: Sequence[Revision[T]], as_of: datetime) -> Revi
     [
         ("qeq.data.pit.reader.visible_rows", _highest_revision),
         ("qeq.data.pit.reader.visible_rows", _by_recording),
-        ("qeq.data.pit.reader.DatasetReader.calendar", _today),
+        ("qeq.data.pit.reader.DatasetReader._calendar", _today),
         ("qeq.data.pit.reader.DatasetReader._expected", _no_lag),
         ("qeq.data.pit.reader.known_at", _latest_record),
     ],

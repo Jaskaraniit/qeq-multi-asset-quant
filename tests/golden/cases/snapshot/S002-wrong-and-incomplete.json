@@ -1,0 +1,190 @@
+{
+  "id": "S002-wrong-and-incomplete",
+  "description": "Control: a price wrong by a factor of ten and a missing year still give a stable ID, and keep their labels",
+  "inputs": {
+    "manifest": {
+      "data": {
+        "datasets": [
+          {
+            "assessment": "proposed",
+            "assessment_hash": "dc8441f9bf85264ab44f6651c7f8392eeca2f7af57cc176e3ebe721c1c5d1b57",
+            "assessment_version": 1,
+            "availability_rule": "syn-eod/1",
+            "availability_rule_hash": "54be372e04c43a2f07d4d179119842ac4dea955c509aba64bbc56865892b80cc",
+            "dataset_id": "syn-bars",
+            "decision_version": null,
+            "declaration_hash": "69a82383b192c56665566e7e116e5244976fb1113b5aa79ac0f7f47316f4f79b",
+            "declaration_version": 1,
+            "declarations_used": [
+              1
+            ],
+            "first": "2024-06-03",
+            "kind": "bar_daily",
+            "last": "2026-06-05",
+            "mapping_hashes": [
+              "927dca69757d7e2fa87d6c76f073d83df4859ea07031c0be27199a284c8f8f37"
+            ],
+            "mappings": [
+              "syn/1"
+            ],
+            "partitions": [
+              {
+                "content": "5477f23d4f11eb0b3b4d7d5da003b81c6b167a129d4d6fb68b5df9efad717693",
+                "rows": 3,
+                "venue": "XNSE",
+                "year": 2024
+              },
+              {
+                "content": "50f7df2b2746c9816b062328b7abb8381d993ef45b549168f7c5597fd886fa21",
+                "rows": 3,
+                "venue": "XNSE",
+                "year": 2026
+              }
+            ],
+            "profile": [
+              {
+                "availability_class": "modelled",
+                "values": 3,
+                "year": 2024
+              },
+              {
+                "availability_class": "modelled",
+                "values": 3,
+                "year": 2026
+              }
+            ],
+            "provider_hash": "9af286a6656c76416ecd8379295f17334800138026cc3b37384e8baf03de9f75",
+            "raw": [
+              "517584e7f500fda3a9a328145b8154bb35385b0596a2751be6f799516b869a14",
+              "b113fe7285bf32a2828120e5dd0693974c24d3520a0edcc0063c84ddc9606f2e"
+            ],
+            "refused": 0,
+            "refused_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "revision_basis": "latest_only",
+            "risk": "low",
+            "rule_sets": [
+              "blocking/1"
+            ],
+            "schema_version": 1
+          }
+        ],
+        "knowledge_ceiling": "2026-12-24T00:00:00.000000Z",
+        "references": [
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "action_reference",
+            "revisions": 0
+          },
+          {
+            "content": "978dd7bfb12f2d3457c006f8be8f8eeed4c5a47c9883e58c08c026ec31d2a833",
+            "kind": "closing_price_rule",
+            "revisions": 4
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "contract_spec",
+            "revisions": 0
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "corporate_action",
+            "revisions": 0
+          },
+          {
+            "content": "b1aae01a16633385408306a7c2d2cea8f0d971fdca54c189fc9c03ccb34efd0a",
+            "kind": "instrument",
+            "revisions": 2
+          },
+          {
+            "content": "bb3d8ab9a338135d39685d3f157a42ef1f8ec3f4823dd6ac0aa642383563bea1",
+            "kind": "instrument_identifier",
+            "revisions": 1
+          },
+          {
+            "content": "914466029628148d599342ce518c392bb0f5db144b9124545a78dc06b82da78a",
+            "kind": "listing",
+            "revisions": 2
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "series",
+            "revisions": 0
+          },
+          {
+            "content": "3888f6a2d7e1f9e7ae24ff31fcdc025f19b7689c0eee9c2f6e84ad4b27eb1269",
+            "kind": "session",
+            "revisions": 913
+          },
+          {
+            "content": "4b2b39a2cb2a7caaffeaa26631a95a1b229140c24f6680fdc8a81bdfbce67779",
+            "kind": "trading_calendar",
+            "revisions": 1
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "trading_group_member",
+            "revisions": 0
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "universe",
+            "revisions": 0
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "universe_completeness",
+            "revisions": 0
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "universe_member",
+            "revisions": 0
+          }
+        ],
+        "universes": [
+          {
+            "name": "syn-bars",
+            "version": null,
+            "years": [
+              {
+                "completeness": "incomplete",
+                "venue": "XNSE",
+                "year": 2024
+              },
+              {
+                "completeness": "incomplete",
+                "venue": "XNSE",
+                "year": 2025
+              },
+              {
+                "completeness": "incomplete",
+                "venue": "XNSE",
+                "year": 2026
+              }
+            ]
+          }
+        ],
+        "unsourced_actions": 0
+      },
+      "schema": "qeq.data.snapshot_manifest",
+      "schema_version": 1
+    }
+  },
+  "expected": {
+    "snapshot_id": "71d67ea30b6b80d3148a582d2e4f602020414ccc0128192a2dcd683bcc7a3a20",
+    "labels": [
+      "ASSESSMENT_PENDING",
+      "UNIVERSE_INCOMPLETE",
+      "MODELLED_AVAILABILITY",
+      "RESTATED_HISTORY"
+    ],
+    "reasons": [
+      "2024: 246 of 249 sessions have no complete file",
+      "2025: syn-bars has no bars at all",
+      "2026: 237 of 240 sessions have no complete file"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "The snapshot ID is SHA-256 (hashlib) over the manifest below, written by Python's json module with sorted keys and compact separators; no qeq code. The hashes inside the manifest were produced by the program. Labels follow DATA_ARCHITECTURE section 5.2.4; the counts of sessions are those of the calendar seed.",
+  "status": "proposed"
+}

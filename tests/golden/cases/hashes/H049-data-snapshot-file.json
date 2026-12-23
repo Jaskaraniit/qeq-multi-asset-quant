@@ -1,0 +1,15 @@
+{
+  "id": "H049-data-snapshot-file",
+  "description": "Canonical instance of qeq.data.snapshot_file v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.snapshot_file",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"path\":\"curated/bar_daily/syn-bars/venue=xnse/year=2024/part-b-0.parquet\",\"sha256\":\"4444444444444444444444444444444444444444444444444444444444444444\",\"snapshot_id\":\"3333333333333333333333333333333333333333333333333333333333333333\"},\"schema\":\"qeq.data.snapshot_file\",\"schema_version\":1}",
+    "sha256": "a786d1fb86a72f28bda494661e77ff4f6cd4e1cb1367432b3eaad5719f596680"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

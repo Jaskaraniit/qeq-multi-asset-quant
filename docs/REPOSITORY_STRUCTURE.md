@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19). P1-I02 created the top-level packages (empty) and enforces contracts C1–C5, C7 and C9 (§4); C6 is deferred to P10 |
-| Version | 0.17.0 (2026-12-22) — `qeq.data.fx` (P2-I15); 0.16.0 (2026-12-22) — Universes (P2-I14); 0.15.0 (2026-12-22) — Price adjustment (P2-I13); 0.14.0 (2026-12-22) — Point-in-time reader; §4: contract C12 (P2-I12); 0.13.0 (2026-12-22) — Corporate-action repository, fact files, statistical rules, quality report (P2-I11); 0.12.0 (2026-12-22) — `app/market_data/ingest.py`, `data/ingest/revisions.py`, `data/lineage.py`, `tests/e2e/` (P2-I10); 0.11.0 (2026-12-22) — §3: modules of P2-I09; 0.10.0 (2026-12-22) — §3: modules of P2-I08; 0.9.0 (2026-12-22) — §3: modules of P2-I07; §4: contract `C11-arrow`; 0.8.0 (2026-12-22) — §3: modules of P2-I06; 0.7.0 (2026-12-22) — §3: modules of P2-I05; 0.6.0 (2026-12-22) — §3: modules of P2-I04; 0.5.0 (2026-12-22) — §3: modules of P2-I03; 0.4.0 (2026-12-22) — P2-I01: `infra/db/`, `migrations/`, `alembic.ini`, `deploy/compose/postgres.yml`, `tests/integration/`; contract C11; 0.3.15 (2026-12-21) — P1-I16: `docs/onboarding/`, `tools/hash_report.py`, `tests/golden/hash_report.json`, `evidence/` (ignored); 0.3.14 — P1-I15: `data/ports.py`, `infra/memory/store.py`, `tests/contracts/persistence/`; 0.3.13 — P1-I14: `schemas/`, `tools/export_schemas.py`, `qeq/schema_catalog.py`, golden `hashes`; 0.3.12 — P1-I13: §3 `core/codecs.py`, `core/enums.py`, `execution/orders.py`, `accounting/positions.py`; 0.3.11 — P1-I12: §3 `data/model/`; 0.3.10 — P1-I11: §3 `assets/equity.py`, `assets/etf.py`; 0.3.9 — P1-I10: §3 `core/enums.py`, `assets/base.py`, `assets/instrument.py`; §6 `tests/fixtures/specs/`, golden `assets` cases; 0.3.8 — P1-I09: §3 `core/quantity.py`, `core/analytics.py`; §6 FLOAT-BOUNDARY; 0.3.7 — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.18.0 (2026-12-22) — §3: snapshot modules (P2-I16); 0.17.0 (2026-12-22) — `qeq.data.fx` (P2-I15); 0.16.0 (2026-12-22) — Universes (P2-I14); 0.15.0 (2026-12-22) — Price adjustment (P2-I13); 0.14.0 (2026-12-22) — Point-in-time reader; §4: contract C12 (P2-I12); 0.13.0 (2026-12-22) — Corporate-action repository, fact files, statistical rules, quality report (P2-I11); 0.12.0 (2026-12-22) — `app/market_data/ingest.py`, `data/ingest/revisions.py`, `data/lineage.py`, `tests/e2e/` (P2-I10); 0.11.0 (2026-12-22) — §3: modules of P2-I09; 0.10.0 (2026-12-22) — §3: modules of P2-I08; 0.9.0 (2026-12-22) — §3: modules of P2-I07; §4: contract `C11-arrow`; 0.8.0 (2026-12-22) — §3: modules of P2-I06; 0.7.0 (2026-12-22) — §3: modules of P2-I05; 0.6.0 (2026-12-22) — §3: modules of P2-I04; 0.5.0 (2026-12-22) — §3: modules of P2-I03; 0.4.0 (2026-12-22) — P2-I01: `infra/db/`, `migrations/`, `alembic.ini`, `deploy/compose/postgres.yml`, `tests/integration/`; contract C11; 0.3.15 (2026-12-21) — P1-I16: `docs/onboarding/`, `tools/hash_report.py`, `tests/golden/hash_report.json`, `evidence/` (ignored); 0.3.14 — P1-I15: `data/ports.py`, `infra/memory/store.py`, `tests/contracts/persistence/`; 0.3.13 — P1-I14: `schemas/`, `tools/export_schemas.py`, `qeq/schema_catalog.py`, golden `hashes`; 0.3.12 — P1-I13: §3 `core/codecs.py`, `core/enums.py`, `execution/orders.py`, `accounting/positions.py`; 0.3.11 — P1-I12: §3 `data/model/`; 0.3.10 — P1-I11: §3 `assets/equity.py`, `assets/etf.py`; 0.3.9 — P1-I10: §3 `core/enums.py`, `assets/base.py`, `assets/instrument.py`; §6 `tests/fixtures/specs/`, golden `assets` cases; 0.3.8 — P1-I09: §3 `core/quantity.py`, `core/analytics.py`; §6 FLOAT-BOUNDARY; 0.3.7 — P1-I08: §3 `core/money.py`; §6 `tests/property/`, golden `money` cases; 0.3.6 — P1-I07: §3 `core/ids.py`, `core/ports.py`, `tools/`; §6 `tests/typing/`; 0.3.5 — P1-I06: §3 `core/serialization.py` contents; §6 `tests/golden/` contents; 0.3.4 — P1-I05: §3 contents of `core/time.py`, `core/calendar.py`, `core/ports.py` and `tools/`; §6 `tests/static/` and `tests/tools/`; 0.3.3 — C10 also covers the root package (`C10-root`); 0.3.2 — composition root `qeq/bootstrap.py` and contract C10 (P1-D17); 0.3.1 — P1-D15 layout additions in §3; C6 enforcement deferred to P10; C7 layering made strict and C9 (full ARCH §5.2 graph) added (§4); 0.3.0 (2026-12-19) — owner decisions recorded (OD-018; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | `SYSTEM_ARCHITECTURE.md` §5, `TECH_STACK.md`, ADR-0002 |
 
 ## 1. Principles
@@ -92,6 +92,7 @@ src/qeq/
 │   ├── model/                   # canonical record types: market.py (BarObservation, QuoteObservation, FieldAvailability), corporate_actions.py (CorporateAction), _common.py (P1-I12; no PIT logic)
 │   ├── ports.py                 # InstrumentRepository, ContractSpecRepository (P1-I15; get raises, find returns None, append-only); ListingRepository, ProviderSymbolRepository (P2-I03)
 │   ├── repositories.py          # all repositories over one fact store (P2-I12)
+│   ├── snapshots.py             # stored snapshots and the files in use (P2-I16)
 │   ├── curated.py               # the register of curated files; verify_files (P2-I07)
 │   ├── quality.py               # stored reports, rejected rows, issues (P2-I09)
 │   ├── batches.py               # catalog of raw objects, batches and their events (P2-I06)
@@ -104,7 +105,7 @@ src/qeq/
 │   ├── validate/                # rules.py: V01-V05 and rule sets; run.py: findings, threshold, report (P2-I09); statistics.py: V06-V12 (P2-I11)
 │   ├── corporate_actions/       # repository.py: stored actions with history; factors.py: exact factor of one action (P2-I11); adjust.py: the three adjustment methods (P2-I13)
 │   ├── calendars/               # calendar.py: VersionedCalendar, ClosingPriceRules; seeds.py: seed files and their compilation; repository.py: stored versions (P2-I04)
-│   ├── pit/                     # selection.py: the one definition of "known at K" (P2-I03); bars.py: the same on whole tables (P2-I11); panel.py, reader.py: decision and execution view; view.py: facts recorded up to a moment (P2-I12); point-in-time reader and snapshot resolution
+│   ├── pit/                     # selection.py: the one definition of "known at K" (P2-I03); bars.py: the same on whole tables (P2-I11); panel.py, reader.py: decision and execution view; view.py: facts recorded up to a moment (P2-I12); snapshot.py: the manifest of a snapshot, and readers through one (P2-I16)
 │   ├── fx/                      # series.py: definitions; reader.py: fixing and rate at K, conversion, inverse and cross rates (P2-I15)
 │   ├── universe/                # repository.py: definitions and members; reader.py: members at K; completeness.py: how complete a list is (P2-I14)
 │   └── providers/               # base.py: ProviderAdapter; tables.py: CSV, Parquet and zip as exact text; file_bars.py: import with a declared mapping (P2-I08)
@@ -172,7 +173,7 @@ src/qeq/
 │   ├── montecarlo.py
 │   ├── multiple_testing.py
 │   └── robustness.py
-├── app/                         # application services (use cases): `market_data/ingest.py`: from files to registered bars (P2-I10); `facts.py`: files of facts, `quality.py`: quality report (P2-I11)
+├── app/                         # application services (use cases): `market_data/ingest.py`: from files to registered bars (P2-I10); `facts.py`: files of facts, `quality.py`: quality report (P2-I11); `snapshot.py`: make, open, judge and rebuild snapshots (P2-I16)
 ├── api/                         # FastAPI routers and schemas (P8)
 ├── cli/                         # Typer commands (`main.py`: `qeq --version`, `qeq config show`)
 └── infra/
@@ -264,6 +265,7 @@ tests/
 
 | Version | Change |
 |---|---|
+| 0.18.0 (2026-12-22) | §3: snapshot modules (P2-I16) |
 | 0.17.0 (2026-12-22) | `qeq.data.fx` (P2-I15) |
 | 0.16.0 (2026-12-22) | Universes (P2-I14) |
 | 0.15.0 (2026-12-22) | Price adjustment (P2-I13) |

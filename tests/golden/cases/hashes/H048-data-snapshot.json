@@ -1,0 +1,15 @@
+{
+  "id": "H048-data-snapshot",
+  "description": "Canonical instance of qeq.data.snapshot v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.snapshot",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"issues\":0,\"libraries\":[\"pyarrow 22.0.0\"],\"manifest\":{\"datasets\":[{\"assessment\":\"proposed\",\"assessment_hash\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"assessment_version\":1,\"availability_rule\":\"syn-eod/1\",\"availability_rule_hash\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"dataset_id\":\"syn-bars\",\"decision_version\":null,\"declaration_hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"declaration_version\":1,\"declarations_used\":[1],\"first\":\"2024-03-01\",\"kind\":\"bar_daily\",\"last\":\"2024-03-04\",\"mapping_hashes\":[\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"],\"mappings\":[\"syn/1\"],\"partitions\":[{\"content\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"rows\":2,\"venue\":\"XNSE\",\"year\":2024}],\"profile\":[{\"availability_class\":\"modelled\",\"values\":2,\"year\":2024}],\"provider_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"raw\":[\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"],\"refused\":0,\"refused_hash\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"revision_basis\":\"latest_only\",\"risk\":\"low\",\"rule_sets\":[\"bars/1\"],\"schema_version\":1}],\"knowledge_ceiling\":\"2026-12-22T09:00:00.000000Z\",\"references\":[{\"content\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"kind\":\"listing\",\"revisions\":1}],\"universes\":[{\"name\":\"syn-bars\",\"version\":null,\"years\":[{\"completeness\":\"incomplete\",\"venue\":\"XNSE\",\"year\":2024}]}],\"unsourced_actions\":0},\"reasons\":[{\"name\":\"syn-bars\",\"reason\":\"2 of 2 sessions have no complete file\",\"venue\":\"XNSE\",\"year\":2024}],\"recorded_ceiling\":\"2026-12-22T09:00:00.000000Z\",\"snapshot_id\":\"3333333333333333333333333333333333333333333333333333333333333333\"},\"schema\":\"qeq.data.snapshot\",\"schema_version\":1}",
+    "sha256": "74c9fd7f66882a2acba5978ec55b266035da95b74bc3855f2ec02b9fcf69bcf4"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

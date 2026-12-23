@@ -126,10 +126,18 @@ class Quality:
         return tuple(r.record for r in found)
 
     def rejected_days(self, listing_id: ListingId, batches: Container[str]) -> frozenset[date]:
-        """Sessions for which one of these batches had a row of the listing that was refused."""
-        found = (r.record for r in self._store.history(REJECTION, listing_id=listing_id.value))
+        """Sessions for which one of these batches had a row of the listing that was refused.
+        Only the last run of a batch counts: an earlier one was replaced by it."""
+        found = [
+            r.record
+            for r in self._store.history(REJECTION, listing_id=listing_id.value)
+            if r.record.batch_id in batches
+        ]
+        last = {b: self.reports(b)[-1].attempt for b in {r.batch_id for r in found}}
         return frozenset(
-            r.session_date for r in found if r.session_date is not None and r.batch_id in batches
+            r.session_date
+            for r in found
+            if r.session_date is not None and r.attempt == last[r.batch_id]
         )
 
     def issues(self, dataset_id: str) -> tuple[QualityIssue, ...]:

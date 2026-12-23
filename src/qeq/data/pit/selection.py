@@ -14,10 +14,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from qeq.core.errors import DataValidationError
 from qeq.core.time import utc_instant
 from qeq.data.model.knowledge import FactTimes
 
-__all__ = ["Revision", "known_at", "vintage_order", "visible"]
+__all__ = ["Revision", "known_at", "vintage_order", "visible", "within"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +28,18 @@ class Revision[T]:
     record: T
     revision: int
     times: FactTimes
+
+
+def within(as_of: datetime, until: datetime | None) -> datetime:
+    """``as_of`` in UTC. An error if it is after ``until``, the end of what a snapshot was
+    made for: later knowledge may be missing there, and nobody would see it."""
+    as_of = utc_instant(as_of, field_path="as_of")
+    if until is not None and as_of > until:
+        raise DataValidationError(
+            f"the snapshot answers questions up to {until.isoformat()}",
+            details={"reason": "after_ceiling", "as_of": as_of.isoformat()},
+        )
+    return as_of
 
 
 def visible(times: FactTimes, as_of: datetime) -> bool:

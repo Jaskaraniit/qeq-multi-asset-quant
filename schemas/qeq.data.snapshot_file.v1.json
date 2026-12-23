@@ -1,0 +1,40 @@
+{
+  "$id": "qeq:qeq.data.snapshot_file:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "snapshot_id"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "qeq.data.snapshot_file"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "data",
+    "schema",
+    "schema_version"
+  ],
+  "title": "qeq.data.snapshot_file v1",
+  "type": "object"
+}

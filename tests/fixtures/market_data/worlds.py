@@ -29,7 +29,7 @@ from qeq.data.model.batch import batch_for
 from qeq.data.model.curated import CuratedFile, Partition
 from qeq.data.model.dataset import AvailabilityRule, AvailabilityTerm
 from qeq.data.model.knowledge import FactTimes, Recorder
-from qeq.data.model.quality import Finding, RowRejection
+from qeq.data.model.quality import BatchReport, Finding, RowRejection
 from qeq.data.model.sessions import (
     CalendarVersion,
     Phase,
@@ -40,7 +40,7 @@ from qeq.data.model.sessions import (
     YearStatus,
 )
 from qeq.data.pit.reader import DatasetReader
-from qeq.data.quality import REJECTION
+from qeq.data.quality import REJECTION, REPORT
 from qeq.data.reference import LISTING
 from qeq.infra.memory import MemoryStore
 from qeq.schema_catalog import build_schema_registry
@@ -276,6 +276,10 @@ def reader(world: World, recorded: datetime = NOW) -> DatasetReader:
         )
         for number, (listing, day) in enumerate(sorted(world.refused), 1)
     ]
+    count = len(refused)
+    unit.append(
+        REPORT, BatchReport(batch.batch_id, 1, "blocking/1", (), count, 0, count, "all refused")
+    )
     unit.append_many(REJECTION, [[(r, None)] for r in refused], batch_id=batch.batch_id, attempt=1)
     files = [
         CuratedFile(

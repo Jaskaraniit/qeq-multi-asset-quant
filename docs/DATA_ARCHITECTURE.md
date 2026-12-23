@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.16.0 (2026-12-22) — §10: FX fixings and rate series as implemented (P2-I15); 0.15.0 (2026-12-22) — §4.4: kinds of universes, members as listings, completeness and where it comes from (P2-I14, P2-D18); 0.14.0 (2026-12-22) — §8: named methods with exact factors, base day, refusals (P2-I13, P2-D17); 0.13.0 (2026-12-22) — §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19); 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.17.0 (2026-12-22) — §5.4: snapshots (P2-I16); 0.16.0 (2026-12-22) — §10: FX fixings and rate series as implemented (P2-I15); 0.15.0 (2026-12-22) — §4.4: kinds of universes, members as listings, completeness and where it comes from (P2-I14, P2-D18); 0.14.0 (2026-12-22) — §8: named methods with exact factors, base day, refusals (P2-I13, P2-D17); 0.13.0 (2026-12-22) — §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19); 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -304,7 +304,7 @@ Execution views (fill prices, BT §4.1) are timed by field-level rules, not by `
 |---|---|
 | Curated Parquet rows | `availability_class` (int8 code) next to `available_at` |
 | `ingest_batch` | Availability rule ID and parameters, contemporaneity window, `revision_basis`, provider methodology reference |
-| `dataset_snapshot` | **Availability profile**: row counts by dataset × year × availability class × revision basis; revision-risk category; rule parameters |
+| `snapshot` | **Availability profile**: number of values by dataset × year × availability class; for each dataset its revision basis, revision-risk category and availability rule |
 | Run manifest (BT §11) | `data.availability_profile` (rows actually read through decision views, counted by the `PitReader`), `data.pit_confidence` (below), waivers |
 | Backtest and research reports | A **"Point-in-time confidence"** section with the label, the profile table, and the standard wording below |
 
@@ -341,7 +341,26 @@ Corrections can only be recognised for `VINTAGED` and `FIRST_RELEASE` sources; f
 
 ### 5.4 Snapshots
 
-A `dataset_snapshot` is an immutable record: `snapshot_id` (content hash), dataset name, list of curated file IDs + checksums, knowledge-time ceiling $K_{max}$, reference-data `recorded_at` ceiling, availability-rule parameters, the availability profile (§5.2.4), creation time. Runs reference `snapshot_id`. Rebuilding a snapshot from the same files produces the same ID. Snapshots are never deleted while referenced by a retained run.
+A snapshot pins every input of a later run (ADR-0021, `catalog.snapshot`). It covers named datasets and universes and is written once.
+
+**Identity.** `snapshot_id` is the content hash of a manifest. The manifest holds what influences a read: a hash of the canonical rows for each dataset, venue and year; a hash of the usable reference records of each kind; versions and hashes of declarations, rules and mappings; raw-file checksums; refused days; assessment and approval; completeness for each venue and year; the availability profile (§5.2.4); and the latest knowledge time that may be asked about. File names, batch IDs, `recorded_at` and library versions are stored beside it. So the same data give the same ID after another batch split, a library upgrade or a rebuild.
+
+**Two limits.** $R$, the time at which the snapshot was made: facts that QEQ recorded later do not exist for its readers. $K_{max} \le R$: a question about a later knowledge time is an error.
+
+**What is refused.** Making a snapshot stops if a read would need a dataset that was not named, for example the source of a corporate action of one of its listings. Nothing is added silently.
+
+**Four statements**, always reported separately and never derived from one another:
+
+| Statement | Source |
+|---|---|
+| Reproducible | A rebuild was run and gave the same ID; without a rebuild the answer is "not tested" |
+| Complete | The worst value over all venues and years. A year without any bar inside the range is `incomplete` |
+| Checked | Rule sets, refused rows and open issues. Passing means that no known defect was found |
+| Approved | Every reason against authoritative use, or none (P2-D15) |
+
+**Authoritative use** is a separate way to open a snapshot. It raises an error unless every dataset was approved when the snapshot was made, the approval still stands, and it covers the snapshot's declaration, mapping, availability rule, venues, asset classes and days. It also refuses values without a public time, corporate actions that belong to no dataset, and restated values of a high-risk dataset, because no waiver exists yet. The reference records themselves (instruments, listings, calendars) are not datasets, so no approval covers them.
+
+**Rebuild.** An empty store receives every reference fact and every committed batch again, in the order and at the times at which QEQ recorded them. Bars and values come from the raw files; reference records, including corporate actions and memberships, are copied, because their internal IDs were given once. The rebuilt ID is then compared, and a difference names the entries of the manifest that differ.
 
 ## 6. Ingestion
 
@@ -496,6 +515,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.17.0 (2026-12-22) | §5.4: snapshots as implemented, with identity from logical content (P2-I16, P2-D10, ADR-0021). Amendment under delegation, not owner-approved |
 | 0.16.0 (2026-12-22) | §10: FX fixings and rate series as implemented (P2-I15) |
 | 0.15.0 (2026-12-22) | §4.4: kinds of universes, members as listings, completeness and where it comes from (P2-I14, P2-D18) |
 | 0.14.0 (2026-12-22) | §8: named methods with exact factors, base day, refusals (P2-I13, P2-D17) |

@@ -19,7 +19,7 @@ from qeq.data.model.dataset import AssessmentStatus, DatasetDeclaration
 from qeq.data.model.quality import BatchReport, QualityIssue
 from qeq.data.ports import RawStore
 
-__all__ = ["TRIES", "BatchRun", "IngestFile", "IngestResult", "earlier_result"]
+__all__ = ["TRIES", "BatchRun", "IngestFile", "IngestResult", "earlier_result", "retried"]
 
 #: How often a transaction is tried when other writers commit first.
 TRIES: Final = 3
@@ -58,6 +58,17 @@ def earlier_result(unit: Any, batch: IngestBatch) -> IngestResult | None:
     return IngestResult(batch.batch_id, state, True, report, commit, ())
 
 
+def retried[T](work: Callable[[], T]) -> T:
+    """Repeat ``work`` if another writer committed first. It starts from the new state."""
+    for _ in range(TRIES - 1):
+        try:
+            return work()
+        except ConflictError as conflict:
+            if conflict.details.get("sqlstate") is None and "retry" not in conflict.message:
+                raise
+    return work()
+
+
 @dataclass(frozen=True)
 class BatchRun[U]:
     unit_of_work: Callable[[], AbstractContextManager[U]]
@@ -67,14 +78,7 @@ class BatchRun[U]:
     step: Callable[[str], None] = _nothing
 
     def _retry[T](self, work: Callable[[], T]) -> T:
-        """Repeat ``work`` if another writer committed first. It starts from the new state."""
-        for _ in range(TRIES - 1):
-            try:
-                return work()
-            except ConflictError as conflict:
-                if conflict.details.get("sqlstate") is None and "retry" not in conflict.message:
-                    raise
-        return work()
+        return retried(work)
 
     def _dataset(self, unit: Any, dataset_id: str) -> DatasetDeclaration:
         """The declaration, unless the owner rejected the dataset."""

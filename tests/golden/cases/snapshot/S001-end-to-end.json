@@ -1,0 +1,370 @@
+{
+  "id": "S001-end-to-end",
+  "description": "A snapshot of every kind of data that Phase 2 stores",
+  "inputs": {
+    "manifest": {
+      "data": {
+        "datasets": [
+          {
+            "assessment": "proposed",
+            "assessment_hash": "4689e7ef22529c59d77bb61b16779a75bff5c40c01af5883cf1f6be43b78367f",
+            "assessment_version": 1,
+            "availability_rule": "syn-eod/1",
+            "availability_rule_hash": "54be372e04c43a2f07d4d179119842ac4dea955c509aba64bbc56865892b80cc",
+            "dataset_id": "syn-actions",
+            "decision_version": null,
+            "declaration_hash": "c8e0181c2d5f3dd6aaa5a4e798d8b11fecbb9ba41ac68c938211acb1f01e5121",
+            "declaration_version": 1,
+            "declarations_used": [
+              1
+            ],
+            "first": "2024-06-12",
+            "kind": "corporate_action",
+            "last": "2024-06-12",
+            "mapping_hashes": [],
+            "mappings": [
+              "qeq-actions/1"
+            ],
+            "partitions": [],
+            "profile": [
+              {
+                "availability_class": "modelled",
+                "values": 1,
+                "year": 2024
+              }
+            ],
+            "provider_hash": "9af286a6656c76416ecd8379295f17334800138026cc3b37384e8baf03de9f75",
+            "raw": [
+              "95f722271dfec47fb2af7b0307b564048ffb2ac45cd979b77b380f6653e594d2"
+            ],
+            "refused": 0,
+            "refused_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "revision_basis": "latest_only",
+            "risk": "low",
+            "rule_sets": [
+              "facts/1"
+            ],
+            "schema_version": null
+          },
+          {
+            "assessment": "proposed",
+            "assessment_hash": "96fd2b4732688f350dafd3b99bb3e77a8af40e5e4d9561eccbe5994686766876",
+            "assessment_version": 1,
+            "availability_rule": "syn-eod/1",
+            "availability_rule_hash": "54be372e04c43a2f07d4d179119842ac4dea955c509aba64bbc56865892b80cc",
+            "dataset_id": "syn-bars",
+            "decision_version": null,
+            "declaration_hash": "5dde6dc2ffca0c20dea56467231729b811e48774e33081cc3c0acc2f6492fefd",
+            "declaration_version": 1,
+            "declarations_used": [
+              1
+            ],
+            "first": "2024-06-03",
+            "kind": "bar_daily",
+            "last": "2024-06-13",
+            "mapping_hashes": [
+              "927dca69757d7e2fa87d6c76f073d83df4859ea07031c0be27199a284c8f8f37"
+            ],
+            "mappings": [
+              "syn/1"
+            ],
+            "partitions": [
+              {
+                "content": "e80e6aa649c1631a1806964d5475bd43844b6203ea64c669326038737eeb6651",
+                "rows": 19,
+                "venue": "XNSE",
+                "year": 2024
+              },
+              {
+                "content": "6b2350c044511a881a8b1bcc53a00f0adcdf06bf8b58556d6c993fbd68f611c4",
+                "rows": 4,
+                "venue": "XNYS",
+                "year": 2024
+              }
+            ],
+            "profile": [
+              {
+                "availability_class": "modelled",
+                "values": 23,
+                "year": 2024
+              }
+            ],
+            "provider_hash": "9af286a6656c76416ecd8379295f17334800138026cc3b37384e8baf03de9f75",
+            "raw": [
+              "102fa0564fff0770857b94eee976d85603bcb9fa4055dd566595a15e71753d97",
+              "6ba9714c1f3f184ffe8053633221649a5515d38b30226387b5bcdb90253db210",
+              "9aa2ead4c8352b01336b3df5221e4da41e9c948cbe0a351ed8f568e3d647eadd"
+            ],
+            "refused": 1,
+            "refused_hash": "6bed750f3618c69dbcd992b76669060f7f7ef711097e8625a2ad40992a8156c3",
+            "revision_basis": "latest_only",
+            "risk": "low",
+            "rule_sets": [
+              "blocking/1"
+            ],
+            "schema_version": 1
+          },
+          {
+            "assessment": "proposed",
+            "assessment_hash": "b951fc14c4a709f183d0086100425af25533f69f63e49f8e1a350dbac591b6e7",
+            "assessment_version": 1,
+            "availability_rule": "syn-eod/1",
+            "availability_rule_hash": "54be372e04c43a2f07d4d179119842ac4dea955c509aba64bbc56865892b80cc",
+            "dataset_id": "syn-fx",
+            "decision_version": null,
+            "declaration_hash": "7404382d0179541aac1ed8a5a06d9be623410045651cdf42d703c7fd7c28fd50",
+            "declaration_version": 1,
+            "declarations_used": [
+              1
+            ],
+            "first": "2024-06-06",
+            "kind": "fx_fixing",
+            "last": "2024-06-07",
+            "mapping_hashes": [],
+            "mappings": [
+              "qeq-values/1"
+            ],
+            "partitions": [
+              {
+                "content": "7580f93cfa1805b5cfe0f6210a5c7c019ed9a3c178ef92fe85ac7f541669ed1a",
+                "rows": 2,
+                "venue": "XXXX",
+                "year": 2024
+              }
+            ],
+            "profile": [
+              {
+                "availability_class": "modelled",
+                "values": 2,
+                "year": 2024
+              }
+            ],
+            "provider_hash": "9af286a6656c76416ecd8379295f17334800138026cc3b37384e8baf03de9f75",
+            "raw": [
+              "68262bd60507b3c49d425bcc0acb8d44e0e5bd17e30ff94073447273e277090c"
+            ],
+            "refused": 0,
+            "refused_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "revision_basis": "latest_only",
+            "risk": "low",
+            "rule_sets": [
+              "facts/1"
+            ],
+            "schema_version": 1
+          },
+          {
+            "assessment": "proposed",
+            "assessment_hash": "77a5754245b2ffbba6becec2321e22eb847721a1c2321015a921ef485cc357e7",
+            "assessment_version": 1,
+            "availability_rule": "syn-eod/1",
+            "availability_rule_hash": "54be372e04c43a2f07d4d179119842ac4dea955c509aba64bbc56865892b80cc",
+            "dataset_id": "syn-members",
+            "decision_version": null,
+            "declaration_hash": "7af35bb89656e9653b3e3b31a4352785bce55ee7898f08264cc36f0fd2be6112",
+            "declaration_version": 1,
+            "declarations_used": [
+              1
+            ],
+            "first": "2015-01-01",
+            "kind": "universe",
+            "last": "2015-01-01",
+            "mapping_hashes": [],
+            "mappings": [
+              "qeq-members/1"
+            ],
+            "partitions": [],
+            "profile": [
+              {
+                "availability_class": "modelled",
+                "values": 2,
+                "year": 2015
+              }
+            ],
+            "provider_hash": "9af286a6656c76416ecd8379295f17334800138026cc3b37384e8baf03de9f75",
+            "raw": [
+              "b8af7ba0171649d940cbdc11919a9c50f64183553ac7c5409e92d3584aad52df"
+            ],
+            "refused": 0,
+            "refused_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "revision_basis": "latest_only",
+            "risk": "low",
+            "rule_sets": [
+              "facts/1"
+            ],
+            "schema_version": null
+          },
+          {
+            "assessment": "proposed",
+            "assessment_hash": "9e9abdcf16dde11b7de5fe647d201ec7537cf17e4c15e26bc7699e1cf9570971",
+            "assessment_version": 1,
+            "availability_rule": "syn-eod/1",
+            "availability_rule_hash": "54be372e04c43a2f07d4d179119842ac4dea955c509aba64bbc56865892b80cc",
+            "dataset_id": "syn-rates",
+            "decision_version": null,
+            "declaration_hash": "529f3c63a3c4e257a889e00e0ac232c74c25d99a872a7f2b844a60073aa5b5fb",
+            "declaration_version": 1,
+            "declarations_used": [
+              1
+            ],
+            "first": "2024-06-06",
+            "kind": "rate_series",
+            "last": "2024-06-06",
+            "mapping_hashes": [],
+            "mappings": [
+              "qeq-values/1"
+            ],
+            "partitions": [
+              {
+                "content": "63151e29ea3dc1539b59e67e016ef5b3ffd77f81d7a524fd23364d7add18e656",
+                "rows": 1,
+                "venue": "XXXX",
+                "year": 2024
+              }
+            ],
+            "profile": [
+              {
+                "availability_class": "modelled",
+                "values": 1,
+                "year": 2024
+              }
+            ],
+            "provider_hash": "9af286a6656c76416ecd8379295f17334800138026cc3b37384e8baf03de9f75",
+            "raw": [
+              "9844336120bb7026b60d9eba9c113d872feae274b32ab76f768fbbd8701bb5e8"
+            ],
+            "refused": 0,
+            "refused_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "revision_basis": "latest_only",
+            "risk": "low",
+            "rule_sets": [
+              "facts/1"
+            ],
+            "schema_version": 1
+          }
+        ],
+        "knowledge_ceiling": "2026-12-24T00:00:00.000000Z",
+        "references": [
+          {
+            "content": "9403a4199def86b335e0691e5823b3d3a37f9260a0354a3373b3a85447cc0fbb",
+            "kind": "action_reference",
+            "revisions": 1
+          },
+          {
+            "content": "90742379c2d94f8b48d6afd00066d0416345bf1ed3fb6de6b22929b0b498a1c2",
+            "kind": "closing_price_rule",
+            "revisions": 5
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "contract_spec",
+            "revisions": 0
+          },
+          {
+            "content": "65c376f52c7fad5ee23490bf90c8457051f4df2f2a0da5718ae3aa1cbd945a5c",
+            "kind": "corporate_action",
+            "revisions": 1
+          },
+          {
+            "content": "8333901a111588576bffcf2f4846e01665227ad0f9e135afda5bcb25c970a81e",
+            "kind": "instrument",
+            "revisions": 3
+          },
+          {
+            "content": "bb3d8ab9a338135d39685d3f157a42ef1f8ec3f4823dd6ac0aa642383563bea1",
+            "kind": "instrument_identifier",
+            "revisions": 1
+          },
+          {
+            "content": "57b784d73fa6b3075fa6ea7176d01fb6507bb453169d94320b57e2268b60ea04",
+            "kind": "listing",
+            "revisions": 3
+          },
+          {
+            "content": "bf91d790351e011387009c73083c49f952637b6c78fdb647a8b74137deb59ab0",
+            "kind": "series",
+            "revisions": 2
+          },
+          {
+            "content": "238739b3ac7588ac1a6ae215a47eb87d82d2730d4a689e4c563d59c2346e5bdc",
+            "kind": "session",
+            "revisions": 527
+          },
+          {
+            "content": "363a785a7037ab1ecae8d20ebcfe86370b72b4414fecec833dc79c70357b47b3",
+            "kind": "trading_calendar",
+            "revisions": 2
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "trading_group_member",
+            "revisions": 0
+          },
+          {
+            "content": "56caf2fd53d1f4c65b32d4075e26c75985b84479a77c7ec67a0bab75b34955a9",
+            "kind": "universe",
+            "revisions": 2
+          },
+          {
+            "content": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "kind": "universe_completeness",
+            "revisions": 0
+          },
+          {
+            "content": "179118b160fa17e170aea64ed6fc09b79840f4605daaa1921e4bb336d80aef93",
+            "kind": "universe_member",
+            "revisions": 2
+          }
+        ],
+        "universes": [
+          {
+            "name": "syn-bars",
+            "version": null,
+            "years": [
+              {
+                "completeness": "unknown",
+                "venue": "XNSE",
+                "year": 2024
+              },
+              {
+                "completeness": "unknown",
+                "venue": "XNYS",
+                "year": 2024
+              }
+            ]
+          },
+          {
+            "name": "syn-market",
+            "version": 1,
+            "years": [
+              {
+                "completeness": "unknown",
+                "venue": "XNSE",
+                "year": 2024
+              }
+            ]
+          },
+          {
+            "name": "syn-top",
+            "version": 1,
+            "years": [
+              {
+                "completeness": "unknown",
+                "venue": "XNSE",
+                "year": 2024
+              }
+            ]
+          }
+        ],
+        "unsourced_actions": 0
+      },
+      "schema": "qeq.data.snapshot_manifest",
+      "schema_version": 1
+    }
+  },
+  "expected": {
+    "snapshot_id": "f7dd43bba0ffa41a2c45dcba2cc817afe06e94595c21e937d4bb24fa131d1eed"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "The snapshot ID is SHA-256 (hashlib) over the manifest below, written by Python's json module with sorted keys and compact separators; no qeq code. Also computed that way: the partition hash of syn-fx, from two typed-in rows, and the checksum of its raw file. The other hashes inside the manifest were produced by the program and only fix them: a change on any platform is noticed, but their correctness is not shown here.",
+  "status": "proposed"
+}

@@ -12,6 +12,7 @@ from pipeline import Pipeline, memory_store, utc
 from planted import import_actions, with_actions
 from synthetic_market import ALPHA
 
+from qeq.app.market_data.snapshot import CreateSnapshot, SnapshotRequest, Snapshots
 from qeq.data.corporate_actions.repository import CORPORATE_ACTION
 from qeq.data.model.corporate_actions import CorporateAction
 
@@ -60,3 +61,25 @@ def test_the_canary_catches_a_filter_on_the_time_of_recording(tmp_path: Path) ->
         history = unit.history(CORPORATE_ACTION, instrument_id=ALPHA.instrument_id.value)
     after_the_split = utc("2015-07-01T00:00:00")
     assert [r for r in history if r.times.recorded_at <= after_the_split] == []
+
+
+@pytest.mark.parametrize("store", sorted(STORES))
+def test_an_older_snapshot_does_not_contain_it(store: str, tmp_path: Path) -> None:
+    """QEQ did not have the record when the snapshot was made. A new one has it."""
+    calendars = (market.calendar("xnse", date(2015, 1, 1), date(2015, 12, 31)),)
+    pipeline = with_actions(
+        Pipeline(tmp_path, utc("2026-12-21T09:00:00"), STORES[store], calendars=calendars)
+    )
+    day_before, later = utc("2026-12-21T00:00:00"), utc("2026-12-22T09:00:00")
+    request = SnapshotRequest(("syn-actions", "syn-bars"), day_before)
+
+    def seen(snapshot_id: str) -> tuple[CorporateAction, ...]:
+        with Snapshots(pipeline.data).open(snapshot_id) as view:
+            return view.bars("syn-bars").corporate_actions(ALPHA.instrument_id, as_of=day_before)
+
+    older = CreateSnapshot(pipeline.data).run(request)
+    assert import_actions(pipeline, SPLIT, at=later).commit is not None
+    newer = CreateSnapshot(pipeline.data).run(request)
+    assert newer != older
+    assert seen(older) == ()
+    assert [a.ex_date for a in seen(newer)] == [date(2015, 6, 10)]
