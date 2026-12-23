@@ -13,4 +13,5 @@ It runs in the `typing_negative` nox session, on Windows and Linux CI, and is a 
 |---|---|
 | `quantity_misuse.py` | `Price * Quantity` and other products with money, mixing quantities with money or floats, `sum()`, `float()`, quantizing without places, and calling `to_analytics_float` with a float or without a purpose (P1-I09) |
 | `money_misuse.py` | `Money` cannot be built from a float, mixed with plain numbers, summed with `sum()`, multiplied by a float or by money, compared with a number, turned into a float, or quantized or converted without a rounding mode (AC-P1-10) |
+| `adjusted_as_raw.py` | An adjusted panel cannot be passed as a raw one, and an adjustment without a method, or with its name as text, does not type-check (P2-I13) |
 | `ids_type_confusion.py` | The ten identifier types of `qeq.core.ids`, a plain `UUID` and `ContentId` cannot be used for one another (AC-P1-09) |

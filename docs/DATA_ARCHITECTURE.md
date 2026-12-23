@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.13.0 (2026-12-22) — §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19); 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.14.0 (2026-12-22) — §8: named methods with exact factors, base day, refusals (P2-I13, P2-D17); 0.13.0 (2026-12-22) — §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19); 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -423,13 +423,21 @@ Missing data is **never** forward-filled in curated storage. Engines receive exp
 
 ## 8. Corporate-action processing (ADR-0009)
 
-- **Storage:** raw prices + `corporate_action` rows.
-- **Adjustment factors** for price series, for a split/bonus with ratio $n:d$ (n new shares per d old), effective on ex-date $e$:
-  $$f^{\text{split}} = \frac{d}{n} \quad \text{applied to prices strictly before } e$$
-- **Cash dividend** $D$ (in trading currency) with ex-date $e$ and previous close $P_{e-1}$ (multiplicative dividend adjustment; the adjusted price is **not** a total return, see `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.17):
-  $$f^{\text{div}} = 1 - \frac{D}{P_{e-1}}$$
-- **Cumulative factor** at date $t$: product of all factors with ex-date $> t$, **using only corporate actions with `available_at` ≤ knowledge time K** (PIT-correct adjustment, P2-D04).
-- Adjusted price: $P^{adj}_t = P_t \cdot \prod_{e>t} f_e$. Volumes are divided by split factors.
+Raw prices and `corporate_action` rows are stored. An adjusted price is never stored: it is calculated on each read by a **named, versioned method** (P2-I13, P2-D17). The caller must name the method. A changed formula is a new version.
+
+| Method | Actions applied | Price factor before the ex-date $e$ | Volume factor |
+|---|---|---|---|
+| `adj_none/1` | None | 1 | 1 |
+| `adj_split/1` | Split, reverse split, bonus, stock dividend; $n$ shares after for $d$ before (§4.8) | $d/n$ | $n/d$ |
+| `adj_split_dividend/1` | As above, plus cash and special dividends | also $(P_{e-1} - D)/P_{e-1}$ | $n/d$ |
+
+- **Exactness.** Factors are exact fractions. A price is rounded once, when it becomes a `float64`. The order of the actions makes no difference.
+- **Base day.** Prices are stated in the shares of the last day of the panel whose values were public at $K$. An action counts if its ex-date lies after the first day of the panel and not after the base day. A split that is announced but not yet effective changes nothing. Levels of two panels with different base days can differ by a constant factor; returns do not.
+- **Knowledge.** Only actions with `available_at` ≤ the panel's own $K$ count (P2-D04).
+- **Dividends.** $D$ is the sum of all gross cash with that ex-date. $P_{e-1}$ is the raw close of the last session before it. If a split has the same ex-date, `cash_basis` says whether $D$ is stated per share before or after it.
+- **Refusals.** The calculation stops with an error, and returns no series, if in the range: a rights issue, spin-off or merger lies (for `adj_split_dividend/1` also a return of capital); the dividend is in another currency than the prices; the close of the session before the ex-date is missing; the dividend is not smaller than that close; a split and a dividend share an ex-date without `cash_basis`; or a split ratio adds no shares.
+- **Type.** An adjusted panel is another type than a raw one and is refused wherever raw prices are expected.
+- **Not a total return.** The dividend adjustment equals one special policy, reinvesting the gross dividend at the price $P_{e-1} - D$, at which nobody can trade. See `phase2/PHASE2_ARCHITECTURE_DECISIONS.md` §3.17.
 - **Simulation does not use adjusted prices** for fills or valuation: positions change on ex-date (shares multiplied by $n/d$; dividends credited on pay date with receivable from ex-date; withholding applied per configuration). Adjusted series are used for signals.
 - Complex actions (spin-offs, mergers, rights) are processed by explicit handlers that emit position and cash events; unsupported types raise a blocking issue rather than being approximated.
 
@@ -471,6 +479,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.14.0 (2026-12-22) | §8: named methods with exact factors, base day, refusals (P2-I13, P2-D17) |
 | 0.13.0 (2026-12-22) | §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19) |
 | 0.12.0 (2026-12-22) | §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16) |
 | 0.11.0 (2026-12-22) | §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06) |

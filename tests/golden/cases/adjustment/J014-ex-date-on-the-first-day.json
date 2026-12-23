@@ -1,0 +1,48 @@
+{
+  "id": "J014-ex-date-on-the-first-day",
+  "description": "Nothing lies before an ex-date on the first day",
+  "inputs": {
+    "method": "adj_split_dividend/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04"
+    ],
+    "close": [
+      "50",
+      "51"
+    ],
+    "volume": [
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "split",
+        "ex_date": "2024-06-03",
+        "after": 2,
+        "before": 1
+      },
+      {
+        "type": "cash_dividend",
+        "ex_date": "2024-06-03",
+        "cash": "1",
+        "currency": "INR",
+        "cash_basis": "post_split"
+      }
+    ]
+  },
+  "expected": {
+    "factors": [],
+    "close": [
+      "50",
+      "51"
+    ],
+    "volume": [
+      "1000",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. Prices of the ex-date itself are not adjusted, and there is none before.",
+  "status": "proposed"
+}

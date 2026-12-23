@@ -16,6 +16,7 @@ float ``dtype`` and ``__float__`` call in ``src/qeq``.
 * :func:`decimal_column_to_float64` converts a whole column of fixed-point numbers, given
   as unscaled 128-bit integers. It returns the same bits as :func:`to_analytics_float`
   (P2-D03). PyArrow's own cast does not, so it is never used.
+* :func:`ratio_to_float64` converts one exact fraction, such as an adjusted price.
 * :func:`require_finite` checks that an analytics array is ``float64`` and holds no
   NaN or infinity.
 
@@ -29,6 +30,7 @@ import math
 import re
 from collections.abc import Iterable
 from decimal import Decimal
+from fractions import Fraction
 from typing import Final
 
 import numpy as np
@@ -39,6 +41,7 @@ from qeq.core.errors import DomainValidationError
 __all__ = [
     "Float64Array",
     "decimal_column_to_float64",
+    "ratio_to_float64",
     "require_finite",
     "to_analytics_array",
     "to_analytics_float",
@@ -147,6 +150,27 @@ def decimal_column_to_float64(
         number = (int(high[index]) << 64) | (int(low[index]) & (2**64 - 1))
         result[index] = to_analytics_float(Decimal(number).scaleb(-scale), purpose=purpose)
     result[~present] = np.nan
+    return result
+
+
+def ratio_to_float64(value: Fraction, *, purpose: str) -> float:
+    """The nearest ``float64`` to an exact fraction, rounded once (P2-D17).
+
+    Python divides integers with a single correct rounding, whatever their size. The limits
+    are those of :func:`to_analytics_float`: no infinity, and no non-zero value becomes zero.
+    """
+    reason = _check_purpose(purpose)
+    candidate: object = value
+    if not isinstance(candidate, Fraction):
+        raise _fail("value", "expected a Fraction", "not_fraction", purpose=reason)
+    try:
+        result = candidate.numerator / candidate.denominator
+    except OverflowError:
+        raise _fail(
+            "value", "beyond the float64 range", "out_of_float_range", purpose=reason
+        ) from None
+    if result == 0.0 and candidate:
+        raise _fail("value", "would round to zero in float64", "float_underflow", purpose=reason)
     return result
 
 

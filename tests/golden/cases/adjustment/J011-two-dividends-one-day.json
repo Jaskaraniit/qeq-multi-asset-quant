@@ -1,0 +1,58 @@
+{
+  "id": "J011-two-dividends-one-day",
+  "description": "A regular and a special dividend with one ex-date are one payment",
+  "inputs": {
+    "method": "adj_split_dividend/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05"
+    ],
+    "close": [
+      "100",
+      "100",
+      "91"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "cash_dividend",
+        "ex_date": "2024-06-05",
+        "cash": "2",
+        "currency": "INR"
+      },
+      {
+        "type": "special_dividend",
+        "ex_date": "2024-06-05",
+        "cash": "8",
+        "currency": "INR"
+      }
+    ]
+  },
+  "expected": {
+    "factors": [
+      {
+        "ex_date": "2024-06-05",
+        "price": "9/10",
+        "volume": "1"
+      }
+    ],
+    "close": [
+      "90",
+      "90",
+      "91"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. (100 - 2 - 8)/100 = 9/10. 100 x 9/10 = 90.",
+  "status": "proposed"
+}

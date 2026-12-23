@@ -1,0 +1,52 @@
+{
+  "id": "J003-bonus-one-for-one",
+  "description": "A bonus of one new share for each share held is 2:1",
+  "inputs": {
+    "method": "adj_split/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05"
+    ],
+    "close": [
+      "300",
+      "303",
+      "150"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "bonus",
+        "ex_date": "2024-06-05",
+        "after": 2,
+        "before": 1
+      }
+    ]
+  },
+  "expected": {
+    "factors": [
+      {
+        "ex_date": "2024-06-05",
+        "price": "1/2",
+        "volume": "2"
+      }
+    ],
+    "close": [
+      "150",
+      "303/2",
+      "150"
+    ],
+    "volume": [
+      "2000",
+      "2000",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. Holder of 1 has 2 afterwards, so 1/2: 300/2 = 150, 303/2 = 151.5. Volumes x 2.",
+  "status": "proposed"
+}

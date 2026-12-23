@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 to P2-I16 are being implemented on stacked, unmerged branches, as the owner asked on 2026-12-22. None is accepted. Section "Implementation notes" records what an increment fixed or changed |
-| Version | 0.14.0 (2026-12-22) |
+| Version | 0.15.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
@@ -365,6 +365,7 @@ flowchart LR
 | P2-I10 | The use case is `Ingestion.run` in `qeq.app.market_data.ingest`; `IngestBatch` is the name of the record. What a batch did is one more record, `qeq.data.batch_commit`. A correction is `OBSERVED` only if QEQ had checked the value shortly before; otherwise it is `MODELLED` with rule `receipt/1`, because the change may be older than its receipt. A complete file with records that have no listing withdraws nothing. V04 also refuses a session that had not closed at receipt. DC-07 found a race in the first version (two processes setting the same file aside) before review; fixed, with its own test |
 | P2-I11 | Actions are read from one layout of QEQ's own, `qeq-actions/1`; the same path will read universes, fixings and rates. A dataset's reference for an action is stored as `qeq.data.action_reference`. The record allows a bonus of ratio 1:1 since Phase 1; the import and the factor refuse it, because it would change nothing. Ratio convention written down in DATA §4.8. Observations are issues, not flags on bars: stored rows never change, so `quality_flags` stays 0. V10 has no stored source of price bands; the caller gives them. `qeq data ingest` takes actions too; a command for the quality report comes with P2-I19 |
 | P2-I12 | The port is `PitReader`; `DatasetReader` implements it for one dataset. `REJECTED` counts from the time that the dataset's rule gives, like the bar that was refused. A session that was not known to exist at K is an error. The first form of the generated test worlds did not catch a reader that takes the highest revision; the worlds were made denser, and five wrong readers are now part of the tests. The read of AC-P2-20 is recorded in the evidence pack, not enforced, because a shared runner can be slow. New contract C12. The CI time limit went from 30 to 90 minutes in P2-I10, because the Windows job reached it |
+| P2-I13 | DATA §8 let every action with an ex-date after day t count. Now only actions up to the **base day** count, the last day of the panel that was public at K. This follows the worked example of P2-D04 and makes DC-13 well defined; returns are the same. A dividend needs the close of the very session before the ex-date; an older close is not used in its place. Several dividends with one ex-date are added before the factor is formed. A return of capital is refused by the dividend method, because P2-D17 does not list it. Two methods refuse the same complex actions, also where only the split method runs |
 
 ## Requirement coverage
 
@@ -391,6 +392,7 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.15.0 (2026-12-22) | Implementation notes of P2-I13 |
 | 0.14.0 (2026-12-22) | Implementation notes of P2-I12 |
 | 0.13.0 (2026-12-22) | Implementation notes of P2-I11 |
 | 0.12.0 (2026-12-22) | Implementation notes of P2-I10 |

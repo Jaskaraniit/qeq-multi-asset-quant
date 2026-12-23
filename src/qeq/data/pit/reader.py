@@ -20,10 +20,11 @@ import pyarrow as pa
 
 from qeq.assets.instrument import InstrumentIdentifier, Listing
 from qeq.core.enums import AvailabilityClass
-from qeq.core.errors import LookAheadError, NotFoundError
+from qeq.core.errors import DataValidationError, LookAheadError, NotFoundError
 from qeq.core.ids import InstrumentId, ListingId
 from qeq.core.time import SessionDate, utc_instant
 from qeq.data.calendars import VersionedCalendar
+from qeq.data.corporate_actions.adjust import AdjustedPanel, AdjustmentMethod, adjust
 from qeq.data.ingest.availability import MINIMUM_LAG, available_at
 from qeq.data.model.bar_table import PRICES, VALUES, BarTable, RowStatus
 from qeq.data.model.corporate_actions import CorporateAction
@@ -101,6 +102,21 @@ class DatasetReader:
         if key not in self._calendars:
             self._calendars[key] = self._facts.calendars.calendar_as_of(mic.lower(), as_of)
         return self._calendars[key]
+
+    def adjusted(self, panel: BarPanel, *, method: AdjustmentMethod) -> AdjustedPanel:
+        """``panel`` adjusted by a named method, with the corporate actions known at the
+        panel's own ``as_of``. The panel must come from this dataset and snapshot."""
+        given: object = panel
+        actions = {}
+        if isinstance(given, BarPanel):  # anything else is refused below
+            if (given.dataset_id, given.snapshot_id) != (self.dataset_id, self.snapshot_id):
+                raise DataValidationError(
+                    "the panel was read from other data", details={"reason": "other_data"}
+                )
+            for listing_id, history in self._facts.listings.histories(given.listings).items():
+                instrument = history[-1].record.instrument_id
+                actions[listing_id] = self._facts.actions.for_instrument(instrument, given.as_of)
+        return adjust(panel, actions, method=method)
 
     # -- the execution view
     def execution(self, listings: Sequence[ListingId], sessions: SessionRange) -> ExecutionView:

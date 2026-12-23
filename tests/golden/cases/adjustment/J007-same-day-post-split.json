@@ -1,0 +1,59 @@
+{
+  "id": "J007-same-day-post-split",
+  "description": "A split and a dividend with one ex-date; the dividend is per new share",
+  "inputs": {
+    "method": "adj_split_dividend/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05"
+    ],
+    "close": [
+      "100",
+      "100",
+      "49"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "split",
+        "ex_date": "2024-06-05",
+        "after": 2,
+        "before": 1
+      },
+      {
+        "type": "cash_dividend",
+        "ex_date": "2024-06-05",
+        "cash": "1",
+        "currency": "INR",
+        "cash_basis": "post_split"
+      }
+    ]
+  },
+  "expected": {
+    "factors": [
+      {
+        "ex_date": "2024-06-05",
+        "price": "49/100",
+        "volume": "2"
+      }
+    ],
+    "close": [
+      "49",
+      "49",
+      "49"
+    ],
+    "volume": [
+      "2000",
+      "2000",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. One old share becomes two and receives 2 x 1 = 2. (100 - 2)/100 x 1/2 = 49/100. 100 x 49/100 = 49. Volumes x 2.",
+  "status": "proposed"
+}

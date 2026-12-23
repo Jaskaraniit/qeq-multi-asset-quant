@@ -1,0 +1,68 @@
+{
+  "id": "J006-split-then-dividend",
+  "description": "A split, and two sessions later a dividend",
+  "inputs": {
+    "method": "adj_split_dividend/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05",
+      "2024-06-06"
+    ],
+    "close": [
+      "100",
+      "50",
+      "50",
+      "49"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "split",
+        "ex_date": "2024-06-04",
+        "after": 2,
+        "before": 1
+      },
+      {
+        "type": "cash_dividend",
+        "ex_date": "2024-06-06",
+        "cash": "1",
+        "currency": "INR"
+      }
+    ]
+  },
+  "expected": {
+    "factors": [
+      {
+        "ex_date": "2024-06-04",
+        "price": "1/2",
+        "volume": "2"
+      },
+      {
+        "ex_date": "2024-06-06",
+        "price": "49/50",
+        "volume": "1"
+      }
+    ],
+    "close": [
+      "49",
+      "49",
+      "49",
+      "49"
+    ],
+    "volume": [
+      "2000",
+      "1000",
+      "1000",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. Split 1/2 for day 1. Dividend (50 - 1)/50 = 49/50 for days 1 to 3. Day 1: 100 x 1/2 x 49/50 = 49. Days 2 and 3: 50 x 49/50 = 49. Volume of day 1 x 2.",
+  "status": "proposed"
+}

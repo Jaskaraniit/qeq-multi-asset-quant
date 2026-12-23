@@ -1,0 +1,46 @@
+{
+  "id": "J013-split-method-ignores-dividends",
+  "description": "The split method leaves a dividend out",
+  "inputs": {
+    "method": "adj_split/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05"
+    ],
+    "close": [
+      "100",
+      "100",
+      "99"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "cash_dividend",
+        "ex_date": "2024-06-05",
+        "cash": "2",
+        "currency": "INR"
+      }
+    ]
+  },
+  "expected": {
+    "factors": [],
+    "close": [
+      "100",
+      "100",
+      "99"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. A cash dividend is not among the actions of this method.",
+  "status": "proposed"
+}

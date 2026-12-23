@@ -1,0 +1,52 @@
+{
+  "id": "J005-special-dividend",
+  "description": "A special dividend of 10 on a close of 200",
+  "inputs": {
+    "method": "adj_split_dividend/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05"
+    ],
+    "close": [
+      "200",
+      "200",
+      "191"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "actions": [
+      {
+        "type": "special_dividend",
+        "ex_date": "2024-06-05",
+        "cash": "10",
+        "currency": "INR"
+      }
+    ]
+  },
+  "expected": {
+    "factors": [
+      {
+        "ex_date": "2024-06-05",
+        "price": "19/20",
+        "volume": "1"
+      }
+    ],
+    "close": [
+      "190",
+      "190",
+      "191"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "1000"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. (200 - 10)/200 = 19/20. 200 x 19/20 = 190.",
+  "status": "proposed"
+}

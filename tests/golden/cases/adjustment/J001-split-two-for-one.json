@@ -1,0 +1,52 @@
+{
+  "id": "J001-split-two-for-one",
+  "description": "A split of one share into two",
+  "inputs": {
+    "method": "adj_split/1",
+    "days": [
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05"
+    ],
+    "close": [
+      "100",
+      "102",
+      "52"
+    ],
+    "volume": [
+      "1000",
+      "1000",
+      "2500"
+    ],
+    "actions": [
+      {
+        "type": "split",
+        "ex_date": "2024-06-05",
+        "after": 2,
+        "before": 1
+      }
+    ]
+  },
+  "expected": {
+    "factors": [
+      {
+        "ex_date": "2024-06-05",
+        "price": "1/2",
+        "volume": "2"
+      }
+    ],
+    "close": [
+      "50",
+      "51",
+      "52"
+    ],
+    "volume": [
+      "2000",
+      "2000",
+      "2500"
+    ]
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Worked by hand from the formulas of P2-D17, not with qeq code. Factor 1/2: 100/2 = 50, 102/2 = 51. Volumes 1000 x 2 = 2000.",
+  "status": "proposed"
+}
