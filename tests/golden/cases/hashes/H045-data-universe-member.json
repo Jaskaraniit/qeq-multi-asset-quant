@@ -1,0 +1,15 @@
+{
+  "id": "H045-data-universe-member",
+  "description": "Canonical instance of qeq.data.universe_member v1 (qeq/schema_catalog.py)",
+  "inputs": {
+    "schema": "qeq.data.universe_member",
+    "schema_version": 1
+  },
+  "expected": {
+    "canonical_utf8": "{\"data\":{\"listing_id\":\"019b76da-a800-7000-8000-000000000002\",\"universe_id\":\"syn-market\",\"valid_from\":\"2018-01-01\",\"valid_to\":null},\"schema\":\"qeq.data.universe_member\",\"schema_version\":1}",
+    "sha256": "7665d33aa2f6c0c481bed488a8b684ff4980f74e2af58380111ac3f75e682187"
+  },
+  "tolerance_tier": "exact",
+  "provenance": "Field values typed in by hand from the canonical instance in qeq/schema_catalog.py and the field layout of the schema; bytes produced by Python's standard json module (sort_keys=True, compact separators), independent of qeq; SHA-256 from hashlib over those bytes.",
+  "status": "proposed"
+}

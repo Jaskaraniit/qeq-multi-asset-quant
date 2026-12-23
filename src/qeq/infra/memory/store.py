@@ -32,6 +32,7 @@ from qeq.data.reference import (
     REFERENCE_KINDS,
 )
 from qeq.data.repositories import Repositories
+from qeq.data.universe.repository import UNIVERSE_KINDS
 
 __all__ = ["MemoryStore", "MemoryUnitOfWork"]
 
@@ -59,6 +60,7 @@ class MemoryStore:
             *CURATED_KINDS,
             *QUALITY_KINDS,
             *CORPORATE_ACTION_KINDS,
+            *UNIVERSE_KINDS,
         ):
             if not registry.is_registered(kind.schema, kind.version):
                 raise DomainValidationError(

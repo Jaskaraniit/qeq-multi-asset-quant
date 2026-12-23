@@ -9,7 +9,7 @@ once it existed at the venue (BT §4.1), and never before.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Final
@@ -118,6 +118,23 @@ class DatasetReader:
                 actions[listing_id] = self._facts.actions.for_instrument(instrument, given.as_of)
         return adjust(panel, actions, method=method)
 
+    def expected(self, mic: str, day: date, *, as_of: datetime) -> Cell:
+        """What an empty cell of ``mic`` on ``day`` means at ``as_of``: no session, not
+        public yet, or public (``NO_OBSERVATION``)."""
+        calendar = self.calendar(mic, as_of=as_of)
+        if not calendar.is_session(SessionDate(day)):
+            return Cell.NOT_A_SESSION
+        return self._expected(calendar, day, utc_instant(as_of))
+
+    def with_bars(
+        self, venues: Collection[str], sessions: SessionRange, *, as_of: datetime
+    ) -> tuple[ListingId, ...]:
+        """The listings of ``venues`` that have a visible row in the range, ended ones
+        included."""
+        table, chosen = self._rows(set(venues), None, sessions, utc_instant(as_of))
+        names = column(table, "listing_id").take(pa.array(chosen, pa.int64())).unique()
+        return tuple(sorted(ListingId.from_str(name) for name in names.to_pylist()))
+
     # -- the execution view
     def execution(self, listings: Sequence[ListingId], sessions: SessionRange) -> ExecutionView:
         """What fill models may read, each field from the moment it existed."""
@@ -203,7 +220,7 @@ class DatasetReader:
     def _rows(
         self,
         venues: set[str],
-        listings: tuple[ListingId, ...],
+        listings: tuple[ListingId, ...] | None,
         sessions: SessionRange,
         as_of: datetime,
     ) -> tuple[BarTable, Any]:
@@ -220,11 +237,12 @@ class DatasetReader:
             return table, np.zeros(0, np.int64)
         day = _numpy(column(table, "session_date").cast(pa.int32()))
         wanted = (day >= _ordinal(sessions.first)) & (day <= _ordinal(sessions.last))
-        names = column(table, "listing_id").dictionary_encode()
-        asked = {str(i) for i in listings}
-        known = [name in asked for name in names.dictionary.to_pylist()]
-        if not all(known):
-            wanted &= np.array(known, np.bool_)[_numpy(names.indices)]
+        if listings is not None:
+            names = column(table, "listing_id").dictionary_encode()
+            asked = {str(i) for i in listings}
+            known = [name in asked for name in names.dictionary.to_pylist()]
+            if not all(known):
+                wanted &= np.array(known, np.bool_)[_numpy(names.indices)]
         return table, visible_rows(table, as_of, wanted)
 
 

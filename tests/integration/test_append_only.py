@@ -26,6 +26,7 @@ CURRENT_STATE_TABLES: frozenset[str] = frozenset(
         "ref.contract_spec_current",
         "ref.closing_price_rule_current",
         "ref.trading_group_member_current",
+        "ref.universe_member_current",
     }
 )
 

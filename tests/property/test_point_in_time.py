@@ -18,6 +18,7 @@ import pytest
 from hypothesis import Phase, find, given, settings
 from hypothesis import strategies as st
 from synthetic_market import ALPHA
+from universes import INDEX
 from worlds import (
     DAYS,
     FIRST,
@@ -37,11 +38,13 @@ from worlds import (
 from qeq.assets.instrument import Instrument
 from qeq.core.enums import AssetClass, AvailabilityClass, CorporateActionType
 from qeq.core.errors import NotFoundError
-from qeq.core.ids import CorporateActionId
+from qeq.core.ids import CorporateActionId, ListingId
 from qeq.core.time import FixedClock, SessionDate
 from qeq.data.calendars import VersionedCalendar
 from qeq.data.model.bar_table import BarTable
 from qeq.data.model.corporate_actions import CorporateAction
+from qeq.data.model.knowledge import FactTimes
+from qeq.data.model.universe import Membership
 from qeq.data.pit.bars import visible_rows
 from qeq.data.pit.panel import BarPanel, Cell, SessionRange
 from qeq.data.pit.reader import DatasetReader
@@ -279,3 +282,60 @@ def test_a_wrong_reader_is_caught(
     monkeypatch.setattr(target, wrong)
     limits = settings(max_examples=1000, deadline=None, phases=[Phase.generate])
     find(st.tuples(worlds(), instants), lambda pair: differs(*pair), settings=limits)
+
+
+@dataclass(frozen=True)
+class Spell:
+    """A membership of one of three listings, with the moments of its start and end."""
+
+    listing: int
+    first: int
+    length: int | None
+    start_known: datetime
+    end_known: datetime
+
+
+spells = st.builds(
+    Spell,
+    st.integers(0, 2),
+    st.integers(0, 11),
+    st.none() | st.integers(1, 8),
+    instants,
+    instants,
+).map(lambda s: replace(s, end_known=max(s.start_known, s.end_known)))
+
+
+def known_members(stored: Sequence[Spell], on: date, k: datetime) -> list[ListingId]:
+    """What the product answers. Spells that share a day with an earlier one are left out."""
+    unit = MemoryStore(REGISTRY, FixedClock(NOW)).unit_of_work()
+    unit.universes.define(INDEX)
+    for spell in stored:
+        first = FIRST + timedelta(days=spell.first)
+        last = None if spell.length is None else first + timedelta(days=spell.length)
+        member = Membership("syn-index", listing_id(spell.listing), first, last)
+        start = FactTimes(first, spell.start_known, AvailabilityClass.MODELLED, "x/1", NOW)
+        end = None if last is None else replace(start, event=last, available_at=spell.end_known)
+        unit.universes.record(member, start=start, end=end)
+    return list(unit.universes.members("syn-index", on, k))
+
+
+@EXAMPLES
+@given(st.lists(spells, max_size=5), st.sampled_from(DAYS), instants)
+def test_later_facts_change_no_membership(made: list[Spell], on: date, k: datetime) -> None:
+    stored: list[Spell] = []
+    for spell in made:  # one spell for each listing keeps the ranges apart
+        if all(spell.listing != other.listing for other in stored):
+            stored.append(spell)
+    expected = []
+    for spell in stored:
+        first = FIRST + timedelta(days=spell.first)
+        ended = (
+            spell.length is not None
+            and spell.end_known <= k
+            and on >= first + timedelta(days=spell.length)
+        )
+        if spell.start_known <= k and first <= on and not ended:
+            expected.append(listing_id(spell.listing))
+    assert known_members(stored, on, k) == sorted(expected)
+    cut = [replace(s, length=None) if s.end_known > k else s for s in stored if s.start_known <= k]
+    assert known_members(cut, on, k) == sorted(expected)

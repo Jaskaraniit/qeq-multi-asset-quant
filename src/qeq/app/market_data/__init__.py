@@ -15,6 +15,7 @@ from qeq.core.errors import DataValidationError
 from qeq.core.ports import Clock, IdGenerator
 from qeq.data.curated import verify_files
 from qeq.data.ingest.actions import ActionReader
+from qeq.data.ingest.members import MemberReader
 from qeq.data.model.commit import Correction
 from qeq.data.model.dataset import DatasetKind
 from qeq.data.ports import CuratedStore, RawStore
@@ -53,7 +54,7 @@ class MarketData:
         )
 
     def _readers(self) -> tuple[Any, ...]:
-        return (ActionReader(self.ids),)
+        return (ActionReader(self.ids), MemberReader())
 
     def verify(self) -> list[str]:
         """Check every registered file. One line per problem; nothing is repaired."""

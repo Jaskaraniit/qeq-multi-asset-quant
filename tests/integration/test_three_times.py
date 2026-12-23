@@ -2,7 +2,7 @@
 
 One case per row of that table. Everything is loaded in December 2026 and concerns 2015 or
 2024. Each case states the three expected values, worked out by hand; India is 5:30 ahead of
-UTC. The row for universe memberships comes with P2-I14.
+UTC.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pg_stores import fresh_store
 from pipeline import Pipeline, utc
 from planted import import_actions, with_actions
 from synthetic_market import ALPHA, row
+from universes import import_members, member, with_universes
 
 from qeq.core.enums import AvailabilityClass
 from qeq.data.calendars.repository import SESSION
@@ -109,6 +110,20 @@ def corporate_action(*changes: dict[str, str]) -> Callable[[Pipeline], Times]:
     return found
 
 
+def membership(revision: int) -> Callable[[Pipeline], Times]:
+    """The start or the end of a membership of ALPHA."""
+
+    def found(pipeline: Pipeline) -> Times:
+        with_universes(pipeline)
+        row_ = member("ALPHA", "2024-02-01", "2024-06-03", end_announced="2024-05-06")
+        import_members(pipeline, row_)
+        with pipeline.store.unit_of_work() as unit:
+            t = unit.universes.memberships("syn-market")[revision].times
+        return Times(t.event, t.available_at, t.availability_class, t.recorded_at)
+
+    return found
+
+
 def session(day: date) -> Callable[[Pipeline], Times]:
     def found(pipeline: Pipeline) -> Times:
         with pipeline.store.unit_of_work() as unit:
@@ -152,6 +167,17 @@ CASES: dict[str, tuple[Callable[[Pipeline], Times], Any, datetime]] = {
         ),
         date(2024, 6, 12),
         utc("2024-06-03T18:30:00"),
+    ),
+    # No announcement: known when the day begins.
+    "start of a universe membership": (
+        membership(0),
+        date(2024, 2, 1),
+        utc("2024-01-31T18:30:00"),
+    ),
+    "end of a universe membership": (
+        membership(1),
+        date(2024, 6, 3),
+        utc("2024-05-06T18:30:00"),
     ),
     "start of a listing": (of_listing(ENDED, 0), date(2015, 1, 1), utc("2014-12-31T18:30:00")),
     # The end is a revision of its own, known from its announcement.

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted with Phase 0 (owner, 2026-12-19) — specification only, nothing implemented |
-| Version | 0.14.0 (2026-12-22) — §8: named methods with exact factors, base day, refusals (P2-I13, P2-D17); 0.13.0 (2026-12-22) — §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19); 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
+| Version | 0.15.0 (2026-12-22) — §4.4: kinds of universes, members as listings, completeness and where it comes from (P2-I14, P2-D18); 0.14.0 (2026-12-22) — §8: named methods with exact factors, base day, refusals (P2-I13, P2-D17); 0.13.0 (2026-12-22) — §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19); 0.12.0 (2026-12-22) — §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16); 0.11.0 (2026-12-22) — §5.1, §5.3: when each kind of correction counts, vintage order, withdrawals; §6.1: transactions of a run; §7: V04 refuses unfinished sessions (P2-I10, P2-D06); 0.10.0 (2026-12-22) — §7: rule scope, rejection threshold, rules N01 and N02, accounting (P2-I09, P2-D16); 0.9.0 (2026-12-22) — §6.2: adapters decode, transport is separate; exact numbers, declared columns (P2-I08, P2-D14, P2-D23); 0.8.0 (2026-12-22) — §3, §4.5: exact decimal columns, status, cause and recorded_at, logical hash, partition by dataset (P2-I07, P2-D03, P2-D05, P2-D09); 0.7.0 (2026-12-22) — §3, §6.1, §6.4: content-checked raw files, batch identity and states, quarantine as a state (P2-I06, P2-D09); 0.6.0 (2026-12-22) — §5.2.1: one availability rule per dataset (P2-I05, P2-D12); 0.5.0 (2026-12-22) — §4.2, §9: sessions with phases, trade date, effective-dated rules without fallback, closing-price rules, knowledge of calendars (P2-I04, P2-D13); 0.4.0 (2026-12-22) — §4.8, §5.1, §8: three separate times; visibility uses `available_at` for every kind of fact; corporate-action schema version 2 (P2-I02, P2-D04); 0.3.2 (2026-12-22) — §5.2.3 follows the owner's decision P2-D15; 0.3.1 (2026-12-22) — §8 wording corrected; 0.3.0 (2026-12-19) — owner decisions recorded (OD-029; see `PHASE0_OWNER_DECISIONS.md`) |
 | Related | ADR-0004, ADR-0005, ADR-0009, ADR-0014, `TECH_STACK.md` §3.4 |
 
 ## 1. Scope
@@ -127,7 +127,20 @@ Symbol resolution is always **as-of a date**: `resolve(scheme, value, as_of)` �
 
 ### 4.4 Universes
 
-`universe` (definition: rule-based or index-tracking) and `universe_membership(universe_id, instrument_id, valid_from, valid_to, recorded_at)`. Backtests select constituents as-of each decision time, including instruments later delisted (survivorship control, BT §5). Every run records a **universe completeness flag** stating whether the data source is known to include delisted instruments for the period.
+A `universe` is defined in versions (P2-I14, P2-D18). There are three kinds:
+
+| Kind | Members on a day |
+|---|---|
+| `imported` | A list with dates, `universe_member(universe_id, listing_id, valid_from, valid_to)`, from a file in the layout `qeq-members/1`. Start and end each have their own time of public knowledge |
+| `traded` | Every listing with volume in that session. Before the values of the session are public the question is an error, not an empty list |
+| `top_turnover` | The $n$ listings with the largest sum of close × volume over the last $m$ sessions whose values were public at $K$. Exact decimals; equal values are ordered by listing ID; one currency only |
+
+Members are listings, because prices belong to a venue. Backtests select them as of each decision time, including listings that disappear later (BT §5).
+
+Every read returns the **completeness** of the list for each venue and year, `complete`, `unknown` or `incomplete`, with the reason. The worst value counts. It is never assumed:
+
+- **Rules over bars:** `complete` if the archive holds a file that is declared complete for every session of the year, and every record of these files has a listing. A missing file, a record without a listing, or a provider that leaves out delisted companies gives `incomplete`. No declared file at all gives `unknown`.
+- **Imported lists:** `complete` only with a record that names its evidence. A list that claims the whole market is `incomplete` if a stored listing that lived in that year is no member, whatever was recorded.
 
 ### 4.5 Market data
 
@@ -479,6 +492,7 @@ Provider terms may restrict storage, redistribution and display. Each provider e
 
 | Version | Change |
 |---|---|
+| 0.15.0 (2026-12-22) | §4.4: kinds of universes, members as listings, completeness and where it comes from (P2-I14, P2-D18) |
 | 0.14.0 (2026-12-22) | §8: named methods with exact factors, base day, refusals (P2-I13, P2-D17) |
 | 0.13.0 (2026-12-22) | §5.1: decision view with its seven reasons, execution view (P2-I12, P2-D06, P2-D19) |
 | 0.12.0 (2026-12-22) | §4.8: ratio as shares after to before, file layout, when a corporate action became public; §7: rules V06 to V12 in detail (P2-I11, P2-D04, P2-D16) |
