@@ -54,7 +54,8 @@ def ingestion(login: str, root: Path, step: Step) -> tuple[Ingestion, PostgresSt
     registry = build_schema_registry()
     store = PostgresStore(engine, registry, CLOCK)
     raw = FileRawStore(root, registry, step)
-    return Ingestion(store.unit_of_work, raw, FileCuratedStore(root, step), CLOCK, step), store
+    curated = FileCuratedStore(root, step)
+    return Ingestion(store.unit_of_work, raw, CLOCK, step, curated=curated), store
 
 
 def ingest(work: Ingestion, number: int = 0) -> IngestResult:

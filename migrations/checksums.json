@@ -7,5 +7,6 @@
   "0006_curated_files.py": "5abfebd27b2888919e6c4a2d1701e5d8ca152b22d4553f4bcdaabe80d8ae4328",
   "0007_file_mappings.py": "2dde063cb8bb978402785c9ec4618553b313c2756e524795eca79d6ae96caee5",
   "0008_quality.py": "e6c2a58a76f468ebbc69d18300f42f27f6c38f742d851c2eb5471a00309ccb51",
-  "0009_batch_commits.py": "9a6cd0f77023e8ecdfec546039afa506559e9b57978050f36f8daa21434c5ea8"
+  "0009_batch_commits.py": "9a6cd0f77023e8ecdfec546039afa506559e9b57978050f36f8daa21434c5ea8",
+  "0010_corporate_actions.py": "b9d64f8cc1e838b8bddbb245c8a9e22ccc0cf98b44d2e44696163cf686690d52"
 }

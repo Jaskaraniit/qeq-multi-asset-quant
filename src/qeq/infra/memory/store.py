@@ -21,6 +21,7 @@ from qeq.core.serialization import SchemaRegistry
 from qeq.core.time import SystemClock
 from qeq.data.batches import BATCH_KINDS, Batches
 from qeq.data.calendars.repository import CALENDAR_KINDS, Calendars
+from qeq.data.corporate_actions.repository import CORPORATE_ACTION_KINDS, CorporateActions
 from qeq.data.curated import CURATED_KINDS, CuratedFiles
 from qeq.data.datasets import DATASET_KINDS, Datasets
 from qeq.data.facts import Column, FactKind, check_exclusive, many_numbered, numbered
@@ -60,6 +61,7 @@ class MemoryStore:
             *BATCH_KINDS,
             *CURATED_KINDS,
             *QUALITY_KINDS,
+            *CORPORATE_ACTION_KINDS,
         ):
             if not registry.is_registered(kind.schema, kind.version):
                 raise DomainValidationError(
@@ -107,6 +109,7 @@ class MemoryUnitOfWork:
         self.batches = Batches(self, store.clock)
         self.curated = CuratedFiles(self)
         self.quality = Quality(self)
+        self.actions = CorporateActions(self, store.clock)
 
     def _open_tables(self) -> _Tables:
         if self._closed:

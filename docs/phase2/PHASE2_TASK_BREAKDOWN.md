@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning package approved in principle by the owner (2026-12-22)**, and merged by the pull request that carries this version (#17). P2-I01 to P2-I16 are being implemented on stacked, unmerged branches, as the owner asked on 2026-12-22. None is accepted. Section "Implementation notes" records what an increment fixed or changed |
-| Version | 0.12.0 (2026-12-22) |
+| Version | 0.13.0 (2026-12-22) |
 | Package | 19 increments (P2-I01 to P2-I19) · 25 decisions (P2-D01 to P2-D25) · 25 acceptance criteria (AC-P2-01 to AC-P2-25) · 14 data canaries (DC-01 to DC-14) |
 | Related | [Plan](PHASE2_IMPLEMENTATION_PLAN.md) · [Acceptance criteria](PHASE2_ACCEPTANCE_CRITERIA.md) · [Test strategy](PHASE2_TEST_STRATEGY.md) · [Decisions](PHASE2_ARCHITECTURE_DECISIONS.md) |
 
@@ -363,6 +363,7 @@ flowchart LR
 | P2-I08 | **NG-1 is not met**, so the NSE decoder is not part of this increment; see `assessments/NSE-EOD.md`. It is a draft pull request outside the chain of branches. Mappings are stored in the catalog, written once. Parquet columns of type float are refused |
 | P2-I09 | Two rules of normalisation got their own IDs: N01 (identity) and N02 (currency). A rejected row lists every rule it broke, not only the first. If one file has different values for one bar, all its rows are rejected, because nothing says which is right. Reports and rejections are kept for each run of a batch |
 | P2-I10 | The use case is `Ingestion.run` in `qeq.app.market_data.ingest`; `IngestBatch` is the name of the record. What a batch did is one more record, `qeq.data.batch_commit`. A correction is `OBSERVED` only if QEQ had checked the value shortly before; otherwise it is `MODELLED` with rule `receipt/1`, because the change may be older than its receipt. A complete file with records that have no listing withdraws nothing. V04 also refuses a session that had not closed at receipt. DC-07 found a race in the first version (two processes setting the same file aside) before review; fixed, with its own test |
+| P2-I11 | Actions are read from one layout of QEQ's own, `qeq-actions/1`; the same path will read universes, fixings and rates. A dataset's reference for an action is stored as `qeq.data.action_reference`. The record allows a bonus of ratio 1:1 since Phase 1; the import and the factor refuse it, because it would change nothing. Ratio convention written down in DATA §4.8. Observations are issues, not flags on bars: stored rows never change, so `quality_flags` stays 0. V10 has no stored source of price bands; the caller gives them. `qeq data ingest` takes actions too; a command for the quality report comes with P2-I19 |
 
 ## Requirement coverage
 
@@ -389,6 +390,7 @@ flowchart LR
 
 | Version | Change |
 |---|---|
+| 0.13.0 (2026-12-22) | Implementation notes of P2-I11 |
 | 0.12.0 (2026-12-22) | Implementation notes of P2-I10 |
 | 0.11.0 (2026-12-22) | Implementation notes of P2-I09 |
 | 0.10.0 (2026-12-22) | Implementation notes of P2-I08; NG-1 not met |

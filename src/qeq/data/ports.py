@@ -26,9 +26,10 @@ from typing import Protocol, runtime_checkable
 
 from qeq.assets.base import ContractSpec
 from qeq.assets.instrument import IdentifierScheme, Instrument, InstrumentIdentifier, Listing
-from qeq.core.ids import InstrumentId, ListingId
+from qeq.core.ids import CorporateActionId, InstrumentId, ListingId
 from qeq.data.model.bar_table import BarTable
 from qeq.data.model.batch import RawObject, RawPayload
+from qeq.data.model.corporate_actions import CorporateAction
 from qeq.data.model.curated import CuratedFile, Partition
 from qeq.data.model.knowledge import FactTimes
 from qeq.data.model.reference import ProviderSymbol
@@ -36,6 +37,7 @@ from qeq.data.model.reference import ProviderSymbol
 __all__ = [
     "ContractSpec",
     "ContractSpecRepository",
+    "CorporateActionRepository",
     "CuratedStore",
     "IdentifierScheme",
     "Instrument",
@@ -144,6 +146,25 @@ class ProviderSymbolRepository(Protocol):
 
     def resolve(self, provider: str, code: str, *, on: date) -> ListingId:
         """The listing behind ``code`` on ``on``; ``NotFoundError`` if none."""
+        ...
+
+
+@runtime_checkable
+class CorporateActionRepository(Protocol):
+    """Corporate actions with their history (P2-I11). Nothing is applied to a price."""
+
+    def put(self, action: CorporateAction) -> int:
+        """Store the next revision of ``action.ca_id`` and return its number."""
+        ...
+
+    def get_revision(self, ca_id: CorporateActionId, revision: int) -> CorporateAction:
+        """One stored revision; ``NotFoundError`` if it does not exist."""
+        ...
+
+    def for_instrument(
+        self, instrument_id: InstrumentId, as_of: datetime
+    ) -> tuple[CorporateAction, ...]:
+        """The actions publicly known at ``as_of``, by ex-date, without cancelled ones."""
         ...
 
 

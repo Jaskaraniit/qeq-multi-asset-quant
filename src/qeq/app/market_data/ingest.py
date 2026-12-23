@@ -9,15 +9,20 @@ last transaction is repeated on the new state, at most :data:`TRIES` times.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Sequence
-from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import date
-from typing import Final, Protocol
+from typing import Any, Protocol
 
-from qeq.core.errors import ConflictError, DataValidationError, NotFoundError
+from qeq.app.market_data.batch_run import (
+    TRIES,
+    BatchRun,
+    IngestFile,
+    IngestResult,
+    earlier_result,
+)
+from qeq.core.errors import DataValidationError, NotFoundError
 from qeq.core.ids import ListingId
-from qeq.core.ports import Clock
 from qeq.data.batches import Batches
 from qeq.data.calendars import VersionedCalendar
 from qeq.data.calendars.repository import Calendars
@@ -31,15 +36,13 @@ from qeq.data.model.batch import (
     BatchState,
     IngestBatch,
     RawObject,
-    RawPayload,
-    batch_for,
 )
 from qeq.data.model.commit import BatchCommit, Correction, Document, Scope
 from qeq.data.model.curated import Partition
-from qeq.data.model.dataset import AssessmentStatus, DatasetDeclaration, DatasetKind
-from qeq.data.model.quality import BatchReport, Finding, QualityIssue, Severity
+from qeq.data.model.dataset import DatasetDeclaration, DatasetKind
+from qeq.data.model.quality import Finding, QualityIssue, Severity
 from qeq.data.model.rows import FileMapping
-from qeq.data.ports import CuratedStore, RawStore
+from qeq.data.ports import CuratedStore
 from qeq.data.providers import FileBarsAdapter
 from qeq.data.quality import Quality
 from qeq.data.reference import Instruments, Listings, ProviderSymbols
@@ -47,22 +50,14 @@ from qeq.data.validate import Validated
 
 __all__ = ["TRIES", "IngestBatch", "IngestFile", "IngestRequest", "IngestResult", "Ingestion"]
 
-#: How often the last transaction is tried when other writers commit first.
-TRIES: Final = 3
-
-
-@dataclass(frozen=True, slots=True)
-class IngestFile:
-    name: str
-    content: bytes
-
 
 @dataclass(frozen=True, slots=True)
 class IngestRequest:
     """One batch: the files, how to read them and why they come."""
 
     dataset_id: str
-    mapping: str
+    #: Needed for bars; other datasets have a layout of QEQ's own.
+    mapping: str | None
     files: tuple[IngestFile, ...]
     correction: Correction = Correction.PROVIDER
     #: Needed exactly for a manual correction.
@@ -73,17 +68,6 @@ class IngestRequest:
     #: Process the same files once more, for example after missing listings were added.
     again: bool = False
     origin: str = "file import"
-
-
-@dataclass(frozen=True, slots=True)
-class IngestResult:
-    batch_id: str
-    state: BatchState
-    #: Another run, before this one or at the same time, came to this result.
-    already_done: bool
-    report: BatchReport | None
-    commit: BatchCommit | None
-    issues: tuple[QualityIssue, ...]
 
 
 class IngestUnit(Protocol):
@@ -107,41 +91,24 @@ class IngestUnit(Protocol):
     def symbols(self) -> ProviderSymbols: ...
 
 
-def _nothing(name: str) -> None:
-    """The default step: does nothing."""
-
-
 @dataclass(frozen=True)
-class Ingestion:
-    unit_of_work: Callable[[], AbstractContextManager[IngestUnit]]
-    raw: RawStore
-    curated: CuratedStore
-    clock: Clock
-    #: Called with a name between critical steps; the fault tests stop there.
-    step: Callable[[str], None] = _nothing
+class Ingestion(BatchRun[IngestUnit]):
+    curated: CuratedStore = field(kw_only=True)
 
     def run(self, request: IngestRequest) -> IngestResult:
         """Ingest the files of ``request``, or find that this was done already."""
-        landed = self._land(request)
-        batch = self._retry(lambda: self._start(request, landed))
+        mapping = request.mapping
+        if mapping is None:
+            raise DataValidationError("bars need a mapping", details={"reason": "no_mapping"})
+        landed = self._received(request, mapping)
+        batch = self._retry(lambda: self._start(request.dataset_id, landed, mapping, request.again))
         self.step("landed")  # point 3 of the failure matrix
         done = self._retry(lambda: self._begin(batch))
         if done is not None:
             return done
         return self._retry(lambda: self._store(request, batch))
 
-    def _retry[T](self, work: Callable[[], T]) -> T:
-        """Repeat ``work`` if another writer committed first. It starts from the new state."""
-        for _ in range(TRIES - 1):
-            try:
-                return work()
-            except ConflictError as conflict:
-                if conflict.details.get("sqlstate") is None and "retry" not in conflict.message:
-                    raise
-        return work()
-
-    # -- first transaction
-    def _land(self, request: IngestRequest) -> list[RawObject]:
+    def _received(self, request: IngestRequest, mapping: str) -> list[RawObject]:
         if (request.document is None) == (request.correction is Correction.MANUAL):
             raise DataValidationError(
                 "a document is given exactly for a manual correction",
@@ -151,81 +118,27 @@ class Ingestion:
             raise DataValidationError(
                 "only a provider's file can be complete", details={"reason": "complete"}
             )
-        if not request.files:
-            raise DataValidationError("a batch has at least one file", details={"reason": "empty"})
         with self.unit_of_work() as unit:
-            dataset = unit.datasets.declaration(request.dataset_id)
-            unit.datasets.mapping(request.mapping)
-            if dataset.kind is not DatasetKind.BAR_DAILY:
-                raise DataValidationError(
-                    f"{dataset.dataset_id} does not hold daily bars", details={"reason": "kind"}
-                )
-            if unit.datasets.status(request.dataset_id) is AssessmentStatus.REJECTED:
-                raise DataValidationError(
-                    f"the owner rejected {dataset.dataset_id}; no new batches",
-                    details={"reason": "rejected"},
-                )
-        return [
-            self.raw.land(
-                RawPayload(
-                    dataset.provider,
-                    dataset.dataset_id,
-                    file.content,
-                    file.name,
-                    request.origin,
-                    self.clock.now(),
-                )
+            dataset = self._dataset(unit, request.dataset_id)
+            unit.datasets.mapping(mapping)
+        if dataset.kind is not DatasetKind.BAR_DAILY:
+            raise DataValidationError(
+                f"{dataset.dataset_id} does not hold daily bars", details={"reason": "kind"}
             )
-            for file in request.files
-        ]
-
-    def _start(self, request: IngestRequest, landed: Sequence[RawObject]) -> IngestBatch:
-        digests = [raw.sha256 for raw in landed]
-        with self.unit_of_work() as unit:
-            for raw in landed:
-                unit.batches.add_raw(raw)
-            batch = batch_for(request.dataset_id, digests, request.mapping)
-            known = [
-                b
-                for b in unit.batches.of_dataset(request.dataset_id)
-                if (b.inputs, b.mapping) == (batch.inputs, batch.mapping)
-            ]
-            last = max(known, key=lambda b: b.generation, default=None)
-            if last is not None:
-                batch = last
-                if request.again and unit.batches.state(last.batch_id) is BatchState.COMMITTED:
-                    batch = batch_for(
-                        request.dataset_id, digests, request.mapping, last.generation + 1
-                    )
-            unit.batches.start(batch)
-        return batch
-
-    # -- second transaction
-    def _begin(self, batch: IngestBatch) -> IngestResult | None:
-        with self.unit_of_work() as unit:
-            if unit.batches.state(batch.batch_id) is BatchState.COMMITTED:
-                return _done(unit, batch)
-            unit.batches.advance(batch.batch_id, BatchState.NORMALISED)
-        return None
+        return self._land(dataset, request.files, request.origin)
 
     # -- third transaction
     def _store(self, request: IngestRequest, batch: IngestBatch) -> IngestResult:
         with self.unit_of_work() as unit:
-            state = unit.batches.state(batch.batch_id)
-            if state is BatchState.COMMITTED:
-                return _done(unit, batch)  # another process was faster
-            if state is BatchState.QUARANTINED:  # another process came to that verdict
-                report = unit.quality.reports(batch.batch_id)[-1]
-                return IngestResult(batch.batch_id, state, True, report, None, ())
+            done = earlier_result(unit, batch)
+            if done is not None:  # another process was faster
+                return done
             dataset = unit.datasets.declaration(request.dataset_id)
-            calendars = _calendars(unit, dataset)
+            calendars = newest_calendars(unit, dataset)
             contents = [
                 self.raw.open(unit.batches.raw(batch.dataset_id, digest)) for digest in batch.inputs
             ]
             received = unit.batches.received_at(batch)
-            attempt = sum(
-                e.state is BatchState.NORMALISED for e in unit.batches.events(batch.batch_id)
-            )
             found = examine(
                 contents,
                 _adapter(unit, dataset, unit.datasets.mapping(batch.mapping)),
@@ -233,7 +146,7 @@ class Ingestion:
                 Resolver(dataset.provider, unit.symbols, unit.listings, unit.instruments),
                 calendars,
                 batch_id=batch.batch_id,
-                attempt=attempt,
+                attempt=self._attempt(unit, batch),
                 expected_day=request.expected_day,
                 received_at=received,
             )
@@ -363,13 +276,7 @@ class Ingestion:
         unit.curated.register(files, self.curated)
 
 
-def _done(unit: IngestUnit, batch: IngestBatch) -> IngestResult:
-    commit = next(c for c in unit.batches.commits(batch.dataset_id) if c.batch_id == batch.batch_id)
-    report = unit.quality.reports(batch.batch_id)[-1]
-    return IngestResult(batch.batch_id, BatchState.COMMITTED, True, report, commit, ())
-
-
-def _calendars(unit: IngestUnit, dataset: DatasetDeclaration) -> dict[str, VersionedCalendar]:
+def newest_calendars(unit: Any, dataset: DatasetDeclaration) -> dict[str, VersionedCalendar]:
     """The newest calendar of each venue of the dataset that has one. V04 rejects the bars
     of a venue without."""
     found = {}

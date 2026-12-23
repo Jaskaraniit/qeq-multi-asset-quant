@@ -61,7 +61,7 @@ class IngestOptions:
     """What ``qeq data ingest`` was given."""
 
     dataset: str
-    mapping: str
+    mapping: str | None
     files: tuple[Path, ...]
     correction: str
     document: str | None
@@ -166,7 +166,10 @@ def build_app(
             list[Path], typer.Argument(exists=True, dir_okay=False, help="Files of one batch.")
         ],
         dataset: Annotated[str, typer.Option(help="ID of a registered dataset.")],
-        mapping: Annotated[str, typer.Option(help="Mapping name and version, e.g. syn/1.")],
+        mapping: Annotated[
+            str | None,
+            typer.Option(help="Mapping name and version, e.g. syn/1. Needed for bars only."),
+        ] = None,
         correction: Annotated[
             Correction, typer.Option(help="Why the files come: decides from when changes count.")
         ] = Correction.PROVIDER,
@@ -189,7 +192,7 @@ def build_app(
         ] = False,
         config: ConfigOption = None,
     ) -> None:
-        """Take files to stored bars. Repeating the command changes nothing."""
+        """Take files to stored bars or facts. Repeating the command changes nothing."""
         options = IngestOptions(
             dataset,
             mapping,

@@ -2,7 +2,7 @@
 
 One case per row of that table. Everything is loaded in December 2026 and concerns 2015 or
 2024. Each case states the three expected values, worked out by hand; India is 5:30 ahead of
-UTC. The rows for corporate actions and universe memberships come with P2-I11 and P2-I14.
+UTC. The row for universe memberships comes with P2-I14.
 """
 
 from __future__ import annotations
@@ -17,10 +17,12 @@ import pytest
 import synthetic_market as market
 from pg_stores import fresh_store
 from pipeline import Pipeline, utc
+from planted import import_actions, with_actions
 from synthetic_market import ALPHA, row
 
 from qeq.core.enums import AvailabilityClass
 from qeq.data.calendars.repository import SESSION
+from qeq.data.corporate_actions.repository import CORPORATE_ACTION
 from qeq.data.model.bar_table import Cause
 from qeq.data.model.knowledge import Recorder, start_of_day
 from qeq.data.reference import LISTING, LISTING_SPEC
@@ -82,6 +84,31 @@ def specification(pipeline: Pipeline) -> Times:
     return Times(t.event, t.available_at, t.availability_class, t.recorded_at)
 
 
+def corporate_action(*changes: dict[str, str]) -> Callable[[Pipeline], Times]:
+    """The times of the last of several states of one split."""
+    split = {
+        "reference": "S",
+        "code": "ALPHA",
+        "venue": "XNSE",
+        "type": "split",
+        "ex_date": "2024-06-10",
+        "shares_after": "2",
+        "shares_before": "1",
+    }
+
+    def found(pipeline: Pipeline) -> Times:
+        with_actions(pipeline)
+        for change in changes:
+            import_actions(pipeline, split | change)
+        with pipeline.store.unit_of_work() as unit:
+            history = unit.history(CORPORATE_ACTION, instrument_id=ALPHA.instrument_id.value)
+        assert len(history) == len(changes)
+        t = history[-1].times
+        return Times(t.event, t.available_at, t.availability_class, t.recorded_at)
+
+    return found
+
+
 def session(day: date) -> Callable[[Pipeline], Times]:
     def found(pipeline: Pipeline) -> Times:
         with pipeline.store.unit_of_work() as unit:
@@ -101,6 +128,30 @@ CASES: dict[str, tuple[Callable[[Pipeline], Times], Any, datetime]] = {
         corrected_bar,
         utc("2024-03-01T10:00:00"),
         utc("2026-12-29T09:00:00"),
+    ),
+    "corporate action": (
+        corporate_action({"announcement_date": "2024-05-21"}),
+        date(2024, 6, 10),
+        utc("2024-05-21T18:30:00"),
+    ),
+    # The close of Friday, the session before the ex-date.
+    "corporate action without announcement": (
+        corporate_action({}),
+        date(2024, 6, 10),
+        utc("2024-06-07T10:00:00"),
+    ),
+    # The ex-date moved; the news of that counts, not the first announcement.
+    "changed corporate action": (
+        corporate_action(
+            {"announcement_date": "2024-05-21"},
+            {
+                "announcement_date": "2024-05-21",
+                "ex_date": "2024-06-12",
+                "changed_on": "2024-06-03",
+            },
+        ),
+        date(2024, 6, 12),
+        utc("2024-06-03T18:30:00"),
     ),
     "start of a listing": (of_listing(ENDED, 0), date(2015, 1, 1), utc("2014-12-31T18:30:00")),
     # The end is a revision of its own, known from its announcement.

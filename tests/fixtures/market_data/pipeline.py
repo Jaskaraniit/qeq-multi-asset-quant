@@ -16,7 +16,7 @@ from qeq.app.market_data.ingest import (
     IngestRequest,
     IngestResult,
 )
-from qeq.core.ids import ListingId
+from qeq.core.ids import DeterministicIdGenerator, ListingId
 from qeq.core.ports import Clock
 from qeq.data.model.bar_table import BarTable, StoredBar, logical_hash
 from qeq.infra.memory import MemoryStore
@@ -61,7 +61,8 @@ class Pipeline:
         market.open_markets(self.store, self.clock, **options)
         self.files = FileCuratedStore(root, step)
         self.raw = FileRawStore(root, build_schema_registry(), step)
-        self.data = MarketData(self.store.unit_of_work, self.raw, self.files, self.clock)
+        ids = DeterministicIdGenerator(1, start=now)
+        self.data = MarketData(self.store.unit_of_work, self.raw, self.files, self.clock, ids)
         self.step = step
 
     def ingest(
@@ -73,14 +74,15 @@ class Pipeline:
         content = rows if isinstance(rows, bytes) else market.csv_file(rows)
         settings: dict[str, Any] = {"dataset_id": "syn-bars", "mapping": "syn/1"} | options
         request = IngestRequest(files=(IngestFile("bars.csv", content),), **settings)
-        return Ingestion(self.store.unit_of_work, self.raw, self.files, self.clock, self.step).run(
-            request
+        run = Ingestion(
+            self.store.unit_of_work, self.raw, self.clock, self.step, curated=self.files
         )
+        return run.run(request)
 
-    def table(self) -> BarTable:
-        """Every registered row."""
+    def table(self, dataset_id: str = "syn-bars") -> BarTable:
+        """Every registered row of a dataset."""
         with self.store.unit_of_work() as unit:
-            return self.files.read(unit.curated.all())
+            return self.files.read(unit.curated.of_dataset(dataset_id))
 
     def rows(self) -> list[StoredBar]:
         return self.table().sorted().rows()

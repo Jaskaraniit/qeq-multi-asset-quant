@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import date
 from hashlib import sha256
 from typing import Final
 
+from qeq.core.ids import ListingId
 from qeq.core.serialization import canonical_bytes
 from qeq.data.facts import FactKind, FactStore
 from qeq.data.model.quality import (
@@ -122,6 +124,11 @@ class Quality:
             return ()
         found = self._store.history(REJECTION, batch_id=batch_id, attempt=reports[-1].attempt)
         return tuple(r.record for r in found)
+
+    def rejected_days(self, listing_id: ListingId) -> frozenset[date]:
+        """Sessions for which some file had a row of this listing that was rejected."""
+        found = self._store.history(REJECTION, listing_id=listing_id.value)
+        return frozenset(r.record.session_date for r in found if r.record.session_date is not None)
 
     def issues(self, dataset_id: str) -> tuple[QualityIssue, ...]:
         found = (r.record for r in self._store.history(ISSUE, dataset_id=dataset_id))

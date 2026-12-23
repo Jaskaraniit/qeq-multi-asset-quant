@@ -13,13 +13,16 @@ from datetime import date
 from typing import Final
 
 from qeq.assets.base import ContractSpec, contract_spec_data, contract_spec_from
-from qeq.core.ids import ListingId
+from qeq.core.ids import CorporateActionId, ListingId
 from qeq.core.serialization import Reader, SchemaRegistry
+from qeq.data.model._codec import register_record
 from qeq.data.model._common import fail
 
 __all__ = [
+    "ACTION_REFERENCE_SCHEMA",
     "LISTING_SPEC_SCHEMA",
     "PROVIDER_SYMBOL_SCHEMA",
+    "ActionReference",
     "ListingSpec",
     "ProviderSymbol",
     "date_range",
@@ -82,10 +85,30 @@ class ListingSpec:
             raise fail("listing_spec.spec", "spec is a ContractSpec", "not_contract_spec")
 
 
+@dataclass(frozen=True, slots=True)
+class ActionReference:
+    """What a dataset calls a corporate action (P2-I11)."""
+
+    dataset_id: str
+    reference: str
+    ca_id: CorporateActionId
+
+    def __post_init__(self) -> None:
+        slug(self.dataset_id, "action_reference.dataset_id")
+        text: object = self.reference
+        if not isinstance(text, str) or not text or text != text.strip() or len(text) > 128:
+            raise fail(
+                "action_reference.reference", "1-128 characters, no outer spaces", "invalid_text"
+            )
+        if not isinstance(self.ca_id, CorporateActionId):
+            raise fail("action_reference.ca_id", "a CorporateActionId", "not_corporate_action_id")
+
+
 # --------------------------------------------------------------------------- serialization
 
 PROVIDER_SYMBOL_SCHEMA: Final = "qeq.data.provider_symbol"
 LISTING_SPEC_SCHEMA: Final = "qeq.data.listing_spec"
+ACTION_REFERENCE_SCHEMA: Final = "qeq.data.action_reference"
 
 
 def _encode_symbol(obj: object) -> dict[str, object]:
@@ -125,3 +148,4 @@ def _decode_spec(reader: Reader) -> ListingSpec:
 def register_reference_types(registry: SchemaRegistry) -> None:
     registry.register(PROVIDER_SYMBOL_SCHEMA, 1, _encode_symbol, _decode_symbol)
     registry.register(LISTING_SPEC_SCHEMA, 1, _encode_spec, _decode_spec)
+    register_record(registry, ACTION_REFERENCE_SCHEMA, 1, ActionReference)

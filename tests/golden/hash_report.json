@@ -20,6 +20,7 @@
   "schema:qeq.core.money": "a3948ff1427a791d2d5b808e6b9fdbfbdcf2539aa09472615644794ca5ea1a1a",
   "schema:qeq.core.price": "202af0e9ab7c90d9543da9125b37e301673b602292fe303060d32bd85323aa79",
   "schema:qeq.core.quantity": "c99a3de5ca30530b75b3f17a7fbdfe406f66d6ddd212fa2b7a71697a0db05ecf",
+  "schema:qeq.data.action_reference": "ab9534168cebf663ff3bc60782f4a3ee0f3e8e96f5f798a093ba24086077a9e4",
   "schema:qeq.data.approval_decision": "ba03e5310dadcfdf4662e512fe47a902f37c59644328e805b3737705af65056f",
   "schema:qeq.data.availability_rule": "c119f9ad41a5784da00b9ac316b7a2c0db1b91adc536ea14110ab6e196f5be7f",
   "schema:qeq.data.bar_observation": "25aca7001f2b8f32e2a67886aaf6e2e04f11f5b2715e7f09b9ca4cca507ae6ac",
